@@ -111,8 +111,9 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void touch(AppUser user) {
-        user.setLastSeenAt(now());
-        userRepository.save(user);
+        Instant now = now();
+        userRepository.updateLastSeenAt(user.getId(), now);
+        user.setLastSeenAt(now);
     }
 
     @Override

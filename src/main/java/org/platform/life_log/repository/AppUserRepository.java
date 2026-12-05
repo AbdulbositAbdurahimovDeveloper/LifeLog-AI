@@ -1,11 +1,15 @@
 package org.platform.life_log.repository;
 
 import jakarta.persistence.EntityNotFoundException;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
+import org.platform.life_log.enums.UserState;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -23,6 +27,24 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
             order by u.createdAt
             """)
     List<AppUser> findAllByRole(@Param("role") Role role);
+
+    // Faqat shu ustunlar yoziladi: eskirgan AppUser nusxasi rol/limitni qaytarib yozib yubormasin
+    @Modifying
+    @Query("""
+            update AppUser u
+            set u.lastSeenAt = :at
+            where u.id = :id
+            """)
+    void updateLastSeenAt(@Param("id") Long id, @Param("at") Instant at);
+
+    @Modifying
+    @Query("""
+            update AppUser u
+            set u.state = :state,
+                u.statePayload = :payload
+            where u.id = :id
+            """)
+    void updateState(@Param("id") Long id, @Param("state") UserState state, @Param("payload") Map<String, Object> payload);
 
     long countByRole(Role role);
 

@@ -22,9 +22,9 @@ public class UserStateServiceImpl implements UserStateService {
     @Override
     @Transactional
     public void set(AppUser user, UserState state, Map<String, Object> payload) {
+        userRepository.updateState(user.getId(), state, payload);
         user.setState(state);
         user.setStatePayload(payload);
-        userRepository.save(user);
     }
 
     @Override

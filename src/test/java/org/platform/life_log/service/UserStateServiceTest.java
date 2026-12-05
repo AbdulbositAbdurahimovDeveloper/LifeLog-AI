@@ -6,6 +6,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.enums.Role;
 import org.platform.life_log.enums.UserState;
 import org.platform.life_log.repository.AppUserRepository;
 import org.platform.life_log.service.contract.UserService;
@@ -53,5 +54,20 @@ class UserStateServiceTest extends AbstractIntegrationTest {
         AppUser cleared = userRepository.findByIdOrThrow(user.getId());
         assertThat(cleared.getState()).isEqualTo(UserState.IDLE);
         assertThat(stateService.payload(cleared)).isEmpty();
+    }
+
+    @Test
+    void staleInstance_touchAndSet_doNotRevertRole() {
+        AppUser stale = userService.upsertFromTelegram(User.builder().id(100L).isBot(false).firstName("Ali").build()).user();
+        AppUser admin = userService.upsertFromTelegram(User.builder().id(1L).isBot(false).firstName("Boss").build()).user();
+        userService.approve(stale.getId(), admin);
+
+        userService.touch(stale);
+        stateService.set(stale, UserState.PROFILE_AGE, Map.of("q", 1));
+
+        AppUser reloaded = userRepository.findByIdOrThrow(stale.getId());
+        assertThat(reloaded.getRole()).isEqualTo(Role.USER);
+        assertThat(reloaded.getState()).isEqualTo(UserState.PROFILE_AGE);
+        assertThat(reloaded.getLastSeenAt()).isNotNull();
     }
 }

@@ -1,0 +1,25 @@
+package org.platform.life_log.service.telegram.api;
+
+import java.util.List;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboard;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/6/26 16:25
+ */
+public interface TelegramApi {
+
+    /** markup bo'sh bo'lishi mumkin; message_id qaytaradi. */
+    long sendMessage(long chatId, String text, ReplyKeyboard markup);
+
+    void editMessageText(long chatId, long messageId, String text, InlineKeyboardMarkup markup);
+
+    void answerCallbackQuery(String callbackQueryId, String text);
+
+    long sendPhoto(long chatId, String fileId, String caption, InlineKeyboardMarkup markup);
+
+    byte[] downloadFile(String fileId);
+
+    void setWebhook(String url, String secretToken, List<String> allowedUpdates);
+}

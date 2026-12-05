@@ -1,0 +1,132 @@
+package org.platform.life_log.service.telegram.api;
+
+import java.io.IOException;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import org.platform.life_log.config.properties.AppProp;
+import org.platform.life_log.exception.TelegramCallException;
+import org.springframework.stereotype.Service;
+import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
+import org.telegram.telegrambots.meta.api.methods.GetFile;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
+import org.telegram.telegrambots.meta.api.methods.updates.SetWebhook;
+import org.telegram.telegrambots.meta.api.objects.InputFile;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboard;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiRequestException;
+import org.telegram.telegrambots.meta.generics.TelegramClient;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/6/26 16:28
+ */
+@Service
+@RequiredArgsConstructor
+public class TelegramApiImpl implements TelegramApi {
+
+    private final TelegramClient client;
+    private final OkHttpClient httpClient;
+    private final AppProp appProp;
+
+    @Override
+    public long sendMessage(long chatId, String text, ReplyKeyboard markup) {
+        SendMessage method = SendMessage.builder()
+                .chatId(chatId)
+                .text(text)
+                .replyMarkup(markup)
+                .build();
+        return call("sendMessage", () -> client.execute(method).getMessageId());
+    }
+
+    @Override
+    public void editMessageText(long chatId, long messageId, String text, InlineKeyboardMarkup markup) {
+        EditMessageText method = EditMessageText.builder()
+                .chatId(chatId)
+                .messageId((int) messageId)
+                .text(text)
+                .replyMarkup(markup)
+                .build();
+        call("editMessageText", () -> client.execute(method));
+    }
+
+    @Override
+    public void answerCallbackQuery(String callbackQueryId, String text) {
+        AnswerCallbackQuery method = AnswerCallbackQuery.builder()
+                .callbackQueryId(callbackQueryId)
+                .text(text)
+                .build();
+        call("answerCallbackQuery", () -> client.execute(method));
+    }
+
+    @Override
+    public long sendPhoto(long chatId, String fileId, String caption, InlineKeyboardMarkup markup) {
+        SendPhoto method = SendPhoto.builder()
+                .chatId(chatId)
+                .photo(new InputFile(fileId))
+                .caption(caption)
+                .replyMarkup(markup)
+                .build();
+        return call("sendPhoto", () -> client.execute(method).getMessageId());
+    }
+
+    @Override
+    public byte[] downloadFile(String fileId) {
+        return call("downloadFile", () -> {
+            var file = client.execute(GetFile.builder().fileId(fileId).build());
+            // Kutubxona yuklab olishda api.telegram.org'ni qotirib qo'ygan, shuning uchun o'zimiz olamiz.
+            AppProp.Telegram telegram = appProp.getTelegram();
+            Request request = new Request.Builder()
+                    .url(telegram.getApiUrl() + "/file/bot" + telegram.getBotToken() + "/" + file.getFilePath())
+                    .build();
+            try (Response response = httpClient.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    throw new TelegramCallException("Telegram downloadFile failed: code=" + response.code());
+                }
+                return response.body().bytes();
+            }
+        });
+    }
+
+    @Override
+    public void setWebhook(String url, String secretToken, List<String> allowedUpdates) {
+        SetWebhook method = SetWebhook.builder()
+                .url(url)
+                .secretToken(secretToken)
+                .allowedUpdates(allowedUpdates)
+                .build();
+        call("setWebhook", () -> client.execute(method));
+    }
+
+    private interface TelegramCall<T> {
+
+        T run() throws TelegramApiException, IOException;
+    }
+
+    // Xabarda token va URL bo'lmasligi uchun faqat metod nomi va xato kodi/tavsifi olinadi.
+    private <T> T call(String method, TelegramCall<T> call) {
+        try {
+            return call.run();
+        } catch (TelegramApiRequestException e) {
+            throw new TelegramCallException("Telegram " + method + " failed: code=" + e.getErrorCode()
+                    + ", description=" + description(e));
+        } catch (TelegramApiException | IOException e) {
+            throw new TelegramCallException("Telegram " + method + " failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    private String description(TelegramApiRequestException e) {
+        String response = e.getApiResponse();
+        int start = response == null ? -1 : response.indexOf("\"description\":\"");
+        if (start < 0) {
+            return "unknown";
+        }
+        start += 15;
+        return response.substring(start, response.indexOf('"', start));
+    }
+}

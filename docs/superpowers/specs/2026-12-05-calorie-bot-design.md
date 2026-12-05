@@ -62,7 +62,7 @@ Hozir faqat Telegram chat. Mini app keyin qo'shiladi [Siz].
 - Tashqi HTTP so'rovlar (Telegram, AI provayderlar) uchun `WebClient` [Siz]. Buning uchun `spring-boot-starter-webflux` qo'shiladi, lekin ilova Spring MVC'da qoladi: ikkalasi bo'lsa Boot MVC'ni tanlaydi.
 - Redis Docker'da [Siz]; vazifalari — §10.3.
 - Telegram bilan faqat **webhook** orqali, long polling emas [Siz]. Egasining serveri va domeni bor, serverda nginx ishlaydi [Siz].
-- Postgres Docker'da [Siz]; rasmlar **Amazon S3**'da, diskda emas [Siz].
+- Postgres Docker'da [Siz]; rasmlar S3-mos saqlashda, diskda emas: hozir Docker'dagi **MinIO** [Siz], keyin Amazon S3'ga faqat `.env` orqali o'tish mumkin.
 - API kalitlar faqat `.env` / muhit o'zgaruvchilarida [Siz].
 - Foydalanuvchilar bir necha kishi — yuqori yuklama talab qilinmaydi.
 
@@ -91,7 +91,7 @@ Hozir faqat Telegram chat. Mini app keyin qo'shiladi [Siz].
 
 ### 6.4 Infra
 
-Claude long polling va diskda rasm saqlashni taklif qilgan edi. Egasi **webhook + Docker'dagi Postgres + Amazon S3**ni tanladi [Siz]. (Avval MinIO rejalashtirilgan edi, lekin uning rasmiy Docker image'lari endi chiqarilmaydi — shuning uchun Amazon S3.) Prod deploy keyinroq, egasining o'zi tomonidan [Siz].
+Claude long polling va diskda rasm saqlashni taklif qilgan edi. Egasi **webhook + Docker'dagi Postgres + Docker'dagi MinIO**ni tanladi [Siz]. MinIO'ning rasmiy Docker image'lari endi chiqarilmaydi, shuning uchun bir muddat Amazon S3 tanlandi; Amazon akkaunti topilmagach, yana lokal MinIO'ga qaytildi — Chainguard manba koddan yig'adigan bepul `chainguard/minio` image'i bilan [Siz; image tanlovi Claude]. Prod deploy keyinroq, egasining o'zi tomonidan [Siz].
 
 ---
 
@@ -140,7 +140,7 @@ Ruxsatdan keyin qisqa so'rovnoma (tugmalar yoki raqam yozish orqali):
 **Oqim:**
 
 1. Bot darhol "⏳ Tahlil qilinmoqda…" xabarini yuboradi. Natija tayyor bo'lgach shu xabar tahrirlanadi [Claude].
-2. Rasm(lar) Telegram'dan yuklab olinadi (`getFile`), Amazon S3'ga saqlanadi va AI'ga base64 ko'rinishida yuboriladi (bucket yopiq, provayder unga kira olmaydi).
+2. Rasm(lar) Telegram'dan yuklab olinadi (`getFile`), S3-mos saqlashga (MinIO) yoziladi va AI'ga base64 ko'rinishida yuboriladi (bucket yopiq, provayder unga kira olmaydi).
 3. AI javobi (§8.3) asosida `meal` `DRAFT` holatda saqlanadi va natija kartasi chiqadi:
 
 ```
@@ -351,16 +351,17 @@ Veb admin yo'q. Webhook yo'li secret-token filtri bilan ochiq, healthcheck ochiq
 
 - **Bu ish doirasida:** `docker-compose.yml` dev servislari uchun (fayl tayyor):
   - Postgres 18 — host port 5433 (5432 mahalliy PostgreSQL 16 da band);
-  - Redis — yangi konteyner yaratilmaydi: kompyuterdagi mavjud `redis` konteyneri (7.4, port 6379) ishlatiladi [Siz]. Boshqa loyihalardan ajratish uchun alohida DB raqami (`REDIS_DATABASE=1`) va `lifelog:` kalit prefiksi [Claude].
+  - Redis — yangi konteyner yaratilmaydi: kompyuterdagi mavjud `redis` konteyneri (7.4, port 6379) ishlatiladi [Siz]. Boshqa loyihalardan ajratish uchun alohida DB raqami (`REDIS_DATABASE=1`) va `lifelog:` kalit prefiksi [Claude];
+  - MinIO (`chainguard/minio`) — S3 API 9000, veb-konsol 9001; `attachments` bucket'i yaratilgan va yopiq.
 - Ilova IntelliJ'dan ishga tushiriladi va `.env`ni `spring.config.import: optional:file:.env[.properties]` orqali o'qiydi [Claude]. Webhook uchun tunnel (cloudflared yoki ngrok).
 - **Redis vazifalari** [Siz: Redis; Claude: vazifalar]: albom rasmlarini ~2 s yig'ish (`media_group_id`), bitta foydalanuvchi update'larini ketma-ket ishlash uchun qulf, kunlik AI limiti hisoblagichlari, provayder model ro'yxati keshi (sahifalash uchun), bildirishnomalarni cheklash (throttle). Doimiy ma'lumotlar (suhbat holati, ovqatlar, update takrorlari) Postgres'da qoladi.
 - **Prod deploy bu ish doirasida emas** [Siz]: egasi keyin o'zi aytadi. Ma'lum fakt: serverda nginx bor [Siz], shuning uchun Caddy ishlatilmaydi. Ilova reverse proxy ortida ishlashga tayyor bo'lishi kerak (`X-Forwarded-*` sarlavhalari; webhook URL `APP_BASE_URL`dan olinadi).
 - **Dev uchun alohida test bot** (BotFather'dan) [Claude]: bitta botda faqat bitta webhook bo'ladi, aks holda dev prod'ni buzadi.
-- **Amazon S3** [Siz]:
-  - Yopiq bucket (Block Public Access yoqilgan); dev uchun alohida bucket tavsiya qilinadi [Claude].
+- **Rasm saqlash: MinIO, S3 API orqali** [Siz]:
+  - Yopiq bucket `attachments`; ommaviy kirish yo'q.
   - Kalit: `users/{userId}/{yyyy}/{MM}/{attachmentId}.{ext}`.
-  - Kirish faqat shu bucket'ga ruxsati bor alohida IAM foydalanuvchi orqali: `s3:PutObject`, `s3:GetObject`, `s3:ListBucket`. `DeleteObject` kerak emas, chunki rasmlar o'chirilmaydi [Claude].
-  - Klient: AWS SDK for Java v2 (`software.amazon.awssdk:s3`), kalitlar `.env`dan `StaticCredentialsProvider` orqali [Claude]. `S3_ENDPOINT` bo'sh bo'lsa Amazon S3; to'ldirilsa boshqa S3-mos xizmat (keyin almashtirish uchun).
+  - Klient: AWS SDK for Java v2 (`software.amazon.awssdk:s3`), kalitlar `.env`dan `StaticCredentialsProvider` orqali [Claude]. `S3_ENDPOINT` to'ldirilgan bo'lsa (MinIO) `endpointOverride` + path-style; ilova ishga tushganda bucket yo'q bo'lsa o'zi yaratadi [Claude].
+  - Keyin Amazon S3'ga o'tish faqat `.env` bilan: `S3_ENDPOINT` bo'sh, region/bucket va faqat shu bucket'ga ruxsati bor IAM foydalanuvchining kaliti (`s3:PutObject`, `s3:GetObject`, `s3:ListBucket`; `DeleteObject` kerak emas, rasmlar o'chirilmaydi) [Claude]. Eski rasmlarni `mc mirror` bilan ko'chirish mumkin.
 ### 10.4 Maxfiy ma'lumotlar
 
 - `.env` gitignore'da; `.env.example` (qiymatsiz) repoda. Ikkalasi ham yaratilgan.

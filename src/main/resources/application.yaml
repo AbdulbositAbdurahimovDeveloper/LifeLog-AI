@@ -1,0 +1,17 @@
+spring:
+  application.name: LifeLogAi
+  config.import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:lifelog}
+    username: ${POSTGRES_USER:lifelog}
+    password: ${POSTGRES_PASSWORD:}
+  jpa: { open-in-view: false, hibernate.ddl-auto: validate }
+  liquibase.change-log: classpath:db/changelog/db.changelog-master.yml
+  data.redis: { host: "${REDIS_HOST:localhost}", port: "${REDIS_PORT:6379}", password: "${REDIS_PASSWORD:}", database: "${REDIS_DATABASE:1}" }
+  messages: { basename: messages, fallback-to-system-locale: false }
+lifelog:
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
+    base-url: ${APP_BASE_URL:}
+    admin-ids: ${ADMIN_TELEGRAM_IDS:}

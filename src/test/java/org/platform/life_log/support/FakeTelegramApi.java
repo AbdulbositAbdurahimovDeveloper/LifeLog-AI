@@ -1,8 +1,11 @@
 package org.platform.life_log.support;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import org.platform.life_log.exception.TelegramCallException;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
@@ -24,6 +27,8 @@ public class FakeTelegramApi implements TelegramApi {
     public final List<Answered> answered = new CopyOnWriteArrayList<>();
     public final List<SentPhoto> photos = new CopyOnWriteArrayList<>();
 
+    public final Set<Long> failingChats = ConcurrentHashMap.newKeySet();
+
     public record Sent(long chatId, String text, ReplyKeyboard markup) {}
 
     public record Edited(long chatId, long messageId, String text, InlineKeyboardMarkup markup) {}
@@ -37,10 +42,14 @@ public class FakeTelegramApi implements TelegramApi {
         edited.clear();
         answered.clear();
         photos.clear();
+        failingChats.clear();
     }
 
     @Override
     public long sendMessage(long chatId, String text, ReplyKeyboard markup) {
+        if (failingChats.contains(chatId)) {
+            throw new TelegramCallException("forced failure");
+        }
         sent.add(new Sent(chatId, text, markup));
         return nextMessageId.incrementAndGet();
     }

@@ -77,15 +77,21 @@ class AccessFlowTest extends AbstractIntegrationTest {
         router.handle(messageUpdate(USER_TG_ID, "/start"));
 
         AppUser user = userRepository.findByTelegramId(USER_TG_ID).orElseThrow();
-        assertThat(api.sent.stream().filter(s -> s.chatId() == USER_TG_ID).map(s -> s.text()))
+        assertThat(sentTo(USER_TG_ID).stream()
+                .map(FakeTelegramApi.Sent::text))
                 .containsExactly(msg.t("access.wait"));
-        List<FakeTelegramApi.Sent> requests = api.sent.stream().filter(s -> s.chatId() != USER_TG_ID).toList();
+        List<FakeTelegramApi.Sent> requests = api.sent.stream()
+                .filter(s -> s.chatId() != USER_TG_ID)
+                .toList();
         assertThat(requests).extracting(FakeTelegramApi.Sent::chatId)
                 .containsExactlyInAnyOrder(ADMIN_TG_ID, SECOND_ADMIN_TG_ID);
         assertThat(requests).allSatisfy(s -> {
             assertThat(s.text()).contains("Ali Valiyev").contains("@ali").contains("100");
             InlineKeyboardMarkup markup = (InlineKeyboardMarkup) s.markup();
-            List<InlineKeyboardButton> buttons = markup.getKeyboard().get(0).stream().toList();
+            List<InlineKeyboardButton> buttons = markup.getKeyboard()
+                    .get(0)
+                    .stream()
+                    .toList();
             assertThat(buttons).extracting(InlineKeyboardButton::getCallbackData)
                     .containsExactly("aa:y:" + user.getId(), "aa:n:" + user.getId());
         });
@@ -99,8 +105,8 @@ class AccessFlowTest extends AbstractIntegrationTest {
         router.handle(messageUpdate(USER_TG_ID, "/start"));
         router.handle(messageUpdate(USER_TG_ID, "/start"));
 
-        assertThat(api.sent.stream().filter(s -> s.chatId() == ADMIN_TG_ID)).hasSize(1);
-        assertThat(api.sent.stream().filter(s -> s.chatId() == USER_TG_ID)).hasSize(1);
+        assertThat(sentTo(ADMIN_TG_ID)).hasSize(1);
+        assertThat(sentTo(USER_TG_ID)).hasSize(1);
     }
 
     @Test
@@ -136,6 +142,22 @@ class AccessFlowTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void approve_whenGrantSendFails_adminCardIsStillEdited() {
+        createAdmins();
+        router.handle(messageUpdate(USER_TG_ID, "/start"));
+        long userId = userRepository.findByTelegramId(USER_TG_ID).orElseThrow().getId();
+        api.reset();
+        api.failingChats.add(USER_TG_ID);
+
+        router.handle(callbackUpdate(ADMIN_TG_ID, "cb1", "aa:y:" + userId));
+
+        assertThat(userRepository.findByIdOrThrow(userId).getRole()).isEqualTo(Role.USER);
+        assertThat(api.edited).hasSize(1);
+        assertThat(api.edited.get(0).text()).isEqualTo(msg.t("access.approved_by", "Admin"));
+        assertThat(api.sent).isEmpty();
+    }
+
+    @Test
     void approveTwice_secondTapGetsAlreadyDecidedToast() {
         createAdmins();
         router.handle(messageUpdate(USER_TG_ID, "/start"));
@@ -158,8 +180,16 @@ class AccessFlowTest extends AbstractIntegrationTest {
         assertThat(api.sent).hasSize(1);
         assertThat(api.sent.get(0).text()).isEqualTo(msg.t("start.welcome"));
         ReplyKeyboardMarkup menu = (ReplyKeyboardMarkup) api.sent.get(0).markup();
-        assertThat(menu.getKeyboard().stream().flatMap(r -> r.stream()).map(b -> b.getText()))
+        assertThat(menu.getKeyboard().stream()
+                .flatMap(r -> r.stream())
+                .map(b -> b.getText()))
                 .contains(msg.t("menu.admin"));
+    }
+
+    private List<FakeTelegramApi.Sent> sentTo(long chatId) {
+        return api.sent.stream()
+                .filter(s -> s.chatId() == chatId)
+                .toList();
     }
 
     // Ikkita admin: env admin (1) va unga tayinlangan ikkinchisi (2)

@@ -1,0 +1,29 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-01-create-telegram-update-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: telegram_update
+            columns:
+              - column:
+                  name: update_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_telegram_update
+                    nullable: false
+              - column:
+                  name: received_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: telegram_update
+            indexName: idx_telegram_update_received_at
+            columns:
+              - column:
+                  name: received_at
+      rollback:
+        - dropTable:
+            tableName: telegram_update

@@ -59,7 +59,7 @@ Hozir faqat Telegram chat. Mini app keyin qo'shiladi [Siz].
 - **Mavjud loyiha:** Spring Boot 4.2.0, Java 17, Maven. `pom.xml`da JPA, Liquibase, Spring Security, Spring MVC (`spring-boot-starter-webmvc`), PostgreSQL drayveri va Lombok bor. Shu stekda qolinadi.
 - Spring Boot 4'da JSON uchun Jackson 3 (`tools.jackson.*` paketlari) ishlatiladi — Builder kod yozishdan oldin tekshirsin.
 - Java 17: virtual threadlar yo'q; fon ishlari uchun oddiy `ThreadPoolTaskExecutor`.
-- Tashqi HTTP so'rovlar (Telegram, AI provayderlar) uchun `WebClient` [Siz]. Buning uchun `spring-boot-starter-webflux` qo'shiladi, lekin ilova Spring MVC'da qoladi: ikkalasi bo'lsa Boot MVC'ni tanlaydi.
+- AI provayderlar va OpenRouter'ga HTTP so'rovlar uchun `WebClient` [Siz] (`spring-boot-starter-webclient`); ilova Spring MVC'da qoladi. Telegram — §10.1 dagi kutubxona orqali.
 - Redis Docker'da [Siz]; vazifalari — §10.3.
 - Telegram bilan faqat **webhook** orqali, long polling emas [Siz]. Egasining serveri va domeni bor, serverda nginx ishlaydi [Siz].
 - Postgres Docker'da [Siz]; rasmlar S3-mos saqlashda, diskda emas: hozir Docker'dagi **MinIO** [Siz], keyin Amazon S3'ga faqat `.env` orqali o'tish mumkin.
@@ -341,7 +341,7 @@ Taxminiy jadvallar; aniq ustun nomlari, turlari va indekslar — Builder.
 - Bitta foydalanuvchining update'lari ketma-ket ishlanadi (poyga holatlari bo'lmasligi uchun); turli foydalanuvchilar parallel [Claude].
 - Ilova ishga tushganda `setWebhook` (url, secret, `allowed_updates: [message, callback_query]`) chaqiriladi.
 - `callback_data` ≤ 64 bayt: uzun model nomlari o'rniga qisqa id yoki indekslar ishlatiladi.
-- Telegram bilan ishlash uchun kutubxona emas, `WebClient` ustida o'z yengil klientimiz (sendMessage, editMessageText, answerCallbackQuery, getFile, sendPhoto, setWebhook va h.k.) [Claude].
+- Telegram bilan ishlash uchun `telegrambots` 10.4.0 kutubxonasi (`telegrambots-meta` + `telegrambots-client`, Jackson 3) [Siz]. U tayyor DTO'lar, yuborish metodlari va tugma builder'larini beradi. Webhook'ni esa o'zimizning controller qabul qiladi: secret tekshiruvi, takroriy update'larni tashlash va har foydalanuvchi uchun ketma-ketlik kerak. Avval Claude o'z `WebClient` klientini taklif qilgan edi; egasi kutubxonani tanladi.
 
 ### 10.2 Spring Security
 

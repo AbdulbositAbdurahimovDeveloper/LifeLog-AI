@@ -61,6 +61,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public AppUser get(long userId) {
+        return userRepository.findByIdOrThrow(userId);
+    }
+
+    @Override
     public boolean isEnvAdmin(AppUser user) {
         return appProp.getTelegram().getAdminIds().contains(user.getTelegramId());
     }

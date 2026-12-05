@@ -15,6 +15,8 @@ public interface UserService {
 
     UpsertResult upsertFromTelegram(User tg);
 
+    AppUser get(long userId);
+
     boolean isEnvAdmin(AppUser user);
 
     List<AppUser> admins();

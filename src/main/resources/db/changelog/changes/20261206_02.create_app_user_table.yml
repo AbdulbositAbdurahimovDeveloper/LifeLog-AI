@@ -1,0 +1,120 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-02-create-app-user-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: app_user
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_app_user
+                    nullable: false
+              - column:
+                  name: telegram_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_app_user_telegram_id
+              - column:
+                  name: username
+                  type: varchar(255)
+              - column:
+                  name: first_name
+                  type: varchar(255)
+              - column:
+                  name: last_name
+                  type: varchar(255)
+              - column:
+                  name: language_code
+                  type: varchar(16)
+              - column:
+                  name: role
+                  type: varchar(16)
+                  defaultValue: BLOCKED
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ui_language
+                  type: varchar(8)
+                  defaultValue: uz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: timezone
+                  type: varchar(64)
+                  defaultValue: Asia/Tashkent
+                  constraints:
+                    nullable: false
+              - column:
+                  name: reminder_enabled
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_reminder_date
+                  type: date
+              - column:
+                  name: state
+                  type: varchar(32)
+                  defaultValue: IDLE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: access_requested_at
+                  type: timestamptz
+              - column:
+                  name: access_decided_by
+                  type: bigint
+              - column:
+                  name: access_decided_at
+                  type: timestamptz
+              - column:
+                  name: daily_ai_limit
+                  type: int
+              - column:
+                  name: ai_test_mode
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_seen_at
+                  type: timestamptz
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - sql:
+            dbms: postgresql
+            sql: ALTER TABLE app_user ADD COLUMN reminder_time time NOT NULL DEFAULT '21:00'
+        - sql:
+            dbms: postgresql
+            sql: ALTER TABLE app_user ADD COLUMN state_payload jsonb
+        - addForeignKeyConstraint:
+            baseTableName: app_user
+            baseColumnNames: access_decided_by
+            constraintName: fk_app_user_decided_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - createIndex:
+            tableName: app_user
+            indexName: idx_app_user_role
+            columns:
+              - column:
+                  name: role
+      rollback:
+        - dropTable:
+            tableName: app_user

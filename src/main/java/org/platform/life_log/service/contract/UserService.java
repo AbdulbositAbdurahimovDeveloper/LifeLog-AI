@@ -1,0 +1,33 @@
+package org.platform.life_log.service.contract;
+
+import java.util.List;
+import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.enums.Role;
+import org.platform.life_log.payload.records.UpsertResult;
+import org.springframework.data.domain.Page;
+import org.telegram.telegrambots.meta.api.objects.User;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/6/26 18:22
+ */
+public interface UserService {
+
+    UpsertResult upsertFromTelegram(User tg);
+
+    boolean isEnvAdmin(AppUser user);
+
+    List<AppUser> admins();
+
+    AppUser approve(long userId, AppUser admin);
+
+    AppUser reject(long userId, AppUser admin);
+
+    AppUser changeRole(long userId, Role role, AppUser admin);
+
+    void touch(AppUser user);
+
+    Page<AppUser> list(int page, int size);
+
+    void setDailyLimit(long userId, Integer limit);
+}

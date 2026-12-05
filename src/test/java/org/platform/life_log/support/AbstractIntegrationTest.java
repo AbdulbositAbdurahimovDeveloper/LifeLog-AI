@@ -13,7 +13,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "lifelog.telegram.base-url=",
         "lifelog.telegram.webhook-secret=test-secret",
         "lifelog.telegram.bot-token=test-token",
-        "lifelog.telegram.admin-ids=1"
+        "lifelog.telegram.admin-ids=1",
+        "lifelog.ai.openai-key=",
+        "lifelog.ai.anthropic-key=",
+        "lifelog.ai.gemini-key=",
+        "lifelog.ai.openrouter-key="
 })
 public abstract class AbstractIntegrationTest {
 

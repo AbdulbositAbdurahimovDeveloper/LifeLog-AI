@@ -18,6 +18,7 @@ public class MockServerSupport implements AutoCloseable {
 
     private final MockWebServer server = new MockWebServer();
     private String lastPath;
+    private RecordedRequest lastRequest;
 
     public MockServerSupport() {
         try {
@@ -39,6 +40,7 @@ public class MockServerSupport implements AutoCloseable {
     public JsonNode takeJson() {
         try {
             RecordedRequest request = server.takeRequest();
+            lastRequest = request;
             lastPath = request.getUrl().encodedPath();
             var body = request.getBody();
             return MAPPER.readTree(body == null ? "" : body.utf8());
@@ -50,6 +52,10 @@ public class MockServerSupport implements AutoCloseable {
 
     public String lastPath() {
         return lastPath;
+    }
+
+    public String lastHeader(String name) {
+        return lastRequest.getHeaders().get(name);
     }
 
     public String url() {

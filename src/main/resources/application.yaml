@@ -14,3 +14,9 @@ lifelog:
     webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
     base-url: ${APP_BASE_URL:}
     admin-ids: ${ADMIN_TELEGRAM_IDS:}
+  ai:
+    openai-key: ${OPENAI_API_KEY:}
+    anthropic-key: ${ANTHROPIC_API_KEY:}
+    gemini-key: ${GEMINI_API_KEY:}
+    openrouter-key: ${OPENROUTER_API_KEY:}
+    daily-limit-per-user: ${AI_DAILY_LIMIT_PER_USER:50}

@@ -1,8 +1,13 @@
 package org.platform.life_log.config.properties;
 
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
+import org.platform.life_log.enums.AiProvider;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +22,7 @@ import org.springframework.context.annotation.Configuration;
 public class AppProp {
 
     private Telegram telegram = new Telegram();
+    private Ai ai = new Ai();
 
     @Getter
     @Setter
@@ -27,5 +33,36 @@ public class AppProp {
         private String baseUrl;
         private String apiUrl = "https://api.telegram.org";
         private List<Long> adminIds = List.of();
+    }
+
+    @Getter
+    @Setter
+    public static class Ai {
+
+        private String openaiKey = "";
+        private String anthropicKey = "";
+        private String geminiKey = "";
+        private String openrouterKey = "";
+        private int dailyLimitPerUser = 50;
+        private Duration timeout = Duration.ofSeconds(60);
+        private Map<String, String> baseUrls = new HashMap<>(Map.of(
+                "openai", "https://api.openai.com/v1",
+                "openrouter", "https://openrouter.ai/api/v1",
+                "anthropic", "https://api.anthropic.com/v1",
+                "gemini", "https://generativelanguage.googleapis.com/v1beta"));
+
+        public String keyOf(AiProvider provider) {
+            String key = switch (provider) {
+                case OPENAI -> openaiKey;
+                case ANTHROPIC -> anthropicKey;
+                case GEMINI -> geminiKey;
+                case OPENROUTER -> openrouterKey;
+            };
+            return key == null ? "" : key;
+        }
+
+        public String baseUrlOf(AiProvider provider) {
+            return baseUrls.get(provider.name().toLowerCase(Locale.ROOT));
+        }
     }
 }

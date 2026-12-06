@@ -76,7 +76,12 @@ public class MealAnswerServiceImpl implements MealAnswerService {
             if (active == null || optIdx < 0 || optIdx >= active.question().options().size()) {
                 return msg.t("meal.stale");
             }
-            return answer(u, chatId, messageId, active, active.question().options().get(optIdx));
+            return answer(
+                    u,
+                    chatId,
+                    messageId,
+                    active,
+                    active.question().options().get(optIdx));
         });
     }
 
@@ -132,7 +137,12 @@ public class MealAnswerServiceImpl implements MealAnswerService {
                 return msg.t("input.invalid_number");
             }
             userStateService.clear(u);
-            return answer(u, chatId, messageId, active, text);
+            return answer(
+                    u,
+                    chatId,
+                    messageId,
+                    active,
+                    text);
         });
     }
 
@@ -162,7 +172,12 @@ public class MealAnswerServiceImpl implements MealAnswerService {
         });
     }
 
-    private String answer(AppUser u, long chatId, long messageId, Active active, String text) {
+    private String answer(
+            AppUser u,
+            long chatId,
+            long messageId,
+            Active active,
+            String text) {
         long mealId = active.meal().getId();
         if (active.question().type() == QuestionType.GRAMS) {
             BigDecimal grams = grams(text);
@@ -170,15 +185,30 @@ public class MealAnswerServiceImpl implements MealAnswerService {
                 return msg.t("input.invalid_number");
             }
             int position = active.question().itemIndex() + 1;
-            mealService.applyGrams(u, mealId, position, grams, false);
+            mealService.applyGrams(
+                    u,
+                    mealId,
+                    position,
+                    grams,
+                    false);
             show(chatId, messageId, mealService.advanceQuestion(u, mealId));
             return null;
         }
-        return clarify(u, chatId, messageId, active, text);
+        return clarify(
+                u,
+                chatId,
+                messageId,
+                active,
+                text);
     }
 
     // AI chaqiruvi tranzaksiyadan tashqarida
-    private String clarify(AppUser u, long chatId, long messageId, Active active, String answer) {
+    private String clarify(
+            AppUser u,
+            long chatId,
+            long messageId,
+            Active active,
+            String answer) {
         Meal meal = active.meal();
         long mealId = meal.getId();
         if (meal.getClarificationRound() >= appProp.getMeal().getMaxClarificationRounds()) {
@@ -186,24 +216,53 @@ public class MealAnswerServiceImpl implements MealAnswerService {
             return null;
         }
         close(chatId, messageId, msg.t("meal.analyzing"));
-        AnalysisOutcome outcome;
         try {
-            outcome = foodAnalyzer.analyze(new AnalysisRequest(
+            AnalysisOutcome outcome = foodAnalyzer.analyze(new AnalysisRequest(
                     u,
                     attachmentService.imagesForMeal(mealId),
                     meal.getNote(),
                     new AnalysisContext(meal.getAiRawResponse(), active.question().text() + ": " + answer),
                     AiPurpose.CLARIFY,
                     mealId));
+            boolean usable = outcome.result().isFood() && !outcome.result().items().isEmpty();
+            show(chatId, messageId, usable
+                    ? mealService.replaceItems(u, mealId, outcome)
+                    : mealService.advanceQuestion(u, mealId));
+            return null;
+        } catch (MealNotActiveException | MealNotFoundException e) {
+            restore(
+                    u,
+                    chatId,
+                    messageId,
+                    mealId);
+            return msg.t("meal.stale");
         } catch (RuntimeException e) {
-            show(chatId, messageId, meal);
+            restore(
+                    u,
+                    chatId,
+                    messageId,
+                    mealId);
             return failure(mealId, e);
         }
-        boolean usable = outcome.result().isFood() && !outcome.result().items().isEmpty();
-        show(chatId, messageId, usable
-                ? mealService.replaceItems(u, mealId, outcome)
-                : mealService.advanceQuestion(u, mealId));
-        return null;
+    }
+
+    // "Tahlil qilinmoqda" xabari hech qachon qolib ketmasin: karta yoki yakuniy holat matni
+    private void restore(
+            AppUser u,
+            long chatId,
+            long messageId,
+            long mealId) {
+        try {
+            Meal meal = mealService.get(u, mealId);
+            if (ACTIVE.contains(meal.getStatus())) {
+                show(chatId, messageId, meal);
+            } else {
+                String key = meal.getStatus() == MealStatus.CANCELLED ? "meal.cancelled" : "meal.stale";
+                close(chatId, messageId, msg.t(key));
+            }
+        } catch (MealNotFoundException e) {
+            close(chatId, messageId, msg.t("meal.stale"));
+        }
     }
 
     private String failure(long mealId, RuntimeException e) {

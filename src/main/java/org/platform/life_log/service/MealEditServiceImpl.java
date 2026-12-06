@@ -9,7 +9,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Meal;
 import org.platform.life_log.entity.MealItem;
@@ -17,9 +16,6 @@ import org.platform.life_log.enums.AiPurpose;
 import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.MealType;
 import org.platform.life_log.enums.UserState;
-import org.platform.life_log.exception.AiNotConfiguredException;
-import org.platform.life_log.exception.AiUnavailableException;
-import org.platform.life_log.exception.DailyLimitExceededException;
 import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
 import org.platform.life_log.payload.ai.food.AnalysisOutcome;
@@ -30,6 +26,7 @@ import org.platform.life_log.service.contract.MealEditService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.contract.UserStateService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.service.telegram.mapper.MealCardRecovery;
 import org.platform.life_log.service.telegram.mapper.MealCardRenderer;
 import org.platform.life_log.service.telegram.mapper.MealEditRenderer;
 import org.platform.life_log.utils.Msg;
@@ -40,7 +37,6 @@ import org.springframework.stereotype.Service;
  * Created by: Abdulbosit
  * DateTime: 12/7/26 16:10
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MealEditServiceImpl implements MealEditService {
@@ -56,6 +52,7 @@ public class MealEditServiceImpl implements MealEditService {
     private final MealService mealService;
     private final FoodAnalyzer foodAnalyzer;
     private final MealCardRenderer cardRenderer;
+    private final MealCardRecovery recovery;
     private final MealEditRenderer editRenderer;
     private final UserStateService userStateService;
     private final TelegramApi api;
@@ -175,7 +172,14 @@ public class MealEditServiceImpl implements MealEditService {
             if (active(u, mealId) == null) {
                 return msg.t("meal.stale");
             }
-            userStateService.set(u, UserState.MEAL_ADD_ITEM, Map.of(MEAL_ID, mealId, MSG_ID, messageId));
+            userStateService.set(
+                    u,
+                    UserState.MEAL_ADD_ITEM,
+                    Map.of(
+                            MEAL_ID,
+                            mealId,
+                            MSG_ID,
+                            messageId));
             api.sendMessage(chatId, msg.t("meal.edit.add_prompt"), null);
             return null;
         });
@@ -205,7 +209,7 @@ public class MealEditServiceImpl implements MealEditService {
             long mealId,
             String type) {
         return guarded(() -> {
-            MealType mealType = mealType(type);
+            MealType mealType = type == null ? null : mealType(type);
             if (mealType == null || active(u, mealId) == null) {
                 return msg.t("meal.stale");
             }
@@ -264,7 +268,7 @@ public class MealEditServiceImpl implements MealEditService {
             String text) {
         OptionalDouble value = NumberInput.parse(text);
         // Noto'g'ri raqamda holat saqlanadi: foydalanuvchi qayta yozadi
-        if (value.isEmpty() || value.getAsDouble() < MIN_GRAMS || value.getAsDouble() > MAX_GRAMS) {
+        if (value.isEmpty() || !(value.getAsDouble() >= MIN_GRAMS && value.getAsDouble() <= MAX_GRAMS)) {
             return msg.t("input.invalid_number");
         }
         userStateService.clear(u);
@@ -336,48 +340,30 @@ public class MealEditServiceImpl implements MealEditService {
                     purpose,
                     mealId));
             if (!outcome.result().isFood() || outcome.result().items().isEmpty()) {
-                restore(u, chatId, messageId, mealId);
+                recovery.restore(
+                    u,
+                    chatId,
+                    messageId,
+                    mealId);
                 return msg.t("meal.not_food");
             }
             show(chatId, messageId, cardRenderer.render(apply.apply(outcome)));
             return null;
         } catch (MealNotActiveException | MealNotFoundException e) {
-            restore(u, chatId, messageId, mealId);
+            recovery.restore(
+                    u,
+                    chatId,
+                    messageId,
+                    mealId);
             return msg.t("meal.stale");
         } catch (RuntimeException e) {
-            restore(u, chatId, messageId, mealId);
-            return failure(mealId, e);
+            recovery.restore(
+                    u,
+                    chatId,
+                    messageId,
+                    mealId);
+            return recovery.failure(mealId, e);
         }
-    }
-
-    // "Tahlil qilinmoqda" xabari hech qachon qolib ketmasin: karta yoki yakuniy holat matni
-    private void restore(
-            AppUser u,
-            long chatId,
-            long messageId,
-            long mealId) {
-        try {
-            Meal meal = active(u, mealId);
-            show(chatId, messageId, meal == null
-                    ? new RenderedCard(msg.t("meal.stale"), null)
-                    : cardRenderer.render(meal));
-        } catch (MealNotFoundException e) {
-            show(chatId, messageId, new RenderedCard(msg.t("meal.stale"), null));
-        }
-    }
-
-    private String failure(long mealId, RuntimeException e) {
-        if (e instanceof DailyLimitExceededException) {
-            return msg.t("ai.limit_reached");
-        }
-        if (e instanceof AiNotConfiguredException) {
-            return msg.t("ai.not_configured");
-        }
-        if (e instanceof AiUnavailableException) {
-            return msg.t("ai.unavailable");
-        }
-        log.error("Meal edit failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
-        return msg.t("meal.error");
     }
 
     private String prompt(
@@ -392,7 +378,16 @@ public class MealEditServiceImpl implements MealEditService {
             if (itemAt(active(u, mealId), pos) == null) {
                 return msg.t("meal.stale");
             }
-            userStateService.set(u, state, Map.of(MEAL_ID, mealId, POS, pos, MSG_ID, messageId));
+            userStateService.set(
+                    u,
+                    state,
+                    Map.of(
+                            MEAL_ID,
+                            mealId,
+                            POS,
+                            pos,
+                            MSG_ID,
+                            messageId));
             api.sendMessage(chatId, msg.t(promptKey), null);
             return null;
         });

@@ -36,7 +36,11 @@ public class MealEditRenderer {
                                 "meal.edit.item_btn",
                                 item.getName(),
                                 String.valueOf(NutritionCalculator.itemKcal(item))),
-                        CallbackData.of(EDIT, "i", id, item.getPosition()))))
+                        CallbackData.of(
+                                EDIT,
+                                "i",
+                                id,
+                                item.getPosition()))))
                 .toList());
         rows.add(new InlineKeyboardRow(
                 button(msg.t("meal.edit.add"), CallbackData.of(EDIT, "a", id)),
@@ -50,9 +54,9 @@ public class MealEditRenderer {
         int pos = item.getPosition();
         List<InlineKeyboardRow> rows = List.of(
                 new InlineKeyboardRow(
-                        button(msg.t("meal.edit.grams"), CallbackData.of(EDIT, "g", id, pos)),
-                        button(msg.t("meal.edit.name"), CallbackData.of(EDIT, "r", id, pos)),
-                        button(msg.t("meal.edit.delete"), CallbackData.of(EDIT, "d", id, pos))),
+                        button(msg.t("meal.edit.grams"), itemData("g", id, pos)),
+                        button(msg.t("meal.edit.name"), itemData("r", id, pos)),
+                        button(msg.t("meal.edit.delete"), itemData("d", id, pos))),
                 new InlineKeyboardRow(button(msg.t("meal.edit.back"), CallbackData.of(EDIT, "m", id))));
         return new RenderedCard(cardRenderer.itemLine(item), markup(rows));
     }
@@ -61,12 +65,24 @@ public class MealEditRenderer {
         long id = meal.getId();
         InlineKeyboardRow typeRow = new InlineKeyboardRow();
         for (MealType type : MealType.values()) {
-            typeRow.add(button(msg.t("meal.type." + type.name()), CallbackData.of(EDIT, "s", id, type.name())));
+            typeRow.add(button(msg.t("meal.type." + type.name()), CallbackData.of(
+                    EDIT,
+                    "s",
+                    id,
+                    type.name())));
         }
         List<InlineKeyboardRow> rows = List.of(
                 typeRow,
                 new InlineKeyboardRow(button(msg.t("meal.edit.back"), CallbackData.of(EDIT, "m", id))));
         return new RenderedCard(msg.t("meal.edit.type_title"), markup(rows));
+    }
+
+    private CallbackData itemData(String action, long id, int pos) {
+        return CallbackData.of(
+                EDIT,
+                action,
+                id,
+                pos);
     }
 
     private InlineKeyboardMarkup markup(List<InlineKeyboardRow> rows) {

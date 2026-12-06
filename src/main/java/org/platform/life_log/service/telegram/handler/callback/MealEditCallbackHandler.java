@@ -90,7 +90,7 @@ public class MealEditCallbackHandler implements CallbackHandler {
                     chatId,
                     messageId,
                     mealId,
-                    data.arg(2));
+                    data.args().size() > 2 ? data.arg(2) : null);
             default -> null;
         };
     }

@@ -15,9 +15,6 @@ import org.platform.life_log.enums.AiPurpose;
 import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.QuestionType;
 import org.platform.life_log.enums.UserState;
-import org.platform.life_log.exception.AiNotConfiguredException;
-import org.platform.life_log.exception.AiUnavailableException;
-import org.platform.life_log.exception.DailyLimitExceededException;
 import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
 import org.platform.life_log.payload.ai.food.AiQuestion;
@@ -31,6 +28,7 @@ import org.platform.life_log.service.contract.MealAnswerService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.contract.UserStateService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.service.telegram.mapper.MealCardRecovery;
 import org.platform.life_log.service.telegram.mapper.MealCardRenderer;
 import org.platform.life_log.service.telegram.mapper.TodayLine;
 import org.platform.life_log.utils.Msg;
@@ -54,6 +52,7 @@ public class MealAnswerServiceImpl implements MealAnswerService {
     private final AttachmentService attachmentService;
     private final FoodAnalyzer foodAnalyzer;
     private final MealCardRenderer cardRenderer;
+    private final MealCardRecovery recovery;
     private final TodayLine todayLine;
     private final UserStateService userStateService;
     private final TelegramApi api;
@@ -230,53 +229,20 @@ public class MealAnswerServiceImpl implements MealAnswerService {
                     : mealService.advanceQuestion(u, mealId));
             return null;
         } catch (MealNotActiveException | MealNotFoundException e) {
-            restore(
+            recovery.restore(
                     u,
                     chatId,
                     messageId,
                     mealId);
             return msg.t("meal.stale");
         } catch (RuntimeException e) {
-            restore(
+            recovery.restore(
                     u,
                     chatId,
                     messageId,
                     mealId);
-            return failure(mealId, e);
+            return recovery.failure(mealId, e);
         }
-    }
-
-    // "Tahlil qilinmoqda" xabari hech qachon qolib ketmasin: karta yoki yakuniy holat matni
-    private void restore(
-            AppUser u,
-            long chatId,
-            long messageId,
-            long mealId) {
-        try {
-            Meal meal = mealService.get(u, mealId);
-            if (ACTIVE.contains(meal.getStatus())) {
-                show(chatId, messageId, meal);
-            } else {
-                String key = meal.getStatus() == MealStatus.CANCELLED ? "meal.cancelled" : "meal.stale";
-                close(chatId, messageId, msg.t(key));
-            }
-        } catch (MealNotFoundException e) {
-            close(chatId, messageId, msg.t("meal.stale"));
-        }
-    }
-
-    private String failure(long mealId, RuntimeException e) {
-        if (e instanceof DailyLimitExceededException) {
-            return msg.t("ai.limit_reached");
-        }
-        if (e instanceof AiNotConfiguredException) {
-            return msg.t("ai.not_configured");
-        }
-        if (e instanceof AiUnavailableException) {
-            return msg.t("ai.unavailable");
-        }
-        log.error("Clarification failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
-        return msg.t("meal.error");
     }
 
     // Eskirgan: meal yo'q, faol emas, savol indeksi mos emas yoki savolning ovqati topilmaydi

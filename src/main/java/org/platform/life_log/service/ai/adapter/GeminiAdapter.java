@@ -67,7 +67,7 @@ public class GeminiAdapter implements AiAdapter {
         return new AiCompletion(
                 text.toString(),
                 usage.path("promptTokenCount").asInt(0),
-                usage.path("candidatesTokenCount").asInt(0),
+                usage.path("candidatesTokenCount").asInt(0) + usage.path("thoughtsTokenCount").asInt(0),
                 null,
                 latencyMs);
     }

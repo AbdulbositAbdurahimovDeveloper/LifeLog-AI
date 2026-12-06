@@ -10,6 +10,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 
@@ -31,12 +33,15 @@ public class S3Config {
         }
         boolean customEndpoint = !s3.getEndpoint().isBlank();
         var builder = S3Client.builder()
-                .region(Region.of(s3.getRegion()))
+                .region(Region.of(s3.getRegion().isBlank() ? "us-east-1" : s3.getRegion()))
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(s3.getAccessKey(), s3.getSecretKey())));
         if (customEndpoint) {
             builder.endpointOverride(URI.create(s3.getEndpoint()))
-                    .forcePathStyle(true);
+                    .forcePathStyle(true)
+                    // MinIO yangi SDK'ning standart checksum'larini qabul qilmaydi
+                    .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+                    .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED);
         }
         return new S3AttachmentStorage(builder.build(), s3.getBucket(), customEndpoint);
     }

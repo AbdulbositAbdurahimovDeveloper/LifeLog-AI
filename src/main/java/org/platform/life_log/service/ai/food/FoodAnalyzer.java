@@ -58,6 +58,9 @@ public class FoodAnalyzer {
             AiCompletion second = complete(req, model, purpose, prompts.repair(call, first.text()));
             result = parseAndRecord(req, model, purpose, second);
         }
+        if (result.isEmpty()) {
+            adminNotifier.notifyAiErrorThrottled(INVALID_JSON);
+        }
         AnalysisResult parsed = result.orElseThrow(() -> new AiUnavailableException(
                 "AI returned invalid JSON twice. userId=" + user.getId()));
         if (model.candidate()) {

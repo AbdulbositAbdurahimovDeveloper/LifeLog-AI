@@ -9,6 +9,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /**
  * Created by: Abdulbosit
@@ -51,7 +52,11 @@ public class S3AttachmentStorage implements AttachmentStorage {
                 log.info("S3 bucket created. bucket={}", bucket);
             }
         } catch (RuntimeException e) {
-            log.warn("S3 bucket bootstrap failed. bucket={}, error={}", bucket, e.getClass().getSimpleName());
+            log.warn(
+                    "S3 bucket bootstrap failed. bucket={}, error={}, status={}",
+                    bucket,
+                    e.getClass().getSimpleName(),
+                    e instanceof S3Exception s ? s.statusCode() : -1);
         }
     }
 }

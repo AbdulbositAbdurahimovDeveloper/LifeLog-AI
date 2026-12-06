@@ -15,6 +15,6 @@ public interface WeightService {
     /** 25–300 kg; profil vazni va norma yangilanadi. Oraliqdan tashqari qiymatda IllegalArgumentException. */
     WeightProgress log(AppUser u, BigDecimal kg);
 
-    /** Oxirgi {@code days} kundagi vazn nuqtalari (har kun uchun oxirgisi), foydalanuvchi vaqt zonasida. */
+    /** Oxirgi {@code days} kundagi barcha o'lchovlar (eskisidan yangisiga), foydalanuvchi vaqt zonasida. */
     List<WeightPoint> history(AppUser u, int days);
 }

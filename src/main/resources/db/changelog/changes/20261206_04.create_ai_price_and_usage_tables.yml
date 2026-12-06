@@ -1,0 +1,145 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-04-create-ai-price-and-usage-tables
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: ai_model_price
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_ai_model_price
+                    nullable: false
+              - column:
+                  name: provider
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: model
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: input_per_m
+                  type: numeric(14,6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: output_per_m
+                  type: numeric(14,6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: effective_from
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: checked_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: ai_model_price
+            columnNames: provider, model, effective_from
+            constraintName: uk_ai_model_price_provider_model_effective_from
+        - createTable:
+            tableName: ai_usage_log
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_ai_usage_log
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: provider
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: model
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: purpose
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: input_tokens
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: output_tokens
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cost_usd
+                  type: numeric(14,8)
+              - column:
+                  name: latency_ms
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: success
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: error_code
+                  type: varchar(64)
+              # meal jadvali 005'da keladi, shuning uchun meal_id'ga FK hozircha yo'q
+              - column:
+                  name: meal_id
+                  type: bigint
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: ai_usage_log
+            baseColumnNames: user_id
+            constraintName: fk_ai_usage_log_user_id
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - createIndex:
+            tableName: ai_usage_log
+            indexName: idx_ai_usage_log_user_created_at
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: created_at
+      rollback:
+        - dropTable:
+            tableName: ai_usage_log
+        - dropTable:
+            tableName: ai_model_price

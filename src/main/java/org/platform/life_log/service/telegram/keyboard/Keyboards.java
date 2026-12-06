@@ -123,6 +123,8 @@ public class Keyboards {
         }
         rows.add(nav);
         rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.search"), CallbackData.of(ADMIN, "mq"))));
+        // Provayderlar ro'yxatiga qaytish (umumiy rasm shu xabarning o'zida qaytadi)
+        rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.back"), CallbackData.of(ADMIN, "pv"))));
         return InlineKeyboardMarkup.builder().keyboard(rows).build();
     }
 

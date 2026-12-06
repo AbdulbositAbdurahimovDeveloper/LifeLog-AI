@@ -1,0 +1,118 @@
+package org.platform.life_log.service.scheduling;
+
+import java.time.Clock;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.entity.Meal;
+import org.platform.life_log.entity.MealItem;
+import org.platform.life_log.enums.MealStatus;
+import org.platform.life_log.enums.Role;
+import org.platform.life_log.payload.records.DaySummary;
+import org.platform.life_log.repository.AppUserRepository;
+import org.platform.life_log.repository.MealRepository;
+import org.platform.life_log.service.contract.DailySummaryService;
+import org.platform.life_log.service.meal.NutritionCalculator;
+import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.service.telegram.mapper.ReportFormatter;
+import org.platform.life_log.service.telegram.util.CallbackData;
+import org.platform.life_log.utils.Msg;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardRow;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/6/26 23:50
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class EveningSummaryJob {
+
+    private static final int MAX_LABEL = 64;
+    private static final int TITLE_MAX = 30;
+
+    private final AppUserRepository userRepository;
+    private final MealRepository mealRepository;
+    private final DailySummaryService summaryService;
+    private final ReportFormatter formatter;
+    private final TelegramApi api;
+    private final Msg msg;
+    private final Clock clock;
+
+    @Scheduled(cron = "${lifelog.jobs.evening-summary.cron:0 */5 * * * *}")
+    public void run() {
+        for (AppUser u : userRepository.findReminderCandidates(List.of(Role.USER, Role.ADMIN))) {
+            try {
+                process(u);
+            } catch (RuntimeException e) {
+                log.error("Evening summary failed. userId={}, error={}", u.getId(), e.getClass().getSimpleName());
+            }
+        }
+    }
+
+    private void process(AppUser u) {
+        ZoneId zone;
+        try {
+            zone = ZoneId.of(u.getTimezone());
+        } catch (DateTimeException e) {
+            log.warn("Evening summary skipped, bad timezone. userId={}", u.getId());
+            return;
+        }
+        ZonedDateTime now = ZonedDateTime.now(clock.withZone(zone));
+        LocalDate today = now.toLocalDate();
+        if (now.toLocalTime().isBefore(u.getReminderTime()) || today.equals(u.getLastReminderDate())) {
+            return;
+        }
+        // Avval yozamiz: botni bloklagan foydalanuvchi har 5 daqiqada qayta urinilmasin
+        userRepository.updateLastReminderDate(u.getId(), today);
+        DaySummary summary = summaryService.day(u, today);
+        List<Meal> drafts = mealRepository.findByUserIdAndStatusAndLocalDateOrderByEatenAt(
+                u.getId(),
+                MealStatus.DRAFT,
+                today);
+        if (summary.meals().isEmpty() && drafts.isEmpty()) {
+            api.sendMessage(u.getTelegramId(), msg.t("summary.empty"), null);
+            return;
+        }
+        List<String> lines = new ArrayList<>(List.of(formatter.day(summary, true)));
+        List<InlineKeyboardRow> rows = new ArrayList<>();
+        if (!drafts.isEmpty()) {
+            lines.add("");
+            lines.add(msg.t("summary.drafts"));
+        }
+        for (Meal m : drafts) {
+            String title = title(m);
+            lines.add(msg.t(
+                    "summary.draft_line",
+                    title,
+                    String.valueOf(NutritionCalculator.totals(m.getItems()).kcal())));
+            rows.add(new InlineKeyboardRow(InlineKeyboardButton.builder()
+                    .text(cut(msg.t("summary.draft_btn", title)))
+                    .callbackData(CallbackData.of("m", "y", m.getId()).encode())
+                    .build()));
+        }
+        InlineKeyboardMarkup keyboard = rows.isEmpty() ? null : InlineKeyboardMarkup.builder().keyboard(rows).build();
+        api.sendMessage(u.getTelegramId(), String.join("\n", lines), keyboard);
+    }
+
+    private String title(Meal meal) {
+        String title = String.join(", ", meal.getItems().stream()
+                .map(MealItem::getName)
+                .toList());
+        return title.length() > TITLE_MAX ? title.substring(0, TITLE_MAX - 1) + "…" : title;
+    }
+
+    private String cut(String label) {
+        return label.length() > MAX_LABEL ? label.substring(0, MAX_LABEL - 1) + "…" : label;
+    }
+}

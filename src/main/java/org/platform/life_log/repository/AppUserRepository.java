@@ -2,7 +2,9 @@ package org.platform.life_log.repository;
 
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -13,6 +15,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Created by: Abdulbosit
@@ -82,6 +85,23 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
             where u.aiTestMode = true
             """)
     void clearAiTestMode();
+
+    @Query("""
+            select u from AppUser u
+            where u.role in :roles
+              and u.reminderEnabled = true
+            """)
+    List<AppUser> findReminderCandidates(@Param("roles") Collection<Role> roles);
+
+    // Jobda tranzaksiya yo'q, shuning uchun shu yerda
+    @Transactional
+    @Modifying
+    @Query("""
+            update AppUser u
+            set u.lastReminderDate = :date
+            where u.id = :id
+            """)
+    void updateLastReminderDate(@Param("id") Long id, @Param("date") LocalDate date);
 
     long countByRole(Role role);
 

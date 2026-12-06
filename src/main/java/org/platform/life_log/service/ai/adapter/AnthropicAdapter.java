@@ -104,9 +104,12 @@ public class AnthropicAdapter implements AiAdapter {
                         .put("media_type", image.mimeType())
                         .put("data", Base64.getEncoder().encodeToString(image.bytes()));
             }
-            content.addObject()
-                    .put("type", "text")
-                    .put("text", turn.text());
+            // Anthropic bo'sh text blokni 400 bilan rad etadi (izohsiz rasm)
+            if (turn.text() != null && !turn.text().isBlank()) {
+                content.addObject()
+                        .put("type", "text")
+                        .put("text", turn.text());
+            }
         }
         return body;
     }

@@ -76,6 +76,24 @@ class AnthropicAdapterTest {
     }
 
     @Test
+    void imageOnlyTurn_sendsNoEmptyTextBlock() {
+        server.enqueueJson(200, OK_BODY);
+        var image = new ImageInput(new byte[] {1, 2, 3}, "image/png");
+        var turns = List.of(
+                new AiTurn(AiTurn.Speaker.USER, "", List.of(image)),
+                new AiTurn(AiTurn.Speaker.USER, null, List.of(image)));
+
+        adapter.complete(AiProvider.ANTHROPIC, new AiCall("claude-x", "s", turns, false));
+
+        JsonNode messages = server.takeJson().get("messages");
+        for (int i = 0; i < 2; i++) {
+            JsonNode content = messages.get(i).get("content");
+            assertThat(content).hasSize(1);
+            assertThat(content.get(0).get("type").asText()).isEqualTo("image");
+        }
+    }
+
+    @Test
     void complete_joinsTextBlocks_readsUsage() {
         server.enqueueJson(200, """
                 {"content":[{"type":"text","text":"bir "},{"type":"tool_use","id":"x"},

@@ -115,6 +115,7 @@ class FoodAnalyzerTest {
         assertThat(turns.get(turns.size() - 1).speaker()).isEqualTo(Speaker.USER);
         assertThat(turns.get(turns.size() - 1).text()).isEqualTo(prompts.fixJsonPrompt());
         List<UsageRecord> records = usageRecords();
+        assertThat(records.get(0).completion()).isNotNull();
         assertThat(records).extracting(UsageRecord::success, UsageRecord::errorCode, UsageRecord::mealId)
                 .containsExactly(
                         tuple(false, "invalid_json", 7L),
@@ -158,7 +159,8 @@ class FoodAnalyzerTest {
         ArgumentCaptor<AiCall> call = ArgumentCaptor.forClass(AiCall.class);
         verify(client).complete(eq(AiProvider.GEMINI), call.capture());
         assertThat(call.getValue().turns()).extracting(AiTurn::speaker, AiTurn::text)
-                .contains(
+                .containsExactly(
+                        tuple(Speaker.USER, ""),
                         tuple(Speaker.ASSISTANT, VALID),
                         tuple(Speaker.USER, "300 gramm"));
     }

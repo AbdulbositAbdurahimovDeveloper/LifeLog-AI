@@ -13,6 +13,7 @@ import org.platform.life_log.service.ai.pricing.CostCalculator;
 import org.platform.life_log.service.contract.AiUsageService;
 import org.platform.life_log.service.contract.PriceService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -30,7 +31,8 @@ public class AiUsageServiceImpl implements AiUsageService {
     private final Clock clock;
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    // alohida tranzaksiya: chaqiruvchi rollback qilsa ham AI xarajati yozuvi saqlanadi
     public void record(UsageRecord r) {
         AiCompletion completion = r.completion();
         AiUsageLog entry = new AiUsageLog();

@@ -29,7 +29,11 @@ public class StatsServiceImpl implements StatsService {
     private final UserService userService;
 
     @Override
-    public UsageSummary forUser(long userId, LocalDate from, LocalDate to, ZoneId zone) {
+    public UsageSummary forUser(
+            long userId,
+            LocalDate from,
+            LocalDate to,
+            ZoneId zone) {
         return repository.forUser(userId, start(from, zone), end(to, zone));
     }
 
@@ -49,7 +53,11 @@ public class StatsServiceImpl implements StatsService {
     }
 
     @Override
-    public Map<AppUser, UsageSummary> topUsers(LocalDate from, LocalDate to, ZoneId zone, int limit) {
+    public Map<AppUser, UsageSummary> topUsers(
+            LocalDate from,
+            LocalDate to,
+            ZoneId zone,
+            int limit) {
         Map<AppUser, UsageSummary> result = new LinkedHashMap<>();
         for (Object[] row : repository.topUsers(start(from, zone), end(to, zone), PageRequest.ofSize(limit))) {
             result.put(userService.get((Long) row[0]), (UsageSummary) row[1]);

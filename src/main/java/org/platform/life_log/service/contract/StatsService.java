@@ -12,7 +12,11 @@ import org.platform.life_log.payload.records.UsageSummary;
  */
 public interface StatsService {
 
-    UsageSummary forUser(long userId, LocalDate from, LocalDate to, ZoneId zone);
+    UsageSummary forUser(
+            long userId,
+            LocalDate from,
+            LocalDate to,
+            ZoneId zone);
 
     UsageSummary overall(LocalDate from, LocalDate to, ZoneId zone);
 
@@ -20,5 +24,9 @@ public interface StatsService {
     Map<String, UsageSummary> perModel(LocalDate from, LocalDate to, ZoneId zone);
 
     // Xarajat kamayish tartibida (LinkedHashMap)
-    Map<AppUser, UsageSummary> topUsers(LocalDate from, LocalDate to, ZoneId zone, int limit);
+    Map<AppUser, UsageSummary> topUsers(
+            LocalDate from,
+            LocalDate to,
+            ZoneId zone,
+            int limit);
 }

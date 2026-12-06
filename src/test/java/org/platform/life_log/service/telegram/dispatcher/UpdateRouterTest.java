@@ -18,6 +18,7 @@ import org.platform.life_log.service.telegram.handler.contract.AccessGate;
 import org.platform.life_log.service.telegram.handler.contract.CallbackHandler;
 import org.platform.life_log.service.telegram.handler.contract.MessageHandler;
 import org.platform.life_log.service.telegram.handler.contract.StateHandler;
+import org.platform.life_log.service.telegram.handler.state.PeopleStateHandler;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.support.AbstractIntegrationTest;
 import org.platform.life_log.support.FakeTelegramApi;
@@ -28,6 +29,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.User;
@@ -142,6 +144,10 @@ class UpdateRouterTest extends AbstractIntegrationTest {
             return ctx -> EVENTS.add("gate:" + ctx.text());
         }
     }
+
+    // Haqiqiy handler bu holatni egallaydi: mock states() ni bo'sh qaytaradi, fake handler egallaydi
+    @MockitoBean
+    PeopleStateHandler peopleStateHandler;
 
     @Autowired
     UpdateRouter router;

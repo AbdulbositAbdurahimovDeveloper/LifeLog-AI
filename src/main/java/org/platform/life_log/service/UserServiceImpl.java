@@ -108,9 +108,16 @@ public class UserServiceImpl implements UserService {
         if (user.getRole() == Role.ADMIN && role != Role.ADMIN && userRepository.countByRole(Role.ADMIN) <= 1) {
             throw new IllegalRoleChangeException(IllegalRoleChangeException.LAST_ADMIN);
         }
+        boolean unblocked = user.getRole() == Role.BLOCKED && role != Role.BLOCKED;
         user.setRole(role);
+        if (unblocked) {
+            decide(user, admin);
+            events.publishEvent(new UserApprovedEvent(userId));
+        } else {
+            userRepository.save(user);
+        }
         log.info("User role changed. userId={}, role={}, adminId={}", userId, role, admin.getId());
-        return userRepository.save(user);
+        return user;
     }
 
     @Override

@@ -7,3 +7,5 @@ databaseChangeLog:
       file: 'db/changelog/changes/20261206_03.create_ai_settings_tables.yml'
   - include:
       file: 'db/changelog/changes/20261206_04.create_ai_price_and_usage_tables.yml'
+  - include:
+      file: 'db/changelog/changes/20261206_05.create_meal_tables.yml'

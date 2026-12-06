@@ -1,0 +1,298 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-05-create-meal-tables
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: food_reference
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_food_reference
+              - column:
+                  name: canonical_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: display_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: kcal_per100
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: protein_per100
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fat_per100
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: carbs_per100
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: trusted
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: times_used
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_corrected_count
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_model
+                  type: varchar(255)
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: food_reference
+            columnNames: canonical_name
+            constraintName: uk_food_reference_canonical_name
+        - createTable:
+            tableName: meal
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_meal
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: meal_type
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: input_type
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: eaten_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: local_date
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: note
+                  type: text
+              - column:
+                  name: ai_raw_response
+                  type: jsonb
+              - column:
+                  name: provider
+                  type: varchar(16)
+              - column:
+                  name: model
+                  type: varchar(255)
+              - column:
+                  name: question_index
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: bot_message_id
+                  type: bigint
+              - column:
+                  name: test_run
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: meal
+            baseColumnNames: user_id
+            constraintName: fk_meal_user
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - createIndex:
+            tableName: meal
+            indexName: idx_meal_user_local_date_status
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: local_date
+              - column:
+                  name: status
+        - createTable:
+            tableName: meal_item
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_meal_item
+              - column:
+                  name: meal_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: position
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: canonical_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: grams
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: grams_source
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: kcal_per100
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: protein_per100
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fat_per100
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: carbs_per100
+                  type: numeric(8,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: identification_confidence
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: portion_confidence
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_corrected
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: food_reference_id
+                  type: bigint
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: meal_item
+            baseColumnNames: meal_id
+            constraintName: fk_meal_item_meal
+            referencedTableName: meal
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: meal_item
+            baseColumnNames: food_reference_id
+            constraintName: fk_meal_item_food_reference
+            referencedTableName: food_reference
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: ai_usage_log
+            baseColumnNames: meal_id
+            constraintName: fk_ai_usage_log_meal
+            referencedTableName: meal
+            referencedColumnNames: id
+      rollback:
+        - dropForeignKeyConstraint:
+            baseTableName: ai_usage_log
+            constraintName: fk_ai_usage_log_meal
+        - dropTable:
+            tableName: meal_item
+        - dropTable:
+            tableName: meal
+        - dropTable:
+            tableName: food_reference

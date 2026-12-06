@@ -23,6 +23,9 @@ public interface MealRepository extends JpaRepository<Meal, Long> {
 
     List<Meal> findByUserIdAndStatusAndLocalDate(Long userId, MealStatus status, LocalDate localDate);
 
+    @EntityGraph(attributePaths = "items")
+    List<Meal> findByUserIdAndStatusAndLocalDateOrderByEatenAt(Long userId, MealStatus status, LocalDate localDate);
+
     @Modifying
     @Query("""
             update Meal m

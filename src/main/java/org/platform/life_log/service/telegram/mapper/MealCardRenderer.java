@@ -39,11 +39,7 @@ public class MealCardRenderer {
 
     public RenderedCard render(Meal meal) {
         Optional<AiQuestion> question = currentQuestion(meal);
-        List<String> lines = new ArrayList<>(meal.getItems().stream()
-                .map(this::itemLine)
-                .toList());
-        lines.add("");
-        lines.add(totalsLine(meal));
+        List<String> lines = detailLines(meal);
         if (meal.isTestRun()) {
             lines.add(msg.t("meal.test_tag", String.valueOf(meal.getProvider()).toLowerCase(), meal.getModel()));
         }
@@ -55,6 +51,11 @@ public class MealCardRenderer {
                 .keyboard(keyboardRows(meal, question))
                 .build();
         return new RenderedCard(String.join("\n", lines), keyboard);
+    }
+
+    /** Karta matni: taom qatorlari va jami (savol va tugmalarsiz). */
+    public String details(Meal meal) {
+        return String.join("\n", detailLines(meal));
     }
 
     /** Javob berilmagan joriy savol: savollar ai_raw_response'dan olinadi. */
@@ -80,6 +81,15 @@ public class MealCardRenderer {
                 String.valueOf(NutritionCalculator.confidence(
                         item.getIdentificationConfidence(),
                         item.getPortionConfidence())));
+    }
+
+    private List<String> detailLines(Meal meal) {
+        List<String> lines = new ArrayList<>(meal.getItems().stream()
+                .map(this::itemLine)
+                .toList());
+        lines.add("");
+        lines.add(totalsLine(meal));
+        return lines;
     }
 
     private String totalsLine(Meal meal) {

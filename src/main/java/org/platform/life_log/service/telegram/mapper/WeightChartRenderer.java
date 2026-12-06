@@ -24,10 +24,10 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.payload.records.WeightPoint;
+import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
 
@@ -48,9 +48,9 @@ public class WeightChartRenderer {
     private static final int PLOT_RIGHT = WIDTH - PAD - 30;
     private static final int PLOT_TOP = 128;
     private static final int PLOT_BOTTOM = 232;
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM");
 
     private final Msg msg;
+    private final DateText dates;
 
     public byte[] render(List<WeightPoint> points) {
         if (points.size() < MIN_POINTS) {
@@ -87,7 +87,7 @@ public class WeightChartRenderer {
             String value = kg == null ? msg.t("profile.none") : msg.t("chart.weight_now", kg(kg));
             text(g, value, PAD + 28, 140, font(Font.BOLD, 56), TEXT);
             if (date != null) {
-                right(g, date.format(DAY), WIDTH - PAD - 28, 110, font(Font.PLAIN, 22), MUTED);
+                right(g, dates.full(date), WIDTH - PAD - 28, 110, font(Font.PLAIN, 22), MUTED);
             }
             text(g, msg.t("chart.weight_hint"), PAD + 28, 176, font(Font.PLAIN, 20), MUTED);
         } finally {
@@ -102,7 +102,7 @@ public class WeightChartRenderer {
         text(g, msg.t("chart.weight_now", kg(last)), PAD + 24, 106, font(Font.BOLD, 36), TEXT);
         BigDecimal diff = last.subtract(first);
         String sign = diff.signum() < 0 ? "−" : "+";
-        right(g, msg.t("chart.weight_change", sign + kg(diff.abs()), points.get(0).date().format(DAY)),
+        right(g, msg.t("chart.weight_change", sign + kg(diff.abs()), dates.shortDay(points.get(0).date())),
                 WIDTH - PAD - 24, 106, font(Font.PLAIN, 22), MUTED);
     }
 
@@ -142,8 +142,8 @@ public class WeightChartRenderer {
             g.draw(new Ellipse2D.Double(xs[i] - 7, ys[i] - 7, 14, 14));
         }
         g.setStroke(new BasicStroke(1));
-        text(g, points.get(0).date().format(DAY), PLOT_LEFT - 20, PLOT_BOTTOM + 30, font(Font.PLAIN, 17), MUTED);
-        right(g, points.get(n - 1).date().format(DAY), PLOT_RIGHT + 20, PLOT_BOTTOM + 30, font(Font.PLAIN, 17),
+        text(g, dates.shortDay(points.get(0).date()), PLOT_LEFT - 20, PLOT_BOTTOM + 30, font(Font.PLAIN, 17), MUTED);
+        right(g, dates.shortDay(points.get(n - 1).date()), PLOT_RIGHT + 20, PLOT_BOTTOM + 30, font(Font.PLAIN, 17),
                 MUTED);
     }
 

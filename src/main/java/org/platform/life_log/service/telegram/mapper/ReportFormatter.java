@@ -1,6 +1,5 @@
 package org.platform.life_log.service.telegram.mapper;
 
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +24,6 @@ public class ReportFormatter {
 
     private static final int CAPTION_LIMIT = 1024;
     private static final int CAPTION_RESERVE = 60;
-    private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd.MM");
     private static final int BAR_CELLS = 10;
     private static final String FILLED = "█";
     private static final String EMPTY = "░";
@@ -95,7 +93,7 @@ public class ReportFormatter {
         List<String> lines = new ArrayList<>();
         days.forEach(d -> lines.add(msg.t(
                 "report.week_line",
-                d.date().format(SHORT_DATE),
+                dates.shortDay(d.date()),
                 Numbers.group(d.totals().kcal()))));
         int average = (int) Math.round(days.stream()
                 .filter(d -> !d.meals().isEmpty())
@@ -165,7 +163,7 @@ public class ReportFormatter {
     }
 
     private String weekLine(DaySummary d) {
-        String date = d.date().format(SHORT_DATE);
+        String date = dates.shortDay(d.date());
         String kcal = Numbers.group(d.totals().kcal());
         if (d.target().isEmpty()) {
             return msg.t("report.week_line", date, kcal);

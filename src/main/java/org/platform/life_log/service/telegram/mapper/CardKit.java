@@ -80,11 +80,33 @@ final class CardKit {
             int style,
             int size,
             Color color) {
+        text(g, value, x, y, fit(g, value, maxWidth, style, size), color);
+    }
+
+    /** Markazlangan, kenglikka sig'masa shrifti kichrayadigan matn. */
+    static void fittedCenter(
+            Graphics2D g,
+            String value,
+            int cx,
+            int y,
+            int maxWidth,
+            int style,
+            int size,
+            Color color) {
+        center(g, value, cx, y, fit(g, value, maxWidth, style, size), color);
+    }
+
+    private static Font fit(
+            Graphics2D g,
+            String value,
+            int maxWidth,
+            int style,
+            int size) {
         int fontSize = size;
         while (fontSize > 14 && g.getFontMetrics(font(style, fontSize)).stringWidth(value) > maxWidth) {
             fontSize--;
         }
-        text(g, value, x, y, font(style, fontSize), color);
+        return font(style, fontSize);
     }
 
     static void center(Graphics2D g, String value, int cx, int y, Font font, Color color) {

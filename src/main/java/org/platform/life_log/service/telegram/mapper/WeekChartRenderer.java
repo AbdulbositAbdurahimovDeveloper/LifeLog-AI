@@ -12,6 +12,7 @@ import static org.platform.life_log.service.telegram.mapper.CardKit.TEXT;
 import static org.platform.life_log.service.telegram.mapper.CardKit.TRACK;
 import static org.platform.life_log.service.telegram.mapper.CardKit.WIDTH;
 import static org.platform.life_log.service.telegram.mapper.CardKit.center;
+import static org.platform.life_log.service.telegram.mapper.CardKit.fittedCenter;
 import static org.platform.life_log.service.telegram.mapper.CardKit.font;
 import static org.platform.life_log.service.telegram.mapper.CardKit.graphics;
 import static org.platform.life_log.service.telegram.mapper.CardKit.image;
@@ -26,10 +27,10 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.payload.records.DaySummary;
+import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.stereotype.Component;
@@ -47,9 +48,9 @@ public class WeekChartRenderer {
     private static final int HEIGHT = 300;
     private static final int PLOT_TOP = 118;
     private static final int PLOT_BOTTOM = 238;
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM");
 
     private final Msg msg;
+    private final DateText dates;
 
     public byte[] render(List<DaySummary> days) {
         BufferedImage image = image(HEIGHT);
@@ -102,7 +103,15 @@ public class WeekChartRenderer {
             } else {
                 center(g, "—", x + barWidth / 2, PLOT_BOTTOM - 10, font(Font.PLAIN, 18), MUTED);
             }
-            center(g, d.date().format(DAY), x + barWidth / 2, PLOT_BOTTOM + 24, font(Font.PLAIN, 16), MUTED);
+            fittedCenter(
+                    g,
+                    dates.shortDay(d.date()),
+                    x + barWidth / 2,
+                    PLOT_BOTTOM + 24,
+                    slot - 4,
+                    Font.PLAIN,
+                    16,
+                    MUTED);
         }
     }
 

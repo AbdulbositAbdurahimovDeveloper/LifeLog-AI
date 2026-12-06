@@ -90,24 +90,21 @@ public class ModelAdminFlow {
         }
     }
 
+    /** Model holati: nomzod (bo'lmasa faol) provayder rasmi, ostida faol/nomzod va keyingi qadam. */
     public void status(
             AppUser admin,
             long chatId,
             MessageRef at) {
         AiSettingsView view = settingsService.view();
-        String test = view.candidate() == null
-                ? msg.t("admin.none")
-                : msg.t(view.candidateTestOk() ? "admin.test_ok" : "admin.test_pending");
-        showText(
+        ModelSelection shown = view.candidate() != null ? view.candidate() : view.active();
+        showImage(
                 chatId,
                 at,
-                msg.t(
-                        "admin.status",
-                        describe(view.active()),
-                        describe(view.candidate()),
-                        test),
+                () -> shown == null ? cards.general() : cards.provider(shown.provider()),
+                statusCaption(view, admin.isAiTestMode()),
                 keyboards.modelStatus(
                         view.candidate() != null,
+                        view.active() != null,
                         admin.isAiTestMode(),
                         view.candidateTestOk()));
     }
@@ -117,8 +114,46 @@ public class ModelAdminFlow {
         return LocalDate.now(clock.withZone(ZoneId.of(admin.getTimezone())));
     }
 
+    private String statusCaption(AiSettingsView view, boolean testMode) {
+        StringBuilder caption = new StringBuilder(msg.t("admin.status.title")).append("\n\n");
+        caption.append(msg.t("admin.status.active", describe(view.active())));
+        if (view.candidate() != null) {
+            caption.append('\n').append(msg.t("admin.status.candidate", describe(view.candidate())));
+        }
+        return caption.append("\n\n").append(msg.t("admin.status.hint." + step(view, testMode))).toString();
+    }
+
+    // Admin hozir nima qilishi kerak: tanlash, sinash, sinov kutilmoqda yoki tasdiqlash
+    private String step(AiSettingsView view, boolean testMode) {
+        if (view.candidate() == null) {
+            return view.active() == null ? "none" : "active";
+        }
+        if (view.candidateTestOk()) {
+            return "passed";
+        }
+        return testMode ? "testing" : "untested";
+    }
+
     private String describe(ModelSelection selection) {
-        return selection == null ? msg.t("admin.none") : selection.provider() + "/" + selection.model();
+        if (selection == null) {
+            return msg.t("admin.status.empty");
+        }
+        return msg.t(
+                "admin.status.model",
+                html(selection.model()),
+                msg.t("admin.provider." + selection.provider().name()));
+    }
+
+    private static String html(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    // Rasm chizilmaganda HTML izoh oddiy matnga aylanadi (matnli xabar parse mode'siz yuboriladi)
+    private static String plainText(String caption) {
+        return caption.replaceAll("<[^>]+>", "")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&amp;", "&");
     }
 
     private String caption(CatalogPage page) {
@@ -141,7 +176,7 @@ public class ModelAdminFlow {
             showText(
                     chatId,
                     at,
-                    caption,
+                    plainText(caption),
                     markup);
             return;
         }

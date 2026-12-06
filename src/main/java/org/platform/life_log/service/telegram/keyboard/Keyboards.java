@@ -128,22 +128,27 @@ public class Keyboards {
         return InlineKeyboardMarkup.builder().keyboard(rows).build();
     }
 
+    /**
+     * Faqat keyingi qadam tugmasi: sinalmagan nomzodda "Sinash", sinovdan o'tganida "Tasdiqlash" (sinov paytida
+     * hech biri, rasm yuborish kutiladi). Pastda doim boshqa model tanlash, nomzod bo'lsa uni bekor qilish.
+     */
     public InlineKeyboardMarkup modelStatus(
             boolean hasCandidate,
+            boolean hasActive,
             boolean testMode,
             boolean testOk) {
         List<InlineKeyboardRow> rows = new ArrayList<>();
-        rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.pick"), CallbackData.of(ADMIN, "pv"))));
-        if (hasCandidate) {
-            rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.test"), CallbackData.of(ADMIN, "mt"))));
-            if (testMode) {
-                rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.stop_test"), CallbackData.of(ADMIN, "mx"))));
-            }
-            rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.cancel"), CallbackData.of(ADMIN, "mc"))));
-        }
-        if (testOk) {
+        if (hasCandidate && testOk) {
             rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.activate"), CallbackData.of(ADMIN, "ma"))));
+        } else if (hasCandidate && !testMode) {
+            rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.test"), CallbackData.of(ADMIN, "mt"))));
         }
+        String pick = hasCandidate || hasActive ? "admin.btn.change" : "admin.btn.pick";
+        InlineKeyboardRow bottom = new InlineKeyboardRow(button(msg.t(pick), CallbackData.of(ADMIN, "pv")));
+        if (hasCandidate) {
+            bottom.add(button(msg.t("admin.btn.cancel"), CallbackData.of(ADMIN, "mc")));
+        }
+        rows.add(bottom);
         return InlineKeyboardMarkup.builder().keyboard(rows).build();
     }
 

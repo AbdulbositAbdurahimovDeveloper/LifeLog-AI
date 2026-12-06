@@ -70,7 +70,7 @@ public class MealCardRenderer {
         }
     }
 
-    private String itemLine(MealItem item) {
+    public String itemLine(MealItem item) {
         return msg.t(
                 "meal.item_line",
                 item.getName(),

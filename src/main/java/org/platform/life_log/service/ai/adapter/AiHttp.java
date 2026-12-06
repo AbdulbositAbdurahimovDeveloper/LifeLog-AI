@@ -1,10 +1,12 @@
 package org.platform.life_log.service.ai.adapter;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.enums.AiProvider;
 import org.platform.life_log.exception.AiHttpException;
+import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import tools.jackson.databind.JsonNode;
@@ -18,7 +20,27 @@ import tools.jackson.databind.json.JsonMapper;
 @Slf4j
 final class AiHttp {
 
+    // OpenRouter /models javobi 256 KB'dan ancha katta
+    private static final int MAX_IN_MEMORY_BYTES = 16 * 1024 * 1024;
+
     private AiHttp() {
+    }
+
+    // Umumiy sozlama; har bir adapter o'z autentifikatsiya sarlavhalarini qo'shadi
+    static WebClient.Builder baseClient(WebClient.Builder builder, String baseUrl) {
+        return builder.clone()
+                .baseUrl(baseUrl)
+                .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(MAX_IN_MEMORY_BYTES));
+    }
+
+    static JsonNode read(AiProvider provider, WebClient.RequestHeadersSpec<?> request, Duration timeout,
+                         JsonMapper jsonMapper) {
+        String raw = request.retrieve()
+                .bodyToMono(String.class)
+                .timeout(timeout)
+                .onErrorMap(e -> toAiException(provider, e, jsonMapper))
+                .block();
+        return parse(provider, raw, jsonMapper);
     }
 
     // Xabarga kalit, sarlavha yoki tana qo'yilmaydi: faqat provayder, status va kod

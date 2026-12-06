@@ -31,7 +31,6 @@ import tools.jackson.databind.node.ObjectNode;
 @RequiredArgsConstructor
 public class AnthropicAdapter implements AiAdapter {
 
-    private static final int MAX_IN_MEMORY_BYTES = 16 * 1024 * 1024;
     private static final int MAX_TOKENS = 2048;
     private static final String API_VERSION = "2023-06-01";
 
@@ -115,18 +114,11 @@ public class AnthropicAdapter implements AiAdapter {
     }
 
     private JsonNode read(AiProvider provider, WebClient.RequestHeadersSpec<?> request) {
-        String raw = request.retrieve()
-                .bodyToMono(String.class)
-                .timeout(appProp.getAi().getTimeout())
-                .onErrorMap(e -> AiHttp.toAiException(provider, e, jsonMapper))
-                .block();
-        return AiHttp.parse(provider, raw, jsonMapper);
+        return AiHttp.read(provider, request, appProp.getAi().getTimeout(), jsonMapper);
     }
 
     private WebClient client(AiProvider provider) {
-        return webClientBuilder.clone()
-                .baseUrl(appProp.getAi().baseUrlOf(provider))
-                .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(MAX_IN_MEMORY_BYTES))
+        return AiHttp.baseClient(webClientBuilder, appProp.getAi().baseUrlOf(provider))
                 .defaultHeaders(headers -> {
                     headers.set("x-api-key", appProp.getAi().keyOf(provider));
                     headers.set("anthropic-version", API_VERSION);

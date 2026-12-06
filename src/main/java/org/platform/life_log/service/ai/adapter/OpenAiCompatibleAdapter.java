@@ -35,8 +35,6 @@ import tools.jackson.databind.node.ObjectNode;
 @RequiredArgsConstructor
 public class OpenAiCompatibleAdapter implements AiAdapter {
 
-    // OpenRouter /models javobi 256 KB'dan ancha katta
-    private static final int MAX_IN_MEMORY_BYTES = 16 * 1024 * 1024;
     private static final BigDecimal MILLION = BigDecimal.valueOf(1_000_000);
     private static final List<String> NON_CHAT_MARKERS = List.of(
             "embedding",
@@ -170,19 +168,12 @@ public class OpenAiCompatibleAdapter implements AiAdapter {
     }
 
     private JsonNode read(AiProvider provider, WebClient.RequestHeadersSpec<?> request) {
-        String raw = request.retrieve()
-                .bodyToMono(String.class)
-                .timeout(appProp.getAi().getTimeout())
-                .onErrorMap(e -> AiHttp.toAiException(provider, e, jsonMapper))
-                .block();
-        return AiHttp.parse(provider, raw, jsonMapper);
+        return AiHttp.read(provider, request, appProp.getAi().getTimeout(), jsonMapper);
     }
 
     private WebClient client(AiProvider provider) {
         String key = appProp.getAi().keyOf(provider);
-        return webClientBuilder.clone()
-                .baseUrl(appProp.getAi().baseUrlOf(provider))
-                .codecs(codecs -> codecs.defaultCodecs().maxInMemorySize(MAX_IN_MEMORY_BYTES))
+        return AiHttp.baseClient(webClientBuilder, appProp.getAi().baseUrlOf(provider))
                 .defaultHeaders(headers -> {
                     if (!key.isBlank()) {
                         headers.set(HttpHeaders.AUTHORIZATION, "Bearer " + key);

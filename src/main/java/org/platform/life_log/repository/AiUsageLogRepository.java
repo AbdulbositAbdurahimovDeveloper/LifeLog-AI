@@ -1,10 +1,50 @@
 package org.platform.life_log.repository;
 
+import java.time.Instant;
+import java.util.List;
 import org.platform.life_log.entity.AiUsageLog;
+import org.platform.life_log.payload.records.UsageSummary;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
  * Created by: Abdulbosit
  * DateTime: 12/6/26 21:00
  */
-public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, Long> {}
+public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, Long> {
+
+    String SUMMARY = """
+            new org.platform.life_log.payload.records.UsageSummary(
+                count(l),
+                coalesce(sum(l.inputTokens), 0L),
+                coalesce(sum(l.outputTokens), 0L),
+                sum(l.costUsd))
+            """;
+
+    @Query("select " + SUMMARY + " from AiUsageLog l where l.createdAt >= :from and l.createdAt < :to")
+    UsageSummary overall(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("select " + SUMMARY + " from AiUsageLog l"
+            + " where l.user.id = :userId and l.createdAt >= :from and l.createdAt < :to")
+    UsageSummary forUser(
+            @Param("userId") long userId,
+            @Param("from") Instant from,
+            @Param("to") Instant to);
+
+    // Qator: [userId, UsageSummary], oylik xarajat kamayish tartibida
+    @Query("select l.user.id, " + SUMMARY + " from AiUsageLog l"
+            + " where l.createdAt >= :from and l.createdAt < :to"
+            + " group by l.user.id order by coalesce(sum(l.costUsd), 0) desc, count(l) desc")
+    List<Object[]> topUsers(
+            @Param("from") Instant from,
+            @Param("to") Instant to,
+            Pageable page);
+
+    // Qator: [provider, model, UsageSummary]
+    @Query("select l.provider, l.model, " + SUMMARY + " from AiUsageLog l"
+            + " where l.createdAt >= :from and l.createdAt < :to"
+            + " group by l.provider, l.model")
+    List<Object[]> perModel(@Param("from") Instant from, @Param("to") Instant to);
+}

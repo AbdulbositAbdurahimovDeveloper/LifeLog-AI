@@ -12,7 +12,7 @@ public final class Numbers {
     }
 
     /** 1240 -> "1 240" (oddiy bo'shliq bilan). */
-    public static String group(int value) {
+    public static String group(long value) {
         return String.format(Locale.ROOT, "%,d", value).replace(',', ' ');
     }
 }

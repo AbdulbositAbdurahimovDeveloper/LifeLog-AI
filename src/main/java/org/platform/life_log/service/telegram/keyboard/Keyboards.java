@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import java.util.Set;
 import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.enums.AiProvider;
+import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.payload.records.DaySummary;
 import org.platform.life_log.payload.records.MealRow;
@@ -27,7 +30,9 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.Keyboard
 public class Keyboards {
 
     private static final String HISTORY = "h";
+    private static final String ADMIN = "a";
     private static final int MAX_LABEL = 64;
+    private static final int MAX_MODEL_LABEL = 60;
     private static final List<String> MENU_KEYS = List.of(
             "menu.today", "menu.history", "menu.weight", "menu.profile", "menu.admin",
             "admin.menu.provider", "admin.menu.model", "admin.menu.people", "admin.menu.stats", "admin.menu.back");
@@ -70,6 +75,53 @@ public class Keyboards {
                 .keyboardRow(new InlineKeyboardRow(
                         button(msg.t("history.delete"), CallbackData.of(HISTORY, "x", mealId))))
                 .build();
+    }
+
+    public InlineKeyboardMarkup providers(Set<AiProvider> providers) {
+        return InlineKeyboardMarkup.builder()
+                .keyboard(providers.stream()
+                        .map(p -> new InlineKeyboardRow(button(p.name(), CallbackData.of(ADMIN, "pp", p.name()))))
+                        .toList())
+                .build();
+    }
+
+    public InlineKeyboardMarkup catalog(CatalogPage p) {
+        List<InlineKeyboardRow> rows = new ArrayList<>();
+        for (int i = 0; i < p.ids().size(); i++) {
+            String id = p.ids().get(i);
+            String label = id.length() > MAX_MODEL_LABEL ? id.substring(0, MAX_MODEL_LABEL) : id;
+            rows.add(new InlineKeyboardRow(button(label, CallbackData.of(ADMIN, "ms", p.firstIndex() + i))));
+        }
+        InlineKeyboardRow nav = new InlineKeyboardRow();
+        if (p.page() > 0) {
+            nav.add(button(msg.t("admin.btn.prev"), CallbackData.of(ADMIN, "mp", p.page() - 1)));
+        }
+        nav.add(button((p.page() + 1) + "/" + p.totalPages(), CallbackData.of(ADMIN, "np")));
+        if (p.page() < p.totalPages() - 1) {
+            nav.add(button(msg.t("admin.btn.next"), CallbackData.of(ADMIN, "mp", p.page() + 1)));
+        }
+        rows.add(nav);
+        rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.search"), CallbackData.of(ADMIN, "mq"))));
+        return InlineKeyboardMarkup.builder().keyboard(rows).build();
+    }
+
+    public InlineKeyboardMarkup modelStatus(
+            boolean hasCandidate,
+            boolean testMode,
+            boolean testOk) {
+        List<InlineKeyboardRow> rows = new ArrayList<>();
+        rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.pick"), CallbackData.of(ADMIN, "pv"))));
+        if (hasCandidate) {
+            rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.test"), CallbackData.of(ADMIN, "mt"))));
+            if (testMode) {
+                rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.stop_test"), CallbackData.of(ADMIN, "mx"))));
+            }
+            rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.cancel"), CallbackData.of(ADMIN, "mc"))));
+        }
+        if (testOk) {
+            rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.activate"), CallbackData.of(ADMIN, "ma"))));
+        }
+        return InlineKeyboardMarkup.builder().keyboard(rows).build();
     }
 
     public boolean isMenuLabel(String text) {

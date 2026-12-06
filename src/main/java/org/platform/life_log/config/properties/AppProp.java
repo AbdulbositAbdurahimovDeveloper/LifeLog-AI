@@ -24,6 +24,18 @@ public class AppProp {
     private Telegram telegram = new Telegram();
     private Ai ai = new Ai();
     private Meal meal = new Meal();
+    private S3 s3 = new S3();
+
+    @Getter
+    @Setter
+    public static class S3 {
+
+        private String region = "us-east-1";
+        private String bucket = "";
+        private String accessKey = "";
+        private String secretKey = "";
+        private String endpoint = "";
+    }
 
     @Getter
     @Setter

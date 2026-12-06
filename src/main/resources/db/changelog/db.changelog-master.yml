@@ -11,3 +11,5 @@ databaseChangeLog:
       file: 'db/changelog/changes/20261206_05.create_meal_tables.yml'
   - include:
       file: 'db/changelog/changes/20261206_06.add_meal_clarification_round.yml'
+  - include:
+      file: 'db/changelog/changes/20261206_07.create_attachment_tables.yml'

@@ -20,6 +20,12 @@ lifelog:
     gemini-key: ${GEMINI_API_KEY:}
     openrouter-key: ${OPENROUTER_API_KEY:}
     daily-limit-per-user: ${AI_DAILY_LIMIT_PER_USER:50}
+  s3:
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
+    endpoint: ${S3_ENDPOINT:}
   meal:
     max-photos: 5
     album-wait: 2s

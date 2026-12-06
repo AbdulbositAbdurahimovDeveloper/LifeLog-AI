@@ -1,0 +1,113 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-07-create-attachment-tables
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: attachment
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_attachment
+              - column:
+                  name: kind
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: s3_key
+                  type: varchar(512)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: mime_type
+                  type: varchar(64)
+              - column:
+                  name: size_bytes
+                  type: bigint
+              - column:
+                  name: telegram_file_id
+                  type: varchar(255)
+              - column:
+                  name: telegram_file_unique_id
+                  type: varchar(255)
+              - column:
+                  name: media_group_id
+                  type: varchar(64)
+              - column:
+                  name: uploaded_by
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: attachment
+            baseColumnNames: uploaded_by
+            constraintName: fk_attachment_uploaded_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - createIndex:
+            tableName: attachment
+            indexName: idx_attachment_uploaded_by
+            columns:
+              - column:
+                  name: uploaded_by
+        - createTable:
+            tableName: meal_attachment
+            columns:
+              - column:
+                  name: meal_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: attachment_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: position
+                  type: int
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: meal_attachment
+            columnNames: meal_id, attachment_id
+            constraintName: pk_meal_attachment
+        - addForeignKeyConstraint:
+            baseTableName: meal_attachment
+            baseColumnNames: meal_id
+            constraintName: fk_meal_attachment_meal
+            referencedTableName: meal
+            referencedColumnNames: id
+        - addForeignKeyConstraint:
+            baseTableName: meal_attachment
+            baseColumnNames: attachment_id
+            constraintName: fk_meal_attachment_attachment
+            referencedTableName: attachment
+            referencedColumnNames: id
+        - createIndex:
+            tableName: meal_attachment
+            indexName: idx_meal_attachment_attachment_id
+            columns:
+              - column:
+                  name: attachment_id
+      rollback:
+        - dropTable:
+            tableName: meal_attachment
+        - dropTable:
+            tableName: attachment

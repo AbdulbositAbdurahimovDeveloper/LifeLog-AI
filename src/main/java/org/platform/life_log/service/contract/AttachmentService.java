@@ -1,0 +1,37 @@
+package org.platform.life_log.service.contract;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.entity.Attachment;
+import org.platform.life_log.entity.Meal;
+import org.platform.life_log.payload.records.StoredPhoto;
+import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/6/26 23:50
+ */
+public interface AttachmentService {
+
+    int MAX_SIDE = 1600;
+
+    StoredPhoto storeTelegramPhoto(AppUser u, List<PhotoSize> sizes, String mediaGroupId);
+
+    void linkToMeal(Meal meal, List<Attachment> attachments);
+
+    Optional<Attachment> firstForMeal(long mealId);
+
+    // Uzun tomoni MAX_SIDE'dan oshmagan eng kattasi (yuza bo'yicha), bo'lmasa eng kichigi
+    static PhotoSize choose(List<PhotoSize> sizes) {
+        if (sizes == null || sizes.isEmpty()) {
+            throw new IllegalArgumentException("sizes must not be empty");
+        }
+        Comparator<PhotoSize> byArea = Comparator.comparingLong(s -> (long) s.getWidth() * s.getHeight());
+        return sizes.stream()
+                .filter(s -> Math.max(s.getWidth(), s.getHeight()) <= MAX_SIDE)
+                .max(byArea)
+                .orElseGet(() -> sizes.stream().min(byArea).orElseThrow());
+    }
+}

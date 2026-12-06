@@ -1,0 +1,102 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-03-create-ai-settings-tables
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: ai_settings
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_ai_settings
+                    nullable: false
+              - column:
+                  name: active_provider
+                  type: varchar(16)
+              - column:
+                  name: active_model
+                  type: varchar(255)
+              - column:
+                  name: candidate_provider
+                  type: varchar(16)
+              - column:
+                  name: candidate_model
+                  type: varchar(255)
+              - column:
+                  name: candidate_test_ok
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_by
+                  type: bigint
+              - column:
+                  name: updated_at
+                  type: timestamptz
+        - addForeignKeyConstraint:
+            baseTableName: ai_settings
+            baseColumnNames: updated_by
+            constraintName: fk_ai_settings_updated_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - insert:
+            tableName: ai_settings
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 1
+              - column:
+                  name: candidate_test_ok
+                  valueBoolean: false
+        - createTable:
+            tableName: ai_settings_change
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_ai_settings_change
+                    nullable: false
+              - column:
+                  name: changed_by
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: old_provider
+                  type: varchar(16)
+              - column:
+                  name: old_model
+                  type: varchar(255)
+              - column:
+                  name: new_provider
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: new_model
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: changed_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: ai_settings_change
+            baseColumnNames: changed_by
+            constraintName: fk_ai_settings_change_changed_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+      rollback:
+        - dropTable:
+            tableName: ai_settings_change
+        - dropTable:
+            tableName: ai_settings

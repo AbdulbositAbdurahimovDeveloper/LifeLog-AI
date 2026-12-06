@@ -3,3 +3,5 @@ databaseChangeLog:
       file: 'db/changelog/changes/20261206_01.create_telegram_update_table.yml'
   - include:
       file: 'db/changelog/changes/20261206_02.create_app_user_table.yml'
+  - include:
+      file: 'db/changelog/changes/20261206_03.create_ai_settings_tables.yml'

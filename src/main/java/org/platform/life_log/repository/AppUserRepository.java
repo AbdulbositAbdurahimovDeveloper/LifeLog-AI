@@ -46,6 +46,22 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
             """)
     void updateState(@Param("id") Long id, @Param("state") UserState state, @Param("payload") Map<String, Object> payload);
 
+    @Modifying
+    @Query("""
+            update AppUser u
+            set u.aiTestMode = :value
+            where u.id = :id
+            """)
+    void updateAiTestMode(@Param("id") Long id, @Param("value") boolean value);
+
+    @Modifying
+    @Query("""
+            update AppUser u
+            set u.aiTestMode = false
+            where u.aiTestMode = true
+            """)
+    void clearAiTestMode();
+
     long countByRole(Role role);
 
     default AppUser findByIdOrThrow(Long id) {

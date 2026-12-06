@@ -7,11 +7,11 @@ import java.awt.Graphics2D;
 import java.awt.geom.Arc2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.time.format.DateTimeFormatter;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.enums.Goal;
 import org.platform.life_log.payload.records.DaySummary;
 import org.platform.life_log.payload.records.MealTotals;
+import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.stereotype.Component;
@@ -49,13 +49,13 @@ import static org.platform.life_log.service.telegram.mapper.CardKit.WIDTH;
 @RequiredArgsConstructor
 public class DayCardRenderer {
 
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final int HEIGHT = 280;
     private static final int PANEL_TOP = 68;
     private static final int PANEL_HEIGHT = HEIGHT - PANEL_TOP - 20;
     private static final int MACROS_LEFT = 520;
 
     private final Msg msg;
+    private final DateText dates;
 
     /** PNG baytlari. Shrift yo'q muhitda AWT xato berishi mumkin: chaqiruvchi matnga qaytadi. */
     public byte[] render(DaySummary s, boolean today) {
@@ -74,10 +74,10 @@ public class DayCardRenderer {
     }
 
     private void header(Graphics2D g, DaySummary s, boolean today) {
-        String title = plain(today ? msg.t("report.today_title") : msg.t("report.day_title", s.date().format(DATE)));
+        String title = plain(today ? msg.t("report.today_title") : msg.t("report.day_title", dates.full(s.date())));
         text(g, title, PAD, 50, font(Font.BOLD, 28), TEXT);
         if (today) {
-            right(g, s.date().format(DATE), WIDTH - PAD, 48, font(Font.PLAIN, 22), MUTED);
+            right(g, dates.full(s.date()), WIDTH - PAD, 48, font(Font.PLAIN, 22), MUTED);
         }
     }
 

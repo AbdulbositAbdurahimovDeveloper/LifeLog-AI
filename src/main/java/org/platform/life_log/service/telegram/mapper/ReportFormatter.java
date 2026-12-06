@@ -10,6 +10,7 @@ import org.platform.life_log.payload.records.DaySummary;
 import org.platform.life_log.enums.MealType;
 import org.platform.life_log.payload.records.MealRow;
 import org.platform.life_log.payload.records.MealTotals;
+import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.stereotype.Component;
@@ -24,18 +25,18 @@ public class ReportFormatter {
 
     private static final int CAPTION_LIMIT = 1024;
     private static final int CAPTION_RESERVE = 60;
-    private static final DateTimeFormatter FULL_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd.MM");
     private static final int BAR_CELLS = 10;
     private static final String FILLED = "█";
     private static final String EMPTY = "░";
 
     private final Msg msg;
+    private final DateText dates;
 
     public String day(DaySummary s, boolean today) {
         String title = today
                 ? msg.t("report.today_title")
-                : msg.t("report.day_title", s.date().format(FULL_DATE));
+                : msg.t("report.day_title", dates.full(s.date()));
         if (s.meals().isEmpty()) {
             return title + "\n\n" + msg.t("report.empty_day");
         }

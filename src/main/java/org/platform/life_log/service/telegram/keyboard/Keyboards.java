@@ -1,7 +1,6 @@
 package org.platform.life_log.service.telegram.keyboard;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +14,7 @@ import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.payload.records.DaySummary;
 import org.platform.life_log.payload.records.MealRow;
 import org.platform.life_log.service.telegram.util.CallbackData;
+import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.stereotype.Component;
@@ -34,7 +34,6 @@ public class Keyboards {
 
     private static final String HISTORY = "h";
     private static final String WEIGHT = "w";
-    private static final DateTimeFormatter NAV_DATE = DateTimeFormatter.ofPattern("dd.MM");
     private static final String ADMIN = "a";
     private static final int MAX_LABEL = 64;
     private static final int MAX_MODEL_LABEL = 60;
@@ -43,6 +42,7 @@ public class Keyboards {
             "admin.menu.provider", "admin.menu.model", "admin.menu.people", "admin.menu.stats", "admin.menu.back");
 
     private final Msg msg;
+    private final DateText dates;
 
     public ReplyKeyboardMarkup mainMenu(AppUser u) {
         List<KeyboardRow> rows = new ArrayList<>(List.of(
@@ -71,10 +71,10 @@ public class Keyboards {
                 .toList());
         InlineKeyboardRow nav = new InlineKeyboardRow();
         previous.ifPresent(d -> nav.add(button(
-                msg.t("history.prev", d.format(NAV_DATE)),
+                msg.t("history.prev", dates.shortDay(d)),
                 CallbackData.of(HISTORY, "d", d.toEpochDay()))));
         next.ifPresent(d -> nav.add(button(
-                msg.t("history.next", d.format(NAV_DATE)),
+                msg.t("history.next", dates.shortDay(d)),
                 CallbackData.of(HISTORY, "d", d.toEpochDay()))));
         if (!nav.isEmpty()) {
             rows.add(nav);

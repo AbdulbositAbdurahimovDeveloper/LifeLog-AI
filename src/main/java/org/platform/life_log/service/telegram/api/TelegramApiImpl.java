@@ -13,6 +13,7 @@ import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
+import org.telegram.telegrambots.meta.api.methods.send.SendWidget;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.methods.updates.SetWebhook;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
@@ -79,6 +80,16 @@ public class TelegramApiImpl implements TelegramApi {
                 .replyMarkup(markup)
                 .build();
         return call("sendPhoto", () -> client.execute(method).getMessageId());
+    }
+
+    @Override
+    public long sendWidget(long chatId, String html, String caption) {
+        SendWidget method = SendWidget.builder()
+                .chatId(chatId)
+                .html(html)
+                .caption(caption)
+                .build();
+        return call("sendWidget", () -> client.execute(method).getMessageId());
     }
 
     @Override

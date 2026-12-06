@@ -26,6 +26,7 @@ public class FakeTelegramApi implements TelegramApi {
     public final List<Edited> edited = new CopyOnWriteArrayList<>();
     public final List<Answered> answered = new CopyOnWriteArrayList<>();
     public final List<SentPhoto> photos = new CopyOnWriteArrayList<>();
+    public final List<String> widgets = new CopyOnWriteArrayList<>();
 
     public final Set<Long> failingChats = ConcurrentHashMap.newKeySet();
 
@@ -42,6 +43,7 @@ public class FakeTelegramApi implements TelegramApi {
         edited.clear();
         answered.clear();
         photos.clear();
+        widgets.clear();
         failingChats.clear();
     }
 
@@ -67,6 +69,12 @@ public class FakeTelegramApi implements TelegramApi {
     @Override
     public long sendPhoto(long chatId, String fileId, String caption, InlineKeyboardMarkup markup) {
         photos.add(new SentPhoto(chatId, fileId, caption, markup));
+        return nextMessageId.incrementAndGet();
+    }
+
+    @Override
+    public long sendWidget(long chatId, String html, String caption) {
+        widgets.add(html);
         return nextMessageId.incrementAndGet();
     }
 

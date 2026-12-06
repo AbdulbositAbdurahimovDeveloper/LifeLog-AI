@@ -1,5 +1,6 @@
 package org.platform.life_log.repository;
 
+import java.util.List;
 import java.util.Optional;
 import org.platform.life_log.entity.Attachment;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,4 +33,13 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
             limit 1
             """, nativeQuery = true)
     Optional<Attachment> findFirstByMealId(@Param("mealId") long mealId);
+
+    @Query(value = """
+            select a.*
+            from attachment a
+            join meal_attachment ma on ma.attachment_id = a.id
+            where ma.meal_id = :mealId
+            order by ma.position
+            """, nativeQuery = true)
+    List<Attachment> findAllByMealId(@Param("mealId") long mealId);
 }

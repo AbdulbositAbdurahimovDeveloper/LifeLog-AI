@@ -11,6 +11,7 @@ import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Attachment;
 import org.platform.life_log.entity.Meal;
 import org.platform.life_log.enums.AttachmentKind;
+import org.platform.life_log.payload.ai.ImageInput;
 import org.platform.life_log.payload.records.StoredPhoto;
 import org.platform.life_log.repository.AttachmentRepository;
 import org.platform.life_log.service.contract.AttachmentService;
@@ -73,6 +74,18 @@ public class AttachmentServiceImpl implements AttachmentService {
     @Transactional(readOnly = true)
     public Optional<Attachment> firstForMeal(long mealId) {
         return attachmentRepository.findFirstByMealId(mealId);
+    }
+
+    @Override
+    public List<ImageInput> imagesForMeal(long mealId) {
+        try {
+            return attachmentRepository.findAllByMealId(mealId).stream()
+                    .map(a -> new ImageInput(storage.get(a.getS3Key()), a.getMimeType()))
+                    .toList();
+        } catch (RuntimeException e) {
+            log.warn("Meal images not loaded. mealId={}, error={}", mealId, e.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     private String keyOf(Long userId, Long attachmentId) {

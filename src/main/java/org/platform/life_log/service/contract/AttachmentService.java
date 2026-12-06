@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Attachment;
 import org.platform.life_log.entity.Meal;
+import org.platform.life_log.payload.ai.ImageInput;
 import org.platform.life_log.payload.records.StoredPhoto;
 import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
 
@@ -22,6 +23,9 @@ public interface AttachmentService {
     void linkToMeal(Meal meal, List<Attachment> attachments);
 
     Optional<Attachment> firstForMeal(long mealId);
+
+    // Saqlash xatosida bo'sh ro'yxat: aniqlashtirish rasmsiz davom etadi
+    List<ImageInput> imagesForMeal(long mealId);
 
     // Uzun tomoni MAX_SIDE'dan oshmagan eng kattasi (yuza bo'yicha), bo'lmasa eng kichigi
     static PhotoSize choose(List<PhotoSize> sizes) {

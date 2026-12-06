@@ -46,7 +46,10 @@ public class UpdateDispatcher {
             try {
                 task.run();
             } catch (RuntimeException e) {
-                log.error("Update task failed. telegramUserId={}", telegramUserId, e);
+                log.error(
+                        "Update task failed. telegramUserId={}, error={}",
+                        telegramUserId,
+                        e.getClass().getSimpleName());
             }
         });
     }

@@ -105,7 +105,9 @@ public class MealCardRenderer {
     private List<InlineKeyboardRow> keyboardRows(Meal meal, Optional<AiQuestion> question) {
         List<InlineKeyboardRow> rows = new ArrayList<>();
         long id = meal.getId();
-        question.ifPresent(q -> rows.addAll(questionRows(q, id, meal.getQuestionIndex())));
+        // Tur raqami qIdx'ga kiradi: eski turdagi tugma yangi savolga tegmasin
+        int qIdx = meal.getClarificationRound() * 100 + meal.getQuestionIndex();
+        question.ifPresent(q -> rows.addAll(questionRows(q, id, qIdx)));
         rows.add(new InlineKeyboardRow(
                 button(msg.t("meal.btn.confirm"), CallbackData.of(MEAL, "y", id)),
                 button(msg.t("meal.btn.edit"), CallbackData.of("e", MEAL, id)),

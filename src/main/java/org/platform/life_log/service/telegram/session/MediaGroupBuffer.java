@@ -87,7 +87,7 @@ public class MediaGroupBuffer {
                             photos,
                             caption));
         } catch (RuntimeException e) {
-            log.error("Album flush failed. mediaGroupId={}", mediaGroupId, e);
+            log.error("Album flush failed. mediaGroupId={}, error={}", mediaGroupId, e.getClass().getSimpleName());
         }
     }
 

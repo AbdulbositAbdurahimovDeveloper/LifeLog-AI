@@ -98,7 +98,7 @@ public class EveningSummaryJob {
                     String.valueOf(NutritionCalculator.totals(m.getItems()).kcal())));
             rows.add(new InlineKeyboardRow(InlineKeyboardButton.builder()
                     .text(cut(msg.t("summary.draft_btn", title)))
-                    .callbackData(CallbackData.of("m", "y", m.getId()).encode())
+                    .callbackData(CallbackData.of("m", "s", m.getId()).encode())
                     .build()));
         }
         InlineKeyboardMarkup keyboard = rows.isEmpty() ? null : InlineKeyboardMarkup.builder().keyboard(rows).build();

@@ -87,14 +87,26 @@ public class UpdateRouter implements UpdateSink {
             userService.touch(user);
             toast = route(new BotContext(user, chatId, update));
         } catch (RuntimeException e) {
-            log.error("Update handling failed. updateId={}, telegramId={}", update.getUpdateId(), from.getId(), e);
+            log.error(
+                    "Update handling failed. updateId={}, telegramId={}, error={}",
+                    update.getUpdateId(),
+                    from.getId(),
+                    e.getClass().getSimpleName());
             failed = true;
         }
         if (callback != null) {
-            api.answerCallbackQuery(callback.getId(), toast);
+            try {
+                api.answerCallbackQuery(callback.getId(), toast);
+            } catch (RuntimeException e) {
+                log.warn("Callback answer failed. error={}", e.getClass().getSimpleName());
+            }
         }
         if (failed) {
-            api.sendMessage(chatId, msg.t("error.generic"), null);
+            try {
+                api.sendMessage(chatId, msg.t("error.generic"), null);
+            } catch (RuntimeException e) {
+                log.warn("Error message failed. error={}", e.getClass().getSimpleName());
+            }
         }
     }
 

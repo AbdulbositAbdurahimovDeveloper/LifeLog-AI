@@ -39,7 +39,7 @@ public class PriceSyncJob {
             log.info("Price sync done. inserted={}, tookMs={}",
                     inserted, Duration.between(started, clock.instant()).toMillis());
         } catch (RuntimeException e) {
-            log.error("Price sync failed", e);
+            log.error("Price sync failed. error={}", e.getClass().getSimpleName());
         }
     }
 }

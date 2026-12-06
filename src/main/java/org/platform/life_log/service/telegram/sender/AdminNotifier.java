@@ -34,7 +34,10 @@ public class AdminNotifier {
             try {
                 api.sendMessage(admin.getTelegramId(), text, kb);
             } catch (TelegramCallException e) {
-                log.warn("Admin notification failed. adminTelegramId={}", admin.getTelegramId(), e);
+                log.warn(
+                        "Admin notification failed. adminTelegramId={}, error={}",
+                        admin.getTelegramId(),
+                        e.getClass().getSimpleName());
             }
         }
     }

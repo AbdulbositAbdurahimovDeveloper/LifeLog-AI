@@ -29,7 +29,7 @@ public class DraftExpiryJob {
             log.info("Draft expiry done. cancelled={}, tookMs={}",
                     cancelled, Duration.between(started, clock.instant()).toMillis());
         } catch (RuntimeException e) {
-            log.error("Draft expiry failed", e);
+            log.error("Draft expiry failed. error={}", e.getClass().getSimpleName());
         }
     }
 }

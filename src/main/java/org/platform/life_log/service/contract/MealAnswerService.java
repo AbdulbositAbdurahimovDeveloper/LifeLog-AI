@@ -48,4 +48,10 @@ public interface MealAnswerService {
             long chatId,
             long messageId,
             long mealId);
+
+    // Kechki xulosadagi tugma: asl karta saqlangan holatga o'tadi, xulosa xabari o'zgarmaydi
+    String confirmFromSummary(
+            AppUser u,
+            long chatId,
+            long mealId);
 }

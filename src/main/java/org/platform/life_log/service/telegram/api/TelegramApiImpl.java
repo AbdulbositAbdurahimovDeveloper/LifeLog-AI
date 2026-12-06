@@ -52,7 +52,13 @@ public class TelegramApiImpl implements TelegramApi {
                 .text(text)
                 .replyMarkup(markup)
                 .build();
-        call("editMessageText", () -> client.execute(method));
+        try {
+            call("editMessageText", () -> client.execute(method));
+        } catch (TelegramCallException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("message is not modified")) {
+                throw e;
+            }
+        }
     }
 
     @Override
@@ -115,18 +121,14 @@ public class TelegramApiImpl implements TelegramApi {
         } catch (TelegramApiRequestException e) {
             throw new TelegramCallException("Telegram " + method + " failed: code=" + e.getErrorCode()
                     + ", description=" + description(e));
-        } catch (TelegramApiException | IOException e) {
+        } catch (TelegramCallException e) {
+            throw e;
+        } catch (TelegramApiException | IOException | RuntimeException e) {
             throw new TelegramCallException("Telegram " + method + " failed: " + e.getClass().getSimpleName());
         }
     }
 
     private String description(TelegramApiRequestException e) {
-        String response = e.getApiResponse();
-        int start = response == null ? -1 : response.indexOf("\"description\":\"");
-        if (start < 0) {
-            return "unknown";
-        }
-        start += 15;
-        return response.substring(start, response.indexOf('"', start));
+        return e.getApiResponse() == null ? "unknown" : e.getApiResponse();
     }
 }

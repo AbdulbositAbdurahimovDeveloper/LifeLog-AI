@@ -159,6 +159,24 @@ public class MealAnswerServiceImpl implements MealAnswerService {
     }
 
     @Override
+    public String confirmFromSummary(
+            AppUser u,
+            long chatId,
+            long mealId) {
+        return guarded(() -> {
+            Meal meal = mealService.confirm(u, mealId);
+            if (meal.getBotMessageId() != null) {
+                try {
+                    close(chatId, meal.getBotMessageId(), msg.t("meal.saved") + "\n" + todayLine.render(u));
+                } catch (RuntimeException e) {
+                    log.warn("Card update failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
+                }
+            }
+            return msg.t("meal.saved");
+        });
+    }
+
+    @Override
     public String cancel(
             AppUser u,
             long chatId,
@@ -248,7 +266,8 @@ public class MealAnswerServiceImpl implements MealAnswerService {
     // Eskirgan: meal yo'q, faol emas, savol indeksi mos emas yoki savolning ovqati topilmaydi
     private Active active(AppUser u, long mealId, int qIdx) {
         Meal meal = mealService.get(u, mealId);
-        if (!ACTIVE.contains(meal.getStatus()) || meal.getQuestionIndex() != qIdx) {
+        int encoded = meal.getClarificationRound() * 100 + meal.getQuestionIndex();
+        if (!ACTIVE.contains(meal.getStatus()) || encoded != qIdx) {
             return null;
         }
         return cardRenderer.currentQuestion(meal)

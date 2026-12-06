@@ -21,6 +21,7 @@ public class MealCallbackHandler implements CallbackHandler {
     private static final String OTHER = "o";
     private static final String DONT_KNOW = "x";
     private static final String CONFIRM = "y";
+    private static final String CONFIRM_SUMMARY = "s";
     private static final String CANCEL = "n";
 
     private final MealAnswerService answerService;
@@ -59,6 +60,10 @@ public class MealCallbackHandler implements CallbackHandler {
                     u,
                     chatId,
                     messageId,
+                    mealId);
+            case CONFIRM_SUMMARY -> answerService.confirmFromSummary(
+                    u,
+                    chatId,
                     mealId);
             case CANCEL -> answerService.cancel(
                     u,

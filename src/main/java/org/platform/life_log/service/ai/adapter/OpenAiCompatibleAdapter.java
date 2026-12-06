@@ -134,9 +134,11 @@ public class OpenAiCompatibleAdapter implements AiAdapter {
             ObjectNode message = messages.addObject();
             message.put("role", turn.speaker() == AiTurn.Speaker.USER ? "user" : "assistant");
             ArrayNode content = message.putArray("content");
-            content.addObject()
-                    .put("type", "text")
-                    .put("text", turn.text());
+            if (turn.text() != null && !turn.text().isBlank()) {
+                content.addObject()
+                        .put("type", "text")
+                        .put("text", turn.text());
+            }
             for (ImageInput image : turn.images()) {
                 String dataUrl = "data:" + image.mimeType() + ";base64,"
                         + Base64.getEncoder().encodeToString(image.bytes());

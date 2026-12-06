@@ -33,7 +33,7 @@ public class UpdateCleanupJob {
             log.info("Update cleanup done. deleted={}, tookMs={}",
                     deleted, Duration.between(started, clock.instant()).toMillis());
         } catch (RuntimeException e) {
-            log.error("Update cleanup failed", e);
+            log.error("Update cleanup failed. error={}", e.getClass().getSimpleName());
         }
     }
 }

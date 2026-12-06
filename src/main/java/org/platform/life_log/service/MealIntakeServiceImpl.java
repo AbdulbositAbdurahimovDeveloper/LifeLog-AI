@@ -143,7 +143,10 @@ public class MealIntakeServiceImpl implements MealIntakeService {
         if (e instanceof AiUnavailableException) {
             return "ai.unavailable";
         }
-        log.error("Meal intake failed. userId={}", u.getId(), e);
+        log.error(
+                "Meal intake failed. userId={}, error={}",
+                u.getId(),
+                e.getClass().getSimpleName());
         return "meal.error";
     }
 }

@@ -59,7 +59,7 @@ public class TelegramWebhookController {
 
     private boolean secretMatches(String secret) {
         String expected = appProp.getTelegram().getWebhookSecret();
-        return secret != null && expected != null && MessageDigest.isEqual(
+        return secret != null && expected != null && !expected.isBlank() && MessageDigest.isEqual(
                 secret.getBytes(StandardCharsets.UTF_8),
                 expected.getBytes(StandardCharsets.UTF_8));
     }

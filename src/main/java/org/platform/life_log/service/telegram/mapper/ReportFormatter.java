@@ -86,6 +86,23 @@ public class ReportFormatter {
         return sb.toString();
     }
 
+    /** Hafta rasmi ostidagi izoh: har kun kaloriyasi va o'rtacha (chiziqchalarsiz). */
+    public String weekCaption(List<DaySummary> days) {
+        List<String> lines = new ArrayList<>();
+        days.forEach(d -> lines.add(msg.t(
+                "report.week_line",
+                d.date().format(SHORT_DATE),
+                Numbers.group(d.totals().kcal()))));
+        int average = (int) Math.round(days.stream()
+                .filter(d -> !d.meals().isEmpty())
+                .mapToInt(d -> d.totals().kcal())
+                .average()
+                .orElse(0));
+        lines.add("");
+        lines.add(msg.t("report.week_avg", Numbers.group(average)));
+        return String.join("\n", lines);
+    }
+
     private static String html(String raw) {
         return raw.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }

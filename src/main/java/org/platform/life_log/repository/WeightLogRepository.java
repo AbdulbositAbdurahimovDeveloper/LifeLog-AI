@@ -1,6 +1,7 @@
 package org.platform.life_log.repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.platform.life_log.entity.WeightLog;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,6 +13,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface WeightLogRepository extends JpaRepository<WeightLog, Long> {
 
     boolean existsByUserId(Long userId);
+
+    List<WeightLog> findByUserIdAndLoggedAtGreaterThanEqualOrderByLoggedAtAsc(
+            Long userId,
+            Instant from);
 
     Optional<WeightLog> findFirstByUserIdOrderByLoggedAtAsc(Long userId);
 

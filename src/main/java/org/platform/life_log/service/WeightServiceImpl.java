@@ -4,11 +4,17 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.UserProfile;
 import org.platform.life_log.entity.WeightLog;
+import org.platform.life_log.payload.records.WeightPoint;
 import org.platform.life_log.payload.records.WeightProgress;
 import org.platform.life_log.repository.WeightLogRepository;
 import org.platform.life_log.service.contract.ProfileService;
@@ -62,6 +68,20 @@ public class WeightServiceImpl implements WeightService {
                 diff(kg, first),
                 diff(kg, weekAgo),
                 profileService.recalcTarget(u));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<WeightPoint> history(AppUser u, int days) {
+        ZoneId zone = ZoneId.of(u.getTimezone());
+        Instant from = Instant.now(clock).minus(Duration.ofDays(days));
+        Map<LocalDate, BigDecimal> perDay = new LinkedHashMap<>();
+        // Vaqt bo'yicha o'sish tartibida: bir kundagi keyingi yozuv oldingisini almashtiradi
+        repository.findByUserIdAndLoggedAtGreaterThanEqualOrderByLoggedAtAsc(u.getId(), from)
+                .forEach(w -> perDay.put(w.getLoggedAt().atZone(zone).toLocalDate(), w.getWeightKg()));
+        return perDay.entrySet().stream()
+                .map(e -> new WeightPoint(e.getKey(), e.getValue()))
+                .toList();
     }
 
     // Onboarding faqat profil vaznini yozadi: boshlang'ich vazn "boshidan" o'zgarish uchun baza bo'lsin

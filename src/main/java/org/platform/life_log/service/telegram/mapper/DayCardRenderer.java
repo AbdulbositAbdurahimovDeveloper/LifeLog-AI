@@ -3,17 +3,11 @@ package org.platform.life_log.service.telegram.mapper;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.geom.Arc2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.format.DateTimeFormatter;
-import javax.imageio.ImageIO;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.enums.Goal;
 import org.platform.life_log.payload.records.DaySummary;
@@ -21,6 +15,27 @@ import org.platform.life_log.payload.records.MealTotals;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.stereotype.Component;
+
+import static org.platform.life_log.service.telegram.mapper.CardKit.BG;
+import static org.platform.life_log.service.telegram.mapper.CardKit.BLUE;
+import static org.platform.life_log.service.telegram.mapper.CardKit.center;
+import static org.platform.life_log.service.telegram.mapper.CardKit.font;
+import static org.platform.life_log.service.telegram.mapper.CardKit.graphics;
+import static org.platform.life_log.service.telegram.mapper.CardKit.GREEN;
+import static org.platform.life_log.service.telegram.mapper.CardKit.image;
+import static org.platform.life_log.service.telegram.mapper.CardKit.MUTED;
+import static org.platform.life_log.service.telegram.mapper.CardKit.ORANGE;
+import static org.platform.life_log.service.telegram.mapper.CardKit.PAD;
+import static org.platform.life_log.service.telegram.mapper.CardKit.PANEL;
+import static org.platform.life_log.service.telegram.mapper.CardKit.plain;
+import static org.platform.life_log.service.telegram.mapper.CardKit.png;
+import static org.platform.life_log.service.telegram.mapper.CardKit.PURPLE;
+import static org.platform.life_log.service.telegram.mapper.CardKit.RED;
+import static org.platform.life_log.service.telegram.mapper.CardKit.right;
+import static org.platform.life_log.service.telegram.mapper.CardKit.TEXT;
+import static org.platform.life_log.service.telegram.mapper.CardKit.text;
+import static org.platform.life_log.service.telegram.mapper.CardKit.TRACK;
+import static org.platform.life_log.service.telegram.mapper.CardKit.WIDTH;
 
 /**
  * Created by: Abdulbosit
@@ -33,46 +48,23 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class DayCardRenderer {
 
-    private static final int WIDTH = 760;
-    private static final int PAD = 36;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-    private static final Color BG = new Color(0x17, 0x1B, 0x26);
-    private static final Color PANEL = new Color(0x22, 0x28, 0x38);
-    private static final Color TEXT = new Color(0xF2, 0xF4, 0xF8);
-    private static final Color MUTED = new Color(0x93, 0x9C, 0xB0);
-    private static final Color TRACK = new Color(0x34, 0x3C, 0x50);
-    private static final Color GREEN = new Color(0x34, 0xC7, 0x59);
-    private static final Color ORANGE = new Color(0xFF, 0x95, 0x00);
-    private static final Color RED = new Color(0xFF, 0x3B, 0x30);
-    private static final Color BLUE = new Color(0x0A, 0x84, 0xFF);
-    private static final Color PURPLE = new Color(0xBF, 0x5A, 0xF2);
 
     private final Msg msg;
 
     /** PNG baytlari. Shrift yo'q muhitda AWT xato berishi mumkin: chaqiruvchi matnga qaytadi. */
     public byte[] render(DaySummary s, boolean today) {
         int height = 70 + 240 + 3 * 54 + 24;
-        BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = image.createGraphics();
+        BufferedImage image = image(height);
+        Graphics2D g = graphics(image);
         try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-            g.setColor(BG);
-            g.fillRect(0, 0, WIDTH, height);
             int y = header(g, s, today);
             y = ring(g, s, y);
             macros(g, s.totals(), y);
         } finally {
             g.dispose();
         }
-        ByteArrayOutputStream out = new ByteArrayOutputStream(48 * 1024);
-        try {
-            ImageIO.write(image, "png", out);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return out.toByteArray();
+        return png(image);
     }
 
     private int header(Graphics2D g, DaySummary s, boolean today) {
@@ -80,8 +72,7 @@ public class DayCardRenderer {
         text(g, title, PAD, 56, font(Font.BOLD, 30), TEXT);
         if (today) {
             String date = s.date().format(DATE);
-            FontMetrics fm = g.getFontMetrics(font(Font.PLAIN, 24));
-            text(g, date, WIDTH - PAD - fm.stringWidth(date), 54, font(Font.PLAIN, 24), MUTED);
+            right(g, date, WIDTH - PAD, 54, font(Font.PLAIN, 24), MUTED);
         }
         return 70;
     }
@@ -127,8 +118,7 @@ public class DayCardRenderer {
     private int macro(Graphics2D g, String name, int grams, double share, Color color, int top) {
         text(g, name, PAD, top + 22, font(Font.PLAIN, 24), TEXT);
         String value = msg.t("card.grams", String.valueOf(grams));
-        FontMetrics fm = g.getFontMetrics(font(Font.BOLD, 24));
-        text(g, value, WIDTH - PAD - fm.stringWidth(value), top + 22, font(Font.BOLD, 24), TEXT);
+        right(g, value, WIDTH - PAD, top + 22, font(Font.BOLD, 24), TEXT);
         double barWidth = WIDTH - 2.0 * PAD;
         g.setColor(TRACK);
         g.fill(new RoundRectangle2D.Double(PAD, top + 32, barWidth, 12, 12, 12));
@@ -165,23 +155,4 @@ public class DayCardRenderer {
         return s.goal() == null ? Goal.MAINTAIN : s.goal();
     }
 
-    private static Font font(int style, int size) {
-        return new Font(Font.SANS_SERIF, style, size);
-    }
-
-    private static void text(Graphics2D g, String value, int x, int y, Font font, Color color) {
-        g.setFont(font);
-        g.setColor(color);
-        g.drawString(value, x, y);
-    }
-
-    private static void center(Graphics2D g, String value, int cx, int y, Font font, Color color) {
-        FontMetrics fm = g.getFontMetrics(font);
-        text(g, value, cx - fm.stringWidth(value) / 2, y, font, color);
-    }
-
-    // AWT standart shriftlarida emoji yo'q: matn boshidagi emoji/belgilar olib tashlanadi
-    private static String plain(String raw) {
-        return raw.replaceFirst("^[^\\p{L}\\p{N}]+", "");
-    }
 }

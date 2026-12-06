@@ -1,0 +1,87 @@
+package org.platform.life_log.service.telegram.mapper;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import javax.imageio.ImageIO;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/10/26 16:00
+ *
+ * PNG kartalar uchun umumiy ranglar va chizish yordamchilari (xotirada, diskka yozilmaydi).
+ */
+final class CardKit {
+
+    static final int WIDTH = 760;
+    static final int PAD = 36;
+    static final Color BG = new Color(0x17, 0x1B, 0x26);
+    static final Color PANEL = new Color(0x22, 0x28, 0x38);
+    static final Color TEXT = new Color(0xF2, 0xF4, 0xF8);
+    static final Color MUTED = new Color(0x93, 0x9C, 0xB0);
+    static final Color TRACK = new Color(0x34, 0x3C, 0x50);
+    static final Color GREEN = new Color(0x34, 0xC7, 0x59);
+    static final Color ORANGE = new Color(0xFF, 0x95, 0x00);
+    static final Color RED = new Color(0xFF, 0x3B, 0x30);
+    static final Color BLUE = new Color(0x0A, 0x84, 0xFF);
+    static final Color PURPLE = new Color(0xBF, 0x5A, 0xF2);
+
+    private CardKit() {
+    }
+
+    static BufferedImage image(int height) {
+        return new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
+    }
+
+    /** Fon bilan to'ldirilgan, tekislangan (antialias) chizish konteksti. */
+    static Graphics2D graphics(BufferedImage image) {
+        Graphics2D g = image.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g.setColor(BG);
+        g.fillRect(0, 0, image.getWidth(), image.getHeight());
+        return g;
+    }
+
+    static byte[] png(BufferedImage image) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(48 * 1024);
+        try {
+            ImageIO.write(image, "png", out);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return out.toByteArray();
+    }
+
+    static Font font(int style, int size) {
+        return new Font(Font.SANS_SERIF, style, size);
+    }
+
+    static void text(Graphics2D g, String value, int x, int y, Font font, Color color) {
+        g.setFont(font);
+        g.setColor(color);
+        g.drawString(value, x, y);
+    }
+
+    static void center(Graphics2D g, String value, int cx, int y, Font font, Color color) {
+        FontMetrics fm = g.getFontMetrics(font);
+        text(g, value, cx - fm.stringWidth(value) / 2, y, font, color);
+    }
+
+    static void right(Graphics2D g, String value, int rightX, int y, Font font, Color color) {
+        FontMetrics fm = g.getFontMetrics(font);
+        text(g, value, rightX - fm.stringWidth(value), y, font, color);
+    }
+
+    // AWT standart shriftlarida emoji yo'q: matn boshidagi emoji/belgilar olib tashlanadi
+    static String plain(String raw) {
+        return raw.replaceFirst("^[^\\p{L}\\p{N}]+", "");
+    }
+}

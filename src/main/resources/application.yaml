@@ -20,3 +20,8 @@ lifelog:
     gemini-key: ${GEMINI_API_KEY:}
     openrouter-key: ${OPENROUTER_API_KEY:}
     daily-limit-per-user: ${AI_DAILY_LIMIT_PER_USER:50}
+  meal:
+    max-photos: 5
+    album-wait: 2s
+    max-clarification-rounds: 2
+    draft-ttl: 24h

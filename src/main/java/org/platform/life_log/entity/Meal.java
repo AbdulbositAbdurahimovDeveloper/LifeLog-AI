@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -83,11 +84,17 @@ public class Meal extends AbsLongEntity {
     @Column(nullable = false)
     private int questionIndex;
 
+    // AI qayta chaqirilgan aniqlashtirish bosqichlari soni
+    @Column(nullable = false)
+    private int clarificationRound;
+
     private Long botMessageId;
 
     @Column(nullable = false)
     private boolean testRun;
 
+    // orphanRemoval bilan ro'yxatni almashtirib bo'lmaydi: faqat clear/add/remove
+    @Setter(AccessLevel.NONE)
     @OneToMany(mappedBy = "meal", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
     private List<MealItem> items = new ArrayList<>();

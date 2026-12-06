@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-06-add-meal-clarification-round
+      author: Abdulbosit
+      changes:
+        - addColumn:
+            tableName: meal
+            columns:
+              - column:
+                  name: clarification_round
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+        # Postgres FK ustunlarini o'zi indekslamaydi
+        - createIndex:
+            tableName: meal_item
+            indexName: idx_meal_item_meal_id
+            columns:
+              - column:
+                  name: meal_id
+        - createIndex:
+            tableName: ai_usage_log
+            indexName: idx_ai_usage_log_meal_id
+            columns:
+              - column:
+                  name: meal_id
+      rollback:
+        - dropIndex:
+            tableName: ai_usage_log
+            indexName: idx_ai_usage_log_meal_id
+        - dropIndex:
+            tableName: meal_item
+            indexName: idx_meal_item_meal_id
+        - dropColumn:
+            tableName: meal
+            columnName: clarification_round

@@ -23,6 +23,17 @@ public class AppProp {
 
     private Telegram telegram = new Telegram();
     private Ai ai = new Ai();
+    private Meal meal = new Meal();
+
+    @Getter
+    @Setter
+    public static class Meal {
+
+        private int maxPhotos = 5;
+        private Duration albumWait = Duration.ofSeconds(2);
+        private int maxClarificationRounds = 2;
+        private Duration draftTtl = Duration.ofHours(24);
+    }
 
     @Getter
     @Setter

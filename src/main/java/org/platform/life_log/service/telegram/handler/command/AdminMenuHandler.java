@@ -3,6 +3,7 @@ package org.platform.life_log.service.telegram.handler.command;
 import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.payload.telegram.BotContext;
+import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.payload.telegram.RenderedCard;
 import org.platform.life_log.service.contract.UserService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
@@ -50,14 +51,14 @@ public class AdminMenuHandler implements MessageHandler {
         } else if (msg.t("admin.menu.back").equals(text)) {
             api.sendMessage(ctx.chatId(), msg.t("admin.back"), keyboards.mainMenu(ctx.user()));
         } else if (msg.t("admin.menu.provider").equals(text)) {
-            flow.providers(ctx.chatId(), null);
+            flow.providers(ctx.chatId(), MessageRef.NONE);
         } else if (msg.t("admin.menu.people").equals(text)) {
             RenderedCard card = renderer.list(
                     userService.list(0, PersonCardRenderer.PAGE_SIZE),
                     ZoneId.of(ctx.user().getTimezone()));
             api.sendMessage(ctx.chatId(), card.text(), card.keyboard());
         } else {
-            flow.status(ctx.user(), ctx.chatId(), null);
+            flow.status(ctx.user(), ctx.chatId(), MessageRef.NONE);
         }
     }
 }

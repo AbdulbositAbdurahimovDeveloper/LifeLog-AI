@@ -12,6 +12,7 @@ import org.platform.life_log.payload.records.AiSettingsView;
 import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.payload.records.ModelSelection;
 import org.platform.life_log.payload.telegram.BotContext;
+import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.service.contract.AiSettingsService;
 import org.platform.life_log.service.contract.ModelCatalogService;
 import org.platform.life_log.service.contract.PriceService;
@@ -70,10 +71,10 @@ public class ModelAdminStateHandler implements StateHandler {
         CatalogPage page = catalogService.search(u, ctx.text());
         if (page.expired()) {
             api.sendMessage(ctx.chatId(), msg.t("admin.catalog_expired"), null);
-            flow.providers(ctx.chatId(), null);
+            flow.providers(ctx.chatId(), MessageRef.NONE);
             return;
         }
-        flow.catalog(ctx.chatId(), null, page);
+        flow.catalog(ctx.chatId(), MessageRef.NONE, page);
     }
 
     private void price(BotContext ctx) {
@@ -105,6 +106,6 @@ public class ModelAdminStateHandler implements StateHandler {
                 flow.today(u));
         settingsService.activate(u);
         api.sendMessage(ctx.chatId(), msg.t("admin.activated", candidate.model()), null);
-        flow.status(u, ctx.chatId(), null);
+        flow.status(u, ctx.chatId(), MessageRef.NONE);
     }
 }

@@ -11,6 +11,7 @@ import org.platform.life_log.payload.records.AiSettingsView;
 import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.payload.records.ModelSelection;
 import org.platform.life_log.payload.telegram.BotContext;
+import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.service.contract.AiSettingsService;
 import org.platform.life_log.service.contract.ModelCatalogService;
 import org.platform.life_log.service.contract.PriceService;
@@ -63,47 +64,48 @@ public class ModelAdminCallbackHandler implements CallbackHandler {
         }
         AppUser u = ctx.user();
         long chatId = ctx.chatId();
-        long messageId = ctx.callback().getMessage().getMessageId();
+        MessageRef at = MessageRef.of(ctx);
         try {
             return switch (data.arg(0)) {
                 case PROVIDERS -> {
-                    flow.providers(chatId, messageId);
+                    flow.providers(chatId, at);
                     yield null;
                 }
                 case PROVIDER -> provider(
                         u,
                         chatId,
-                        messageId,
+                        at,
                         AiProvider.valueOf(data.arg(1)));
                 case PAGE -> catalog(
                         chatId,
-                        messageId,
-                        catalogService.page(u, data.intArg(1)));
+                        at,
+                        catalogService.page(u, data.intArg(1)),
+                        true);
                 case SELECT -> select(
                         u,
                         chatId,
-                        messageId,
+                        at,
                         data.intArg(1));
                 case SEARCH -> {
                     stateService.set(u, UserState.ADMIN_MODEL_SEARCH, Map.of());
                     api.sendMessage(chatId, msg.t("admin.search_prompt"), null);
                     yield null;
                 }
-                case TEST -> test(u, chatId, messageId);
+                case TEST -> test(u, chatId, at);
                 case STOP_TEST -> {
                     settingsService.stopTestMode(u);
-                    flow.status(u, chatId, messageId);
+                    flow.status(u, chatId, at);
                     yield null;
                 }
-                case ACTIVATE -> activate(u, chatId, messageId);
+                case ACTIVATE -> activate(u, chatId, at);
                 case CANCEL -> {
                     settingsService.cancelCandidate(u);
                     settingsService.stopTestMode(u);
-                    flow.status(u, chatId, messageId);
+                    flow.status(u, chatId, at);
                     yield null;
                 }
                 case STATUS -> {
-                    flow.status(u, chatId, messageId);
+                    flow.status(u, chatId, at);
                     yield null;
                 }
                 case NOOP -> null;
@@ -118,63 +120,70 @@ public class ModelAdminCallbackHandler implements CallbackHandler {
     private String provider(
             AppUser u,
             long chatId,
-            long messageId,
+            MessageRef at,
             AiProvider provider) {
         try {
             return catalog(
                     chatId,
-                    messageId,
-                    catalogService.load(u, provider));
+                    at,
+                    catalogService.load(u, provider),
+                    false);
         } catch (AiHttpException e) {
             return msg.t("admin.catalog_error", String.valueOf(e.code()));
         }
     }
 
+    // paging: shu provayderning keyingi sahifasi (rasm joyida qoladi); aks holda provayder rasmi ham almashadi
     private String catalog(
             long chatId,
-            long messageId,
-            CatalogPage page) {
+            MessageRef at,
+            CatalogPage page,
+            boolean paging) {
         if (page.expired()) {
-            flow.providers(chatId, messageId);
+            flow.providers(chatId, at);
             return msg.t("admin.catalog_expired");
         }
-        flow.catalog(chatId, messageId, page);
+        if (paging) {
+            flow.catalogPage(chatId, at, page);
+        } else {
+            flow.catalog(chatId, at, page);
+        }
         return null;
     }
 
     private String select(
             AppUser u,
             long chatId,
-            long messageId,
+            MessageRef at,
             int index) {
         Optional<AiProvider> provider = catalogService.provider(u);
         Optional<String> model = catalogService.select(u, index);
         if (provider.isEmpty() || model.isEmpty()) {
-            flow.providers(chatId, messageId);
+            flow.providers(chatId, at);
             return msg.t("admin.catalog_expired");
         }
         settingsService.setCandidate(provider.get(), model.get(), u);
-        flow.status(u, chatId, messageId);
+        flow.status(u, chatId, at);
         return null;
     }
 
     private String test(
             AppUser u,
             long chatId,
-            long messageId) {
+            MessageRef at) {
         try {
             settingsService.startTestMode(u);
         } catch (IllegalStateException e) {
             return msg.t("admin.no_candidate");
         }
-        flow.status(u, chatId, messageId);
+        flow.status(u, chatId, at);
         return msg.t("admin.test_mode_on");
     }
 
     private String activate(
             AppUser u,
             long chatId,
-            long messageId) {
+            MessageRef at) {
         AiSettingsView view = settingsService.view();
         ModelSelection candidate = view.candidate();
         if (candidate == null || !view.candidateTestOk()) {
@@ -201,7 +210,7 @@ public class ModelAdminCallbackHandler implements CallbackHandler {
         } catch (IllegalStateException e) {
             return msg.t("admin.test_required");
         }
-        flow.status(u, chatId, messageId);
+        flow.status(u, chatId, at);
         return msg.t("admin.activated", candidate.model());
     }
 }

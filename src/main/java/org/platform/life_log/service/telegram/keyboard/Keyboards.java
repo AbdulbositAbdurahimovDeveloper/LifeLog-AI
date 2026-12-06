@@ -99,7 +99,9 @@ public class Keyboards {
     public InlineKeyboardMarkup providers(Set<AiProvider> providers) {
         return InlineKeyboardMarkup.builder()
                 .keyboard(providers.stream()
-                        .map(p -> new InlineKeyboardRow(button(p.name(), CallbackData.of(ADMIN, "pp", p.name()))))
+                        .map(p -> new InlineKeyboardRow(button(
+                                msg.t("admin.provider." + p.name()),
+                                CallbackData.of(ADMIN, "pp", p.name()))))
                         .toList())
                 .build();
     }

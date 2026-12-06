@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageCaption;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageMedia;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageReplyMarkup;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
@@ -145,6 +146,27 @@ public class TelegramApiImpl implements TelegramApi {
                 .build();
         try {
             call("editImage", () -> client.execute(method));
+        } catch (TelegramCallException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("message is not modified")) {
+                throw e;
+            }
+        }
+    }
+
+    @Override
+    public void editCaption(
+            long chatId,
+            long messageId,
+            String caption,
+            InlineKeyboardMarkup markup) {
+        EditMessageCaption method = EditMessageCaption.builder()
+                .chatId(chatId)
+                .messageId((int) messageId)
+                .caption(caption)
+                .replyMarkup(markup)
+                .build();
+        try {
+            call("editCaption", () -> client.execute(method));
         } catch (TelegramCallException e) {
             if (e.getMessage() == null || !e.getMessage().contains("message is not modified")) {
                 throw e;

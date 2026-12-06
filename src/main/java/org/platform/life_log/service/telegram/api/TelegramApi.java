@@ -42,6 +42,13 @@ public interface TelegramApi {
             String caption,
             InlineKeyboardMarkup markup);
 
+    /** Rasmli xabarda rasmga tegmay faqat izoh va tugmalarni almashtiradi (modellar sahifasi). */
+    void editCaption(
+            long chatId,
+            long messageId,
+            String caption,
+            InlineKeyboardMarkup markup);
+
     byte[] downloadFile(String fileId);
 
     void setWebhook(String url, String secretToken, List<String> allowedUpdates);

@@ -62,6 +62,14 @@ public class FakeTelegramApi implements TelegramApi {
     }
 
     @Override
+    public void editMessageReplyMarkup(long chatId, long messageId, InlineKeyboardMarkup markup) {
+    }
+
+    @Override
+    public void deleteMessage(long chatId, long messageId) {
+    }
+
+    @Override
     public void answerCallbackQuery(String callbackQueryId, String text) {
         answered.add(new Answered(callbackQueryId, text));
     }

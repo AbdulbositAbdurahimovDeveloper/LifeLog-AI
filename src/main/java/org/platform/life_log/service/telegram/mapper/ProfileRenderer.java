@@ -35,6 +35,7 @@ public class ProfileRenderer {
     public static final String MANUAL = "man";
     public static final String LATER = "later";
     public static final String EDIT = "edit";
+    public static final String MENU = "menu";
     public static final String AUTO = "auto";
     public static final String TIMEZONE = "tz";
     public static final String OTHER = "other";
@@ -120,19 +121,18 @@ public class ProfileRenderer {
         return new RenderedCard(msg.t("profile.ask_timezone"), markup(rows));
     }
 
+    /** Rasm ostidagi izoh (Telegram HTML) va bitta "Ma'lumotni tahrirlash" tugmasi. */
     public RenderedCard view(AppUser u, UserProfile p) {
-        String none = msg.t("profile.none");
-        String text = msg.t(
-                "profile.view",
-                p.getSex() == null ? none : msg.t("profile.sex." + p.getSex().name()),
-                p.getBirthYear() == null ? none : String.valueOf(profileService.age(p)),
-                p.getHeightCm() == null ? none : msg.t("profile.unit.cm", String.valueOf(p.getHeightCm())),
-                p.getWeightKg() == null ? none : msg.t("profile.unit.kg", plain(p.getWeightKg())),
-                p.getActivity() == null ? none : msg.t("profile.activity." + p.getActivity().name()),
-                p.getGoal() == null ? none : msg.t("profile.goal." + p.getGoal().name()),
-                target(p, none),
-                u.getTimezone(),
-                u.isReminderEnabled() ? u.getReminderTime().toString() : msg.t("profile.reminder_off"));
+        return new RenderedCard(msg.t("profile.caption", values(u, p)), editButton());
+    }
+
+    /** Rasm chizilmasa yoki yuborilmasa: HTML'siz oddiy matn (xabar parse_mode'siz yuboriladi). */
+    public RenderedCard plainView(AppUser u, UserProfile p) {
+        return new RenderedCard(msg.t("profile.view", values(u, p)), editButton());
+    }
+
+    /** "Ma'lumotni tahrirlash" bosilgandan keyin chiqadigan maydon tugmalari. */
+    public InlineKeyboardMarkup fields() {
         List<InlineKeyboardRow> rows = new ArrayList<>();
         InlineKeyboardRow row = new InlineKeyboardRow();
         for (ProfileField field : ProfileField.values()) {
@@ -145,7 +145,27 @@ public class ProfileRenderer {
         if (!row.isEmpty()) {
             rows.add(row);
         }
-        return new RenderedCard(text, markup(rows));
+        return markup(rows);
+    }
+
+    private InlineKeyboardMarkup editButton() {
+        return markup(List.of(new InlineKeyboardRow(button(
+                msg.t("profile.btn.edit_menu"),
+                CallbackData.of(PREFIX, MENU)))));
+    }
+
+    private Object[] values(AppUser u, UserProfile p) {
+        String none = msg.t("profile.none");
+        return new Object[] {
+                p.getSex() == null ? none : msg.t("profile.sex." + p.getSex().name()),
+                p.getBirthYear() == null ? none : String.valueOf(profileService.age(p)),
+                p.getHeightCm() == null ? none : msg.t("profile.unit.cm", String.valueOf(p.getHeightCm())),
+                p.getWeightKg() == null ? none : msg.t("profile.unit.kg", plain(p.getWeightKg())),
+                p.getActivity() == null ? none : msg.t("profile.activity." + p.getActivity().name()),
+                p.getGoal() == null ? none : msg.t("profile.goal." + p.getGoal().name()),
+                target(p, none),
+                u.getTimezone(),
+                u.isReminderEnabled() ? u.getReminderTime().toString() : msg.t("profile.reminder_off")};
     }
 
     private String plain(BigDecimal kg) {

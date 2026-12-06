@@ -12,6 +12,8 @@ import org.platform.life_log.exception.TelegramCallException;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageReplyMarkup;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
@@ -60,6 +62,31 @@ public class TelegramApiImpl implements TelegramApi {
                 throw e;
             }
         }
+    }
+
+    @Override
+    public void editMessageReplyMarkup(long chatId, long messageId, InlineKeyboardMarkup markup) {
+        EditMessageReplyMarkup method = EditMessageReplyMarkup.builder()
+                .chatId(chatId)
+                .messageId((int) messageId)
+                .replyMarkup(markup)
+                .build();
+        try {
+            call("editMessageReplyMarkup", () -> client.execute(method));
+        } catch (TelegramCallException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("message is not modified")) {
+                throw e;
+            }
+        }
+    }
+
+    @Override
+    public void deleteMessage(long chatId, long messageId) {
+        DeleteMessage method = DeleteMessage.builder()
+                .chatId(chatId)
+                .messageId((int) messageId)
+                .build();
+        call("deleteMessage", () -> client.execute(method));
     }
 
     @Override

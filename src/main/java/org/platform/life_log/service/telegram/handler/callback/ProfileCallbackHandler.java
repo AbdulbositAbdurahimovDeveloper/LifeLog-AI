@@ -92,8 +92,12 @@ public class ProfileCallbackHandler implements CallbackHandler {
                             "profile.later");
                     yield null;
                 }
+                case ProfileRenderer.MENU -> {
+                    flow.showFields(chatId, messageId);
+                    yield null;
+                }
                 case ProfileRenderer.EDIT -> {
-                    flow.ask(
+                    flow.edit(
                             u,
                             chatId,
                             messageId,

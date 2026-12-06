@@ -15,6 +15,11 @@ public interface TelegramApi {
 
     void editMessageText(long chatId, long messageId, String text, InlineKeyboardMarkup markup);
 
+    /** Matn yoki izohga tegmay faqat tugmalarni almashtiradi (rasmli xabarda ham ishlaydi). */
+    void editMessageReplyMarkup(long chatId, long messageId, InlineKeyboardMarkup markup);
+
+    void deleteMessage(long chatId, long messageId);
+
     void answerCallbackQuery(String callbackQueryId, String text);
 
     long sendPhoto(long chatId, String fileId, String caption, InlineKeyboardMarkup markup);

@@ -2,6 +2,7 @@ package org.platform.life_log.service.telegram.session;
 
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.UserProfile;
 import org.platform.life_log.enums.ProfileField;
@@ -10,6 +11,7 @@ import org.platform.life_log.payload.telegram.RenderedCard;
 import org.platform.life_log.service.contract.ProfileService;
 import org.platform.life_log.service.contract.UserStateService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.service.telegram.mapper.ProfileCardRenderer;
 import org.platform.life_log.service.telegram.mapper.ProfileRenderer;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Component;
  * Created by: Abdulbosit
  * DateTime: 12/8/26 11:00
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ProfileFlow {
@@ -37,6 +40,7 @@ public class ProfileFlow {
     private final ProfileService profileService;
     private final UserStateService stateService;
     private final ProfileRenderer renderer;
+    private final ProfileCardRenderer cardRenderer;
     private final TelegramApi api;
     private final Msg msg;
 
@@ -171,8 +175,57 @@ public class ProfileFlow {
         show(chatId, messageId, new RenderedCard(msg.t(messageKey), null));
     }
 
+    /**
+     * Profil rasm kartasi bilan yangi xabar bo'lib chiqadi. messageId (so'rov yoki eski profil) bo'lsa o'chiriladi:
+     * rasmli xabar matn sifatida tahrirlanmaydi.
+     */
     public void showProfile(AppUser u, long chatId, Long messageId) {
-        show(chatId, messageId, renderer.view(u, profileService.getOrCreate(u)));
+        UserProfile p = profileService.getOrCreate(u);
+        discard(chatId, messageId);
+        RenderedCard card = renderer.view(u, p);
+        try {
+            api.sendImage(
+                    chatId,
+                    cardRenderer.render(u, p),
+                    card.text(),
+                    card.keyboard());
+        } catch (RuntimeException e) {
+            // Rasm chizilmasa (shrift yo'q muhit) yoki yuborilmasa, foydalanuvchi baribir matnli profilni oladi
+            log.warn("Profile card failed, falling back to text. error={}", e.getClass().getSimpleName());
+            RenderedCard plain = renderer.plainView(u, p);
+            api.sendMessage(chatId, plain.text(), plain.keyboard());
+        }
+    }
+
+    /** "Ma'lumotni tahrirlash": xabarga tegmay faqat maydon tugmalari chiqadi. */
+    public void showFields(long chatId, long messageId) {
+        api.editMessageReplyMarkup(chatId, messageId, renderer.fields());
+    }
+
+    /** Maydon tanlandi: profil kartasi o'rniga so'rov chiqadi (rasmli xabarni matnga aylantirib bo'lmaydi). */
+    public void edit(
+            AppUser u,
+            long chatId,
+            long messageId,
+            ProfileField field) {
+        discard(chatId, messageId);
+        ask(
+                u,
+                chatId,
+                null,
+                field);
+    }
+
+    // Eski xabarni o'chirib bo'lmasa (masalan juda eski) ham oqim to'xtamaydi
+    private void discard(long chatId, Long messageId) {
+        if (messageId == null) {
+            return;
+        }
+        try {
+            api.deleteMessage(chatId, messageId);
+        } catch (RuntimeException e) {
+            log.warn("Message delete failed. error={}", e.getClass().getSimpleName());
+        }
     }
 
     private void askGoal(

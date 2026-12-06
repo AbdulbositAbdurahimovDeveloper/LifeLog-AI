@@ -36,18 +36,16 @@ public class WeekHandler implements MessageHandler {
     public void handle(BotContext ctx) {
         AppUser u = ctx.user();
         List<DaySummary> days = summaryService.week(u, summaryService.today(u));
-        if (days.stream().anyMatch(d -> !d.meals().isEmpty())) {
-            try {
-                api.sendImage(
-                        ctx.chatId(),
-                        chartRenderer.render(days),
-                        formatter.weekCaption(days),
-                        null);
-                return;
-            } catch (RuntimeException e) {
-                // Rasm chizilmasa yoki yuborilmasa, matnli hisobot ketadi
-                log.warn("Week chart failed, falling back to text. error={}", e.getClass().getSimpleName());
-            }
+        try {
+            api.sendImage(
+                    ctx.chatId(),
+                    chartRenderer.render(days),
+                    formatter.weekCaption(days),
+                    null);
+            return;
+        } catch (RuntimeException e) {
+            // Rasm chizilmasa yoki yuborilmasa, matnli hisobot ketadi
+            log.warn("Week chart failed, falling back to text. error={}", e.getClass().getSimpleName());
         }
         api.sendMessage(ctx.chatId(), formatter.week(days), null);
     }

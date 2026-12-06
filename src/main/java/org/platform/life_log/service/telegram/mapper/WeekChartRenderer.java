@@ -44,9 +44,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class WeekChartRenderer {
 
-    private static final int HEIGHT = 470;
-    private static final int PLOT_TOP = 150;
-    private static final int PLOT_BOTTOM = 380;
+    private static final int HEIGHT = 300;
+    private static final int PLOT_TOP = 118;
+    private static final int PLOT_BOTTOM = 238;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM");
 
     private final Msg msg;
@@ -55,9 +55,9 @@ public class WeekChartRenderer {
         BufferedImage image = image(HEIGHT);
         Graphics2D g = graphics(image);
         try {
-            text(g, plain(msg.t("report.week_title")), PAD, 56, font(Font.BOLD, 30), TEXT);
+            text(g, plain(msg.t("report.week_title")), PAD, 46, font(Font.BOLD, 28), TEXT);
             g.setColor(PANEL);
-            g.fill(new RoundRectangle2D.Double(PAD, 80, WIDTH - 2.0 * PAD, HEIGHT - 80 - 24, 28, 28));
+            g.fill(new RoundRectangle2D.Double(PAD, 64, WIDTH - 2.0 * PAD, HEIGHT - 64 - 20, 28, 28));
             int target = days.stream()
                     .filter(d -> d.target().isPresent())
                     .mapToInt(d -> d.target().getAsInt())
@@ -66,9 +66,6 @@ public class WeekChartRenderer {
             int peak = days.stream().mapToInt(d -> d.totals().kcal()).max().orElse(0);
             double scale = Math.max(1, Math.max(peak, target) * 1.12);
             bars(g, days, scale, target);
-            if (target > 0) {
-                targetLine(g, target, scale);
-            }
             average(g, days);
         } finally {
             g.dispose();
@@ -76,17 +73,24 @@ public class WeekChartRenderer {
         return png(image);
     }
 
+    // Avval fon ustunlari, keyin maqsad chizig'i, oxirida rangli ustunlar: chiziq ustun ichidagi sonni kesmaydi
     private void bars(Graphics2D g, List<DaySummary> days, double scale, int target) {
         int inner = WIDTH - 2 * PAD - 40;
         int slot = inner / days.size();
         int barWidth = slot - 22;
         for (int i = 0; i < days.size(); i++) {
+            int x = PAD + 20 + i * slot + 11;
+            g.setColor(TRACK);
+            g.fill(new RoundRectangle2D.Double(x, PLOT_TOP, barWidth, PLOT_BOTTOM - PLOT_TOP, 10, 10));
+        }
+        if (target > 0) {
+            targetLine(g, target, scale);
+        }
+        for (int i = 0; i < days.size(); i++) {
             DaySummary d = days.get(i);
             int x = PAD + 20 + i * slot + 11;
             int kcal = d.totals().kcal();
             double h = (PLOT_BOTTOM - PLOT_TOP) * kcal / scale;
-            g.setColor(TRACK);
-            g.fill(new RoundRectangle2D.Double(x, PLOT_TOP, barWidth, PLOT_BOTTOM - PLOT_TOP, 10, 10));
             if (kcal > 0) {
                 g.setColor(color(kcal, d));
                 g.fill(new RoundRectangle2D.Double(x, PLOT_BOTTOM - h, barWidth, h, 10, 10));
@@ -98,7 +102,7 @@ public class WeekChartRenderer {
             } else {
                 center(g, "—", x + barWidth / 2, PLOT_BOTTOM - 10, font(Font.PLAIN, 18), MUTED);
             }
-            center(g, d.date().format(DAY), x + barWidth / 2, PLOT_BOTTOM + 30, font(Font.PLAIN, 16), MUTED);
+            center(g, d.date().format(DAY), x + barWidth / 2, PLOT_BOTTOM + 24, font(Font.PLAIN, 16), MUTED);
         }
     }
 
@@ -121,7 +125,7 @@ public class WeekChartRenderer {
                 new float[] {10, 8}, 0));
         g.drawLine(PAD + 14, y, WIDTH - PAD - 14, y);
         g.setStroke(new BasicStroke(1));
-        right(g, msg.t("chart.target", Numbers.group(target)), WIDTH - PAD - 24, 116, font(Font.PLAIN, 20), MUTED);
+        right(g, msg.t("chart.target", Numbers.group(target)), WIDTH - PAD - 24, 96, font(Font.PLAIN, 20), MUTED);
     }
 
     private void average(Graphics2D g, List<DaySummary> days) {
@@ -130,6 +134,6 @@ public class WeekChartRenderer {
                 .mapToInt(d -> d.totals().kcal())
                 .average()
                 .orElse(0));
-        text(g, plain(msg.t("report.week_avg", Numbers.group(avg))), PAD + 20, 116, font(Font.BOLD, 24), TEXT);
+        text(g, plain(msg.t("report.week_avg", Numbers.group(avg))), PAD + 20, 96, font(Font.BOLD, 24), TEXT);
     }
 }

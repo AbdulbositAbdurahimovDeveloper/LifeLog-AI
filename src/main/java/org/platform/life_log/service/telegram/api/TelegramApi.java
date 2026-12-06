@@ -31,6 +31,17 @@ public interface TelegramApi {
             String caption,
             InlineKeyboardMarkup markup);
 
+    /**
+     * Rasmli xabardagi rasm va izohni almashtiradi (tarixda kundan kunga o'tish). Matnli xabarda Telegram xato
+     * qaytaradi: chaqiruvchi yangi xabar yuboradi.
+     */
+    void editImage(
+            long chatId,
+            long messageId,
+            byte[] png,
+            String caption,
+            InlineKeyboardMarkup markup);
+
     byte[] downloadFile(String fileId);
 
     void setWebhook(String url, String secretToken, List<String> allowedUpdates);

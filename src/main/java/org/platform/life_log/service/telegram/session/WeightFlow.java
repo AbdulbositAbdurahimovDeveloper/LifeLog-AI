@@ -52,7 +52,7 @@ public class WeightFlow {
     public void prompt(BotContext ctx) {
         BigDecimal last = profileService.getOrCreate(ctx.user()).getWeightKg();
         if (last == null) {
-            api.sendMessage(ctx.chatId(), msg.t("weight.none"), null);
+            sendWithChart(ctx, msg.t("weight.none"), null);
             askInput(ctx);
             return;
         }
@@ -89,22 +89,30 @@ public class WeightFlow {
         return true;
     }
 
-    // 2+ nuqta bo'lsa grafik (matn izoh sifatida), aks holda yoki xatoda oddiy xabar
+    // Har doim rasm: 2+ nuqtada grafik, aks holda oxirgi vazn kartasi; rasm chiqmasa oddiy xabar
     private void sendWithChart(BotContext ctx, String text, InlineKeyboardMarkup markup) {
         try {
-            List<WeightPoint> points = weightService.history(ctx.user(), CHART_DAYS);
-            if (points.size() >= WeightChartRenderer.MIN_POINTS) {
-                api.sendImage(
-                        ctx.chatId(),
-                        chartRenderer.render(points),
-                        text,
-                        markup);
-                return;
-            }
+            api.sendImage(
+                    ctx.chatId(),
+                    card(ctx.user()),
+                    text,
+                    markup);
+            return;
         } catch (RuntimeException e) {
-            log.warn("Weight chart failed, falling back to text. error={}", e.getClass().getSimpleName());
+            log.warn("Weight card failed, falling back to text. error={}", e.getClass().getSimpleName());
         }
         api.sendMessage(ctx.chatId(), text, markup);
+    }
+
+    private byte[] card(AppUser u) {
+        List<WeightPoint> points = weightService.history(u, CHART_DAYS);
+        if (points.size() >= WeightChartRenderer.MIN_POINTS) {
+            return chartRenderer.render(points);
+        }
+        if (points.isEmpty()) {
+            return chartRenderer.renderLatest(profileService.getOrCreate(u).getWeightKg(), null);
+        }
+        return chartRenderer.renderLatest(points.get(0).kg(), points.get(0).date());
     }
 
     private String reply(WeightProgress p) {

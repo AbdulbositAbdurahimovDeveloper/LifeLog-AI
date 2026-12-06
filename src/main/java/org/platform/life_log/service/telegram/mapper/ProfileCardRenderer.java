@@ -54,13 +54,13 @@ import static org.platform.life_log.service.telegram.mapper.CardKit.text;
 public class ProfileCardRenderer {
 
     private static final Color PINK = new Color(0xFF, 0x6B, 0xA8);
-    private static final int AVATAR = 92;
-    private static final int TILES_TOP = 140;
-    private static final int TILE_HEIGHT = 96;
-    private static final int TILE_GAP = 16;
-    private static final int BMI_TOP = 262;
-    private static final int HEIGHT_WITH_BMI = 340;
-    private static final int HEIGHT_PLAIN = 260;
+    private static final int AVATAR = 72;
+    private static final int TILES_TOP = 112;
+    private static final int TILE_HEIGHT = 76;
+    private static final int TILE_GAP = 14;
+    private static final int BMI_TOP = 204;
+    private static final int HEIGHT_WITH_BMI = 262;
+    private static final int HEIGHT_PLAIN = 206;
 
     // BMI shkalasi: chegaralar va ranglar (kam vazn, me'yor, ortiqcha, semizlik)
     private static final double[] BMI_LIMITS = {15, 18.5, 25, 30, 40};
@@ -89,19 +89,19 @@ public class ProfileCardRenderer {
 
     private void header(Graphics2D g, AppUser u, UserProfile p) {
         String name = name(u);
-        int top = 28;
+        int top = 22;
         g.setColor(p.getSex() == null ? PURPLE : switch (p.getSex()) {
             case MALE -> BLUE;
             case FEMALE -> PINK;
         });
         g.fill(new Ellipse2D.Double(PAD, top, AVATAR, AVATAR));
-        center(g, initial(name), PAD + AVATAR / 2, top + 62, font(Font.BOLD, 44), TEXT);
-        int x = PAD + AVATAR + 24;
+        center(g, initial(name), PAD + AVATAR / 2, top + 49, font(Font.BOLD, 36), TEXT);
+        int x = PAD + AVATAR + 22;
         int room = WIDTH - PAD - x;
-        Font big = font(Font.BOLD, 34);
-        Font small = font(Font.PLAIN, 22);
-        text(g, fit(g, name, big, room), x, top + 40, big, TEXT);
-        text(g, fit(g, subtitle(p), small, room), x, top + 76, small, MUTED);
+        Font big = font(Font.BOLD, 30);
+        Font small = font(Font.PLAIN, 20);
+        text(g, fit(g, name, big, room), x, top + 33, big, TEXT);
+        text(g, fit(g, subtitle(p), small, room), x, top + 63, small, MUTED);
     }
 
     private void tiles(Graphics2D g, UserProfile p) {
@@ -124,35 +124,35 @@ public class ProfileCardRenderer {
         for (int i = 0; i < items.size(); i++) {
             double left = PAD + i * (width + TILE_GAP);
             g.setColor(PANEL);
-            g.fill(new RoundRectangle2D.Double(left, TILES_TOP, width, TILE_HEIGHT, 24, 24));
+            g.fill(new RoundRectangle2D.Double(left, TILES_TOP, width, TILE_HEIGHT, 22, 22));
             int cx = (int) Math.round(left + width / 2);
-            center(g, items.get(i)[1], cx, TILES_TOP + 50, font(Font.BOLD, 32), TEXT);
-            center(g, items.get(i)[0], cx, TILES_TOP + 80, font(Font.PLAIN, 20), MUTED);
+            center(g, items.get(i)[1], cx, TILES_TOP + 38, font(Font.BOLD, 28), TEXT);
+            center(g, items.get(i)[0], cx, TILES_TOP + 62, font(Font.PLAIN, 18), MUTED);
         }
     }
 
     private void bmiBar(Graphics2D g, double bmi) {
         int zone = zone(bmi);
-        Font label = font(Font.BOLD, 26);
-        text(g, msg.t("card.bmi", String.format(Locale.ROOT, "%.1f", bmi)), PAD, BMI_TOP + 18, label, TEXT);
-        right(g, msg.t("card.bmi." + BMI_KEYS[zone]), WIDTH - PAD, BMI_TOP + 18, label, BMI_COLORS[zone]);
+        Font label = font(Font.BOLD, 22);
+        text(g, msg.t("card.bmi", String.format(Locale.ROOT, "%.1f", bmi)), PAD, BMI_TOP + 16, label, TEXT);
+        right(g, msg.t("card.bmi." + BMI_KEYS[zone]), WIDTH - PAD, BMI_TOP + 16, label, BMI_COLORS[zone]);
         double barLeft = PAD;
         double barWidth = WIDTH - 2.0 * PAD;
-        double barTop = BMI_TOP + 40;
-        g.setClip(new RoundRectangle2D.Double(barLeft, barTop, barWidth, 14, 14, 14));
+        double barTop = BMI_TOP + 30;
+        g.setClip(new RoundRectangle2D.Double(barLeft, barTop, barWidth, 12, 12, 12));
         for (int i = 0; i < BMI_COLORS.length; i++) {
             g.setColor(BMI_COLORS[i]);
             double from = position(BMI_LIMITS[i]);
             double to = position(BMI_LIMITS[i + 1]);
-            g.fill(new Rectangle2D.Double(barLeft + from * barWidth, barTop, (to - from) * barWidth, 14));
+            g.fill(new Rectangle2D.Double(barLeft + from * barWidth, barTop, (to - from) * barWidth, 12));
         }
         g.setClip(null);
         double mx = barLeft + position(bmi) * barWidth;
         g.setColor(TEXT);
-        g.fill(new Ellipse2D.Double(mx - 12, barTop - 5, 24, 24));
+        g.fill(new Ellipse2D.Double(mx - 11, barTop - 5, 22, 22));
         g.setColor(BG);
         g.setStroke(new BasicStroke(4));
-        g.draw(new Ellipse2D.Double(mx - 12, barTop - 5, 24, 24));
+        g.draw(new Ellipse2D.Double(mx - 11, barTop - 5, 22, 22));
     }
 
     private OptionalDouble bmi(UserProfile p) {

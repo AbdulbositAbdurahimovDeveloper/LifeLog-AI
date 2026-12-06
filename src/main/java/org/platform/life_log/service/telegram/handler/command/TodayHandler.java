@@ -39,19 +39,16 @@ public class TodayHandler implements MessageHandler {
         AppUser u = ctx.user();
         LocalDate today = summaryService.today(u);
         DaySummary summary = summaryService.day(u, today);
-        // Ovqat bo'lmasa oddiy xabar yetarli; rasm faqat ko'rsatadigan narsa bor bo'lganda
-        if (!summary.meals().isEmpty()) {
-            try {
-                api.sendImage(
-                        ctx.chatId(),
-                        cardRenderer.render(summary, true),
-                        formatter.dayCaption(summary),
-                        null);
-                return;
-            } catch (RuntimeException e) {
-                // Rasm chizilmasa (shrift yo'q muhit) yoki yuborilmasa, foydalanuvchi baribir matnli hisobotni oladi
-                log.warn("Day card failed, falling back to text. error={}", e.getClass().getSimpleName());
-            }
+        try {
+            api.sendImage(
+                    ctx.chatId(),
+                    cardRenderer.render(summary, true),
+                    formatter.dayCaption(summary),
+                    null);
+            return;
+        } catch (RuntimeException e) {
+            // Rasm chizilmasa (shrift yo'q muhit) yoki yuborilmasa, foydalanuvchi baribir matnli hisobotni oladi
+            log.warn("Day card failed, falling back to text. error={}", e.getClass().getSimpleName());
         }
         api.sendMessage(ctx.chatId(), formatter.day(summary, true), null);
     }

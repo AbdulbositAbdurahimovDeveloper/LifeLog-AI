@@ -87,6 +87,16 @@ public class FakeTelegramApi implements TelegramApi {
     }
 
     @Override
+    public void editImage(
+            long chatId,
+            long messageId,
+            byte[] png,
+            String caption,
+            InlineKeyboardMarkup markup) {
+        images.add(png);
+    }
+
+    @Override
     public byte[] downloadFile(String fileId) {
         return new byte[0];
     }

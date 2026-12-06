@@ -13,12 +13,14 @@ import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
+import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageMedia;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageReplyMarkup;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.methods.updates.SetWebhook;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
+import org.telegram.telegrambots.meta.api.objects.media.InputMediaPhoto;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboard;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -123,6 +125,31 @@ public class TelegramApiImpl implements TelegramApi {
                 .replyMarkup(markup)
                 .build();
         return call("sendImage", () -> client.execute(method).getMessageId());
+    }
+
+    @Override
+    public void editImage(
+            long chatId,
+            long messageId,
+            byte[] png,
+            String caption,
+            InlineKeyboardMarkup markup) {
+        InputMediaPhoto media = new InputMediaPhoto(new ByteArrayInputStream(png), "card.png");
+        media.setCaption(caption);
+        media.setParseMode("HTML");
+        EditMessageMedia method = EditMessageMedia.builder()
+                .chatId(chatId)
+                .messageId((int) messageId)
+                .media(media)
+                .replyMarkup(markup)
+                .build();
+        try {
+            call("editImage", () -> client.execute(method));
+        } catch (TelegramCallException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("message is not modified")) {
+                throw e;
+            }
+        }
     }
 
     @Override

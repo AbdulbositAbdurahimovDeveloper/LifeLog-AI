@@ -59,6 +59,9 @@ public class ReportFormatter {
      * Telegram limiti 1024 belgi, shuning uchun uzun ro'yxat qisqartiriladi.
      */
     public String dayCaption(DaySummary s) {
+        if (s.meals().isEmpty()) {
+            return msg.t("report.empty_day");
+        }
         StringBuilder sb = new StringBuilder();
         for (MealType type : MealType.values()) {
             List<MealRow> rows = s.meals().stream().filter(m -> m.type() == type).toList();

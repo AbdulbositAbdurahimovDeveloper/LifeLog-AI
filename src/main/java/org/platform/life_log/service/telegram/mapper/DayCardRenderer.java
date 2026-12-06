@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import static org.platform.life_log.service.telegram.mapper.CardKit.BG;
 import static org.platform.life_log.service.telegram.mapper.CardKit.BLUE;
 import static org.platform.life_log.service.telegram.mapper.CardKit.center;
+import static org.platform.life_log.service.telegram.mapper.CardKit.fitted;
 import static org.platform.life_log.service.telegram.mapper.CardKit.font;
 import static org.platform.life_log.service.telegram.mapper.CardKit.graphics;
 import static org.platform.life_log.service.telegram.mapper.CardKit.GREEN;
@@ -49,81 +50,95 @@ import static org.platform.life_log.service.telegram.mapper.CardKit.WIDTH;
 public class DayCardRenderer {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final int HEIGHT = 280;
+    private static final int PANEL_TOP = 68;
+    private static final int PANEL_HEIGHT = HEIGHT - PANEL_TOP - 20;
+    private static final int MACROS_LEFT = 520;
 
     private final Msg msg;
 
     /** PNG baytlari. Shrift yo'q muhitda AWT xato berishi mumkin: chaqiruvchi matnga qaytadi. */
     public byte[] render(DaySummary s, boolean today) {
-        int height = 70 + 240 + 3 * 54 + 24;
-        BufferedImage image = image(height);
+        BufferedImage image = image(HEIGHT);
         Graphics2D g = graphics(image);
         try {
-            int y = header(g, s, today);
-            y = ring(g, s, y);
-            macros(g, s.totals(), y);
+            header(g, s, today);
+            g.setColor(PANEL);
+            g.fill(new RoundRectangle2D.Double(PAD, PANEL_TOP, WIDTH - 2.0 * PAD, PANEL_HEIGHT, 28, 28));
+            ring(g, s);
+            macros(g, s.totals());
         } finally {
             g.dispose();
         }
         return png(image);
     }
 
-    private int header(Graphics2D g, DaySummary s, boolean today) {
+    private void header(Graphics2D g, DaySummary s, boolean today) {
         String title = plain(today ? msg.t("report.today_title") : msg.t("report.day_title", s.date().format(DATE)));
-        text(g, title, PAD, 56, font(Font.BOLD, 30), TEXT);
+        text(g, title, PAD, 50, font(Font.BOLD, 28), TEXT);
         if (today) {
-            String date = s.date().format(DATE);
-            right(g, date, WIDTH - PAD, 54, font(Font.PLAIN, 24), MUTED);
+            right(g, s.date().format(DATE), WIDTH - PAD, 48, font(Font.PLAIN, 22), MUTED);
         }
-        return 70;
     }
 
-    private int ring(Graphics2D g, DaySummary s, int top) {
-        g.setColor(PANEL);
-        g.fill(new RoundRectangle2D.Double(PAD, top, WIDTH - 2.0 * PAD, 220, 28, 28));
-        int size = 170;
+    private void ring(Graphics2D g, DaySummary s) {
+        int size = 130;
         int cx = PAD + 24 + size / 2;
-        int cy = top + 110;
+        int cy = PANEL_TOP + PANEL_HEIGHT / 2;
         double ratio = s.target().isEmpty() ? 0 : (double) s.totals().kcal() / s.target().getAsInt();
-        g.setStroke(new BasicStroke(18, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setStroke(new BasicStroke(16, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.setColor(TRACK);
         g.draw(new Arc2D.Double(cx - size / 2.0, cy - size / 2.0, size, size, 0, 360, Arc2D.OPEN));
         g.setColor(color(s));
-        g.draw(new Arc2D.Double(cx - size / 2.0, cy - size / 2.0, size, size, 90, -360 * Math.min(1.0, ratio),
+        g.draw(new Arc2D.Double(
+                cx - size / 2.0,
+                cy - size / 2.0,
+                size,
+                size,
+                90,
+                -360 * Math.min(1.0, ratio),
                 Arc2D.OPEN));
-        center(g, Numbers.group(s.totals().kcal()), cx, cy + 4, font(Font.BOLD, 40), TEXT);
+        center(g, Numbers.group(s.totals().kcal()), cx, cy + 2, font(Font.BOLD, 34), TEXT);
         String unit = s.target().isEmpty()
                 ? msg.t("card.eaten")
                 : msg.t("card.of_target", Numbers.group(s.target().getAsInt()));
-        center(g, unit, cx, cy + 36, font(Font.PLAIN, 20), MUTED);
-        int tx = cx + size / 2 + 40;
+        center(g, unit, cx, cy + 28, font(Font.PLAIN, 17), MUTED);
+        int tx = cx + size / 2 + 36;
         if (s.target().isEmpty()) {
-            text(g, plain(msg.t("report.total", Numbers.group(s.totals().kcal()))), tx, cy, font(Font.BOLD, 28), TEXT);
-        } else {
-            long percent = Math.round(ratio * 100);
-            text(g, percent + "%", tx, cy - 8, font(Font.BOLD, 54), color(s));
-            text(g, plain(statusText(s)), tx, cy + 28, font(Font.BOLD, 24), color(s));
-            text(g, plain(msg.t("profile.goal." + goal(s).name())), tx, cy + 58, font(Font.PLAIN, 20), MUTED);
+            String total = plain(msg.t("report.total", Numbers.group(s.totals().kcal())));
+            text(g, total, tx, cy + 8, font(Font.BOLD, 26), TEXT);
+            return;
         }
-        return top + 220 + 20;
+        text(g, Math.round(ratio * 100) + "%", tx, cy - 6, font(Font.BOLD, 50), color(s));
+        fitted(g, plain(statusText(s)), tx, cy + 30, MACROS_LEFT - 20 - tx, Font.BOLD, 22, color(s));
+        text(g, plain(msg.t("profile.goal." + goal(s).name())), tx, cy + 56, font(Font.PLAIN, 19), MUTED);
     }
 
-    private int macros(Graphics2D g, MealTotals t, int top) {
+    private void macros(Graphics2D g, MealTotals t) {
         double sum = Math.max(1, t.protein() * 4.0 + t.carbs() * 4.0 + t.fat() * 9.0);
-        int y = top;
-        y = macro(g, msg.t("card.protein"), t.protein(), t.protein() * 4.0 / sum, BLUE, y);
-        y = macro(g, msg.t("card.fat"), t.fat(), t.fat() * 9.0 / sum, ORANGE, y);
-        return macro(g, msg.t("card.carbs"), t.carbs(), t.carbs() * 4.0 / sum, PURPLE, y);
+        int left = MACROS_LEFT;
+        int y = PANEL_TOP + 22;
+        y = macro(g, msg.t("card.protein"), t.protein(), t.protein() * 4.0 / sum, BLUE, left, y);
+        y = macro(g, msg.t("card.fat"), t.fat(), t.fat() * 9.0 / sum, ORANGE, left, y);
+        macro(g, msg.t("card.carbs"), t.carbs(), t.carbs() * 4.0 / sum, PURPLE, left, y);
     }
 
-    private int macro(Graphics2D g, String name, int grams, double share, Color color, int top) {
-        text(g, name, PAD, top + 22, font(Font.PLAIN, 24), TEXT);
-        String value = msg.t("card.grams", String.valueOf(grams));
-        right(g, value, WIDTH - PAD, top + 22, font(Font.BOLD, 24), TEXT);
-        double barWidth = WIDTH - 2.0 * PAD;
+    private int macro(
+            Graphics2D g,
+            String name,
+            int grams,
+            double share,
+            Color color,
+            int left,
+            int top) {
+        int right = WIDTH - PAD - 28;
+        text(g, name, left, top + 20, font(Font.PLAIN, 20), TEXT);
+        right(g, msg.t("card.grams", String.valueOf(grams)), right, top + 20, font(Font.BOLD, 20), TEXT);
+        double barWidth = right - left;
         g.setColor(TRACK);
-        g.fill(new RoundRectangle2D.Double(PAD, top + 32, barWidth, 12, 12, 12));
+        g.fill(new RoundRectangle2D.Double(left, top + 30, barWidth, 10, 10, 10));
         g.setColor(color);
-        g.fill(new RoundRectangle2D.Double(PAD, top + 32, Math.max(12, barWidth * share), 12, 12, 12));
+        g.fill(new RoundRectangle2D.Double(left, top + 30, Math.max(10, barWidth * share), 10, 10, 10));
         return top + 54;
     }
 

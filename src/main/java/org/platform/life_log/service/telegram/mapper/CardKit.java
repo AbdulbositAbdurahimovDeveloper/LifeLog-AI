@@ -70,6 +70,23 @@ final class CardKit {
         g.drawString(value, x, y);
     }
 
+    /** Matn berilgan kenglikka sig'masa shrift 14 gacha kichraytiriladi. */
+    static void fitted(
+            Graphics2D g,
+            String value,
+            int x,
+            int y,
+            int maxWidth,
+            int style,
+            int size,
+            Color color) {
+        int fontSize = size;
+        while (fontSize > 14 && g.getFontMetrics(font(style, fontSize)).stringWidth(value) > maxWidth) {
+            fontSize--;
+        }
+        text(g, value, x, y, font(style, fontSize), color);
+    }
+
     static void center(Graphics2D g, String value, int cx, int y, Font font, Color color) {
         FontMetrics fm = g.getFontMetrics(font);
         text(g, value, cx - fm.stringWidth(value) / 2, y, font, color);

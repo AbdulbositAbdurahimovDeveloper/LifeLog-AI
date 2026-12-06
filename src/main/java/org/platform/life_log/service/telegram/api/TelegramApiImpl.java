@@ -1,5 +1,6 @@
 package org.platform.life_log.service.telegram.api;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -13,7 +14,6 @@ import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
-import org.telegram.telegrambots.meta.api.methods.send.SendWidget;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
 import org.telegram.telegrambots.meta.api.methods.updates.SetWebhook;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
@@ -83,13 +83,13 @@ public class TelegramApiImpl implements TelegramApi {
     }
 
     @Override
-    public long sendWidget(long chatId, String html, String caption) {
-        SendWidget method = SendWidget.builder()
+    public long sendImage(long chatId, byte[] png, String caption) {
+        SendPhoto method = SendPhoto.builder()
                 .chatId(chatId)
-                .html(html)
+                .photo(new InputFile(new ByteArrayInputStream(png), "card.png"))
                 .caption(caption)
                 .build();
-        return call("sendWidget", () -> client.execute(method).getMessageId());
+        return call("sendImage", () -> client.execute(method).getMessageId());
     }
 
     @Override

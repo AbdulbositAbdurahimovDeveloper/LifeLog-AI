@@ -4,13 +4,12 @@ import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AppUser;
-import org.platform.life_log.exception.TelegramCallException;
 import org.platform.life_log.payload.records.DaySummary;
 import org.platform.life_log.payload.telegram.BotContext;
 import org.platform.life_log.service.contract.DailySummaryService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.MessageHandler;
-import org.platform.life_log.service.telegram.mapper.DayWidgetRenderer;
+import org.platform.life_log.service.telegram.mapper.DayCardRenderer;
 import org.platform.life_log.service.telegram.mapper.ReportFormatter;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
@@ -26,7 +25,7 @@ public class TodayHandler implements MessageHandler {
 
     private final DailySummaryService summaryService;
     private final ReportFormatter formatter;
-    private final DayWidgetRenderer widgetRenderer;
+    private final DayCardRenderer cardRenderer;
     private final TelegramApi api;
     private final Msg msg;
 
@@ -40,14 +39,14 @@ public class TodayHandler implements MessageHandler {
         AppUser u = ctx.user();
         LocalDate today = summaryService.today(u);
         DaySummary summary = summaryService.day(u, today);
-        // Ovqat bo'lmasa oddiy xabar yetarli; widget faqat ko'rsatadigan narsa bor bo'lganda
+        // Ovqat bo'lmasa oddiy xabar yetarli; rasm faqat ko'rsatadigan narsa bor bo'lganda
         if (!summary.meals().isEmpty()) {
             try {
-                api.sendWidget(ctx.chatId(), widgetRenderer.render(summary, true), msg.t("report.today_title"));
+                api.sendImage(ctx.chatId(), cardRenderer.render(summary, true), null);
                 return;
-            } catch (TelegramCallException | IllegalStateException e) {
-                // Widget ishlamasa (eski klient, cheklov) foydalanuvchi baribir hisobotni oladi
-                log.warn("Widget failed, falling back to text. error={}", e.getMessage());
+            } catch (RuntimeException e) {
+                // Rasm chizilmasa (shrift yo'q muhit) yoki yuborilmasa, foydalanuvchi baribir matnli hisobotni oladi
+                log.warn("Day card failed, falling back to text. error={}", e.getClass().getSimpleName());
             }
         }
         api.sendMessage(ctx.chatId(), formatter.day(summary, true), null);

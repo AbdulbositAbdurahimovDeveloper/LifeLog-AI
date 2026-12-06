@@ -19,8 +19,8 @@ public interface TelegramApi {
 
     long sendPhoto(long chatId, String fileId, String caption, InlineKeyboardMarkup markup);
 
-    /** HTML Widget (Bot API 10.4) yuboradi; faqat shaxsiy chatda ishlaydi. message_id qaytaradi. */
-    long sendWidget(long chatId, String html, String caption);
+    /** Xotiradagi PNG'ni rasm qilib yuboradi (diskka yozilmaydi); message_id qaytaradi. */
+    long sendImage(long chatId, byte[] png, String caption);
 
     byte[] downloadFile(String fileId);
 

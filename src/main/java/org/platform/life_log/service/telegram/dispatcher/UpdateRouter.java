@@ -20,6 +20,7 @@ import org.platform.life_log.service.telegram.handler.contract.MessageHandler;
 import org.platform.life_log.service.telegram.handler.contract.StateHandler;
 import org.platform.life_log.service.telegram.keyboard.Keyboards;
 import org.platform.life_log.service.telegram.util.CallbackData;
+import org.platform.life_log.utils.ErrorLocation;
 import org.platform.life_log.utils.Msg;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -82,16 +83,22 @@ public class UpdateRouter implements UpdateSink {
                 : callback.getMessage() != null ? callback.getMessage().getChatId() : from.getId();
         String toast = null;
         boolean failed = false;
+        AppUser current = null;
         try {
-            AppUser user = userService.upsertFromTelegram(from).user();
-            userService.touch(user);
-            toast = route(new BotContext(user, chatId, update));
+            current = userService.upsertFromTelegram(from).user();
+            userService.touch(current);
+            toast = route(new BotContext(current, chatId, update));
         } catch (RuntimeException e) {
             log.error(
-                    "Update handling failed. updateId={}, telegramId={}, error={}",
+                    "Update handling failed. updateId={}, telegramId={}, userId={}, role={}, state={}, "
+                            + "action={}, error={}",
                     update.getUpdateId(),
                     from.getId(),
-                    e.getClass().getSimpleName());
+                    current == null ? null : current.getId(),
+                    current == null ? null : current.getRole(),
+                    current == null ? null : current.getState(),
+                    describe(update),
+                    ErrorLocation.of(e));
             failed = true;
         }
         if (callback != null) {
@@ -170,5 +177,24 @@ public class UpdateRouter implements UpdateSink {
                 .filter(h -> h.supports(ctx))
                 .findFirst()
                 .ifPresentOrElse(h -> h.handle(ctx), () -> log.debug("No message handler. userId={}", user.getId()));
+    }
+
+    /** Yangilanish turi; matn mazmuni yozilmaydi: callback kodi, buyruq nomi yoki faqat tur. */
+    private String describe(Update update) {
+        CallbackQuery callback = update.getCallbackQuery();
+        if (callback != null) {
+            return "callback:" + callback.getData();
+        }
+        if (!update.hasMessage()) {
+            return "other";
+        }
+        String text = update.getMessage().getText();
+        if (text == null) {
+            return update.getMessage().hasPhoto() ? "photo" : "non-text";
+        }
+        if (text.startsWith("/")) {
+            return "command:" + text.split("[ @]", 2)[0];
+        }
+        return keyboards.isMenuLabel(text) ? "menu:" + text : "text";
     }
 }

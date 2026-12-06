@@ -1,18 +1,16 @@
-# Provayder logotiplari
+# Provayder rasmlari
 
-Admin → 🤖 Provayder kartalari logotipni shu papkadan oladi va yonida provayder nomini yozadi.
+Admin → 🤖 Provayder shu papkadagi tayyor rasmlarni o'zgartirmasdan yuboradi. Fayl nomlari (kichik harf):
 
-Rasmlarni shu papkaga quyidagi nomlar bilan qo'ying (kichik harflar):
+| Karta                          | Fayl             |
+|--------------------------------|------------------|
+| Umumiy tanlash (hamma uchun)   | `providers.png`  |
+| OpenAI                         | `openai.png`     |
+| OpenRouter                     | `openrouter.png` |
+| Anthropic                      | `anthropic.png`  |
+| Gemini                         | `gemini.png`     |
 
-| Provayder  | Fayl            |
-|------------|-----------------|
-| OpenAI     | `openai.png`    |
-| OpenRouter | `openrouter.png`|
-| Anthropic  | `anthropic.png` |
-| Gemini     | `gemini.png`    |
-
-- `.jpg` ham bo'ladi, lekin PNG afzal (shaffof fon bilan).
-- Kvadratga yaqin, kamida 256×256 bo'lgani yaxshi: karta uni o'zi kichraytiradi.
-- Qora logotip ham ko'rinadi: karta uni och fonli yumaloq kvadrat ustiga chizadi.
-- Fayl bo'lmasa, o'sha provayder kartasi faqat nom bilan chiqadi.
+- Hammasi bir xil nisbatda: **3:1** (hozir 1140×380), logotip o'rtada, kengligining ~74% ini egallaydi.
+- PNG afzal (`.jpg` ham o'qiladi). Rasm hajmi ~100-200 KB atrofida bo'lsin: u har bosilganda Telegram'ga yuboriladi.
+- Fayl bo'lmasa yoki buzuq bo'lsa, o'sha karta oddiy nom bilan chiqadi.
 - Rasm almashtirilgach ilovani qayta ishga tushiring (rasmlar ilova bilan birga yuklanadi).

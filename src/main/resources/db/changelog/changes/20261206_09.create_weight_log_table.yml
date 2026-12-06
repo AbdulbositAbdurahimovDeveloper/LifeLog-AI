@@ -1,0 +1,58 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-09-create-weight-log-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: weight_log
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_weight_log
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: weight_kg
+                  type: numeric(5,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: logged_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: weight_log
+            baseColumnNames: user_id
+            constraintName: fk_weight_log_user
+            referencedTableName: app_user
+            referencedColumnNames: id
+        - createIndex:
+            tableName: weight_log
+            indexName: idx_weight_log_user_logged_at
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: logged_at
+      rollback:
+        - dropTable:
+            tableName: weight_log

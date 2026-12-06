@@ -15,3 +15,5 @@ databaseChangeLog:
       file: 'db/changelog/changes/20261206_07.create_attachment_tables.yml'
   - include:
       file: 'db/changelog/changes/20261206_08.create_user_profile_table.yml'
+  - include:
+      file: 'db/changelog/changes/20261206_09.create_weight_log_table.yml'

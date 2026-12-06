@@ -87,6 +87,14 @@ public class MealServiceImpl implements MealService {
 
     @Override
     @Transactional
+    public Meal setBotMessageId(AppUser u, long mealId, long messageId) {
+        Meal meal = load(u, mealId);
+        meal.setBotMessageId(messageId);
+        return meal;
+    }
+
+    @Override
+    @Transactional
     public Meal applyGrams(AppUser u, long mealId, int position, BigDecimal grams, boolean correction) {
         Meal meal = loadEditable(u, mealId);
         MealItem item = itemAt(meal, position);

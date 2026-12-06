@@ -23,6 +23,8 @@ public interface MealService {
 
     Meal get(AppUser u, long mealId);
 
+    Meal setBotMessageId(AppUser u, long mealId, long messageId);
+
     Meal applyGrams(AppUser u, long mealId, int position, BigDecimal grams, boolean correction);
 
     Meal advanceQuestion(AppUser u, long mealId);

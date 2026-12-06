@@ -85,7 +85,7 @@ class UpdateRouterTest extends AbstractIntegrationTest {
 
                 @Override
                 public int order() {
-                    return Integer.MAX_VALUE;
+                    return Integer.MAX_VALUE - 1;
                 }
             };
         }

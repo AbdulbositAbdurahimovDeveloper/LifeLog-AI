@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import org.platform.life_log.entity.Meal;
 import org.platform.life_log.enums.MealStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -17,6 +18,7 @@ import org.springframework.data.repository.query.Param;
  */
 public interface MealRepository extends JpaRepository<Meal, Long> {
 
+    @EntityGraph(attributePaths = "items")
     Optional<Meal> findByIdAndUserId(Long id, Long userId);
 
     List<Meal> findByUserIdAndStatusAndLocalDate(Long userId, MealStatus status, LocalDate localDate);

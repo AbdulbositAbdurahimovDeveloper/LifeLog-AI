@@ -64,19 +64,31 @@ public class ProfileStateHandler implements StateHandler {
     public void handle(BotContext ctx) {
         AppUser u = ctx.user();
         switch (u.getState()) {
-            case PROFILE_AGE -> number(ctx, MIN_AGE, MAX_AGE, true).ifPresent(v -> {
+            case PROFILE_AGE -> whole(ctx, MIN_AGE, MAX_AGE).ifPresent(v -> {
                 profileService.setAge(u, (int) v);
-                flow.saved(u, ctx.chatId(), null, ProfileField.AGE);
+                flow.saved(
+                        u,
+                        ctx.chatId(),
+                        null,
+                        ProfileField.AGE);
             });
-            case PROFILE_HEIGHT -> number(ctx, MIN_HEIGHT, MAX_HEIGHT, true).ifPresent(v -> {
+            case PROFILE_HEIGHT -> whole(ctx, MIN_HEIGHT, MAX_HEIGHT).ifPresent(v -> {
                 profileService.setHeight(u, (int) v);
-                flow.saved(u, ctx.chatId(), null, ProfileField.HEIGHT);
+                flow.saved(
+                        u,
+                        ctx.chatId(),
+                        null,
+                        ProfileField.HEIGHT);
             });
-            case PROFILE_WEIGHT -> number(ctx, MIN_WEIGHT, MAX_WEIGHT, false).ifPresent(v -> {
+            case PROFILE_WEIGHT -> decimal(ctx, MIN_WEIGHT, MAX_WEIGHT).ifPresent(v -> {
                 profileService.setWeight(u, BigDecimal.valueOf(v).setScale(2, RoundingMode.HALF_UP));
-                flow.saved(u, ctx.chatId(), null, ProfileField.WEIGHT);
+                flow.saved(
+                        u,
+                        ctx.chatId(),
+                        null,
+                        ProfileField.WEIGHT);
             });
-            case PROFILE_MANUAL_TARGET -> number(ctx, MIN_TARGET, MAX_TARGET, true)
+            case PROFILE_MANUAL_TARGET -> whole(ctx, MIN_TARGET, MAX_TARGET)
                     .ifPresent(v -> manual(ctx, (int) v));
             case PROFILE_TIMEZONE -> timezone(ctx);
             case PROFILE_REMINDER_TIME -> reminder(ctx);
@@ -90,7 +102,11 @@ public class ProfileStateHandler implements StateHandler {
         if (result.belowFloor()) {
             api.sendMessage(ctx.chatId(), msg.t("profile.target_below_floor"), null);
         }
-        flow.saved(ctx.user(), ctx.chatId(), null, ProfileField.TARGET);
+        flow.saved(
+                ctx.user(),
+                ctx.chatId(),
+                null,
+                ProfileField.TARGET);
     }
 
     private void timezone(BotContext ctx) {
@@ -104,7 +120,11 @@ public class ProfileStateHandler implements StateHandler {
             api.sendMessage(ctx.chatId(), msg.t("profile.invalid_timezone"), null);
             return;
         }
-        flow.saved(ctx.user(), ctx.chatId(), null, ProfileField.TIMEZONE);
+        flow.saved(
+                ctx.user(),
+                ctx.chatId(),
+                null,
+                ProfileField.TIMEZONE);
     }
 
     private void reminder(BotContext ctx) {
@@ -116,11 +136,35 @@ public class ProfileStateHandler implements StateHandler {
             return;
         }
         profileService.setReminderTime(ctx.user(), time);
-        flow.saved(ctx.user(), ctx.chatId(), null, ProfileField.REMINDER);
+        flow.saved(
+                ctx.user(),
+                ctx.chatId(),
+                null,
+                ProfileField.REMINDER);
+    }
+
+    private OptionalDouble whole(BotContext ctx, int min, int max) {
+        return number(
+                ctx,
+                min,
+                max,
+                true);
+    }
+
+    private OptionalDouble decimal(BotContext ctx, int min, int max) {
+        return number(
+                ctx,
+                min,
+                max,
+                false);
     }
 
     // Noto'g'ri raqam yoki oraliqdan tashqari qiymatda javob yuboriladi va bo'sh qaytadi
-    private OptionalDouble number(BotContext ctx, int min, int max, boolean whole) {
+    private OptionalDouble number(
+            BotContext ctx,
+            int min,
+            int max,
+            boolean whole) {
         OptionalDouble value = NumberInput.parse(ctx.text());
         if (value.isEmpty() || whole && value.getAsDouble() % 1 != 0) {
             api.sendMessage(ctx.chatId(), msg.t("input.invalid_number"), null);

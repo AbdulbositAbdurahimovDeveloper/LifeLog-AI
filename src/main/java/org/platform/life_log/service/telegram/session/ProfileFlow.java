@@ -41,11 +41,19 @@ public class ProfileFlow {
     private final Msg msg;
 
     public void start(AppUser u) {
-        ask(u, u.getTelegramId(), null, ProfileField.SEX);
+        ask(
+                u,
+                u.getTelegramId(),
+                null,
+                ProfileField.SEX);
     }
 
     /** messageId bo'lsa shu karta tahrirlanadi, bo'lmasa yangi xabar yuboriladi. */
-    public void ask(AppUser u, long chatId, Long messageId, ProfileField field) {
+    public void ask(
+            AppUser u,
+            long chatId,
+            Long messageId,
+            ProfileField field) {
         UserProfile p = profileService.getOrCreate(u);
         boolean onboarding = !p.isOnboardingCompleted();
         switch (field) {
@@ -69,7 +77,12 @@ public class ProfileFlow {
                     UserState.PROFILE_WEIGHT,
                     renderer.prompt("profile.ask_weight", onboarding));
             case ACTIVITY -> show(chatId, messageId, renderer.activity(onboarding));
-            case GOAL -> askGoal(u, chatId, messageId, p, onboarding);
+            case GOAL -> askGoal(
+                    u,
+                    chatId,
+                    messageId,
+                    p,
+                    onboarding);
             case TARGET -> prompt(
                     u,
                     chatId,
@@ -97,7 +110,11 @@ public class ProfileFlow {
     }
 
     /** Qiymat saqlangandan keyin: onboarding'da keyingi qadam, aks holda profil ko'rinishi. */
-    public void saved(AppUser u, long chatId, Long messageId, ProfileField field) {
+    public void saved(
+            AppUser u,
+            long chatId,
+            Long messageId,
+            ProfileField field) {
         stateService.clear(u);
         boolean onboarding = !profileService.getOrCreate(u).isOnboardingCompleted();
         if (!onboarding) {
@@ -108,19 +125,47 @@ public class ProfileFlow {
             return;
         }
         switch (field) {
-            case SEX -> ask(u, chatId, messageId, ProfileField.AGE);
-            case AGE -> ask(u, chatId, messageId, ProfileField.HEIGHT);
-            case HEIGHT -> ask(u, chatId, messageId, ProfileField.WEIGHT);
-            case WEIGHT -> ask(u, chatId, messageId, ProfileField.ACTIVITY);
-            case ACTIVITY -> ask(u, chatId, messageId, ProfileField.GOAL);
+            case SEX -> ask(
+                    u,
+                    chatId,
+                    messageId,
+                    ProfileField.AGE);
+            case AGE -> ask(
+                    u,
+                    chatId,
+                    messageId,
+                    ProfileField.HEIGHT);
+            case HEIGHT -> ask(
+                    u,
+                    chatId,
+                    messageId,
+                    ProfileField.WEIGHT);
+            case WEIGHT -> ask(
+                    u,
+                    chatId,
+                    messageId,
+                    ProfileField.ACTIVITY);
+            case ACTIVITY -> ask(
+                    u,
+                    chatId,
+                    messageId,
+                    ProfileField.GOAL);
             case GOAL -> normCard(u, chatId, messageId);
-            case TARGET -> finish(u, chatId, messageId, "profile.done");
+            case TARGET -> finish(
+                    u,
+                    chatId,
+                    messageId,
+                    "profile.done");
             case TIMEZONE, REMINDER -> showProfile(u, chatId, messageId);
         }
     }
 
     /** Onboarding tugaydi (qabul, "Keyinroq" yoki 18 yoshgacha): holat tozalanadi, yakuniy matn yuboriladi. */
-    public void finish(AppUser u, long chatId, Long messageId, String messageKey) {
+    public void finish(
+            AppUser u,
+            long chatId,
+            Long messageId,
+            String messageKey) {
         stateService.clear(u);
         profileService.completeOnboarding(u);
         show(chatId, messageId, new RenderedCard(msg.t(messageKey), null));
@@ -130,7 +175,12 @@ public class ProfileFlow {
         show(chatId, messageId, renderer.view(u, profileService.getOrCreate(u)));
     }
 
-    private void askGoal(AppUser u, long chatId, Long messageId, UserProfile p, boolean onboarding) {
+    private void askGoal(
+            AppUser u,
+            long chatId,
+            Long messageId,
+            UserProfile p,
+            boolean onboarding) {
         if (!profileService.isUnderage(p)) {
             show(chatId, messageId, renderer.goal(onboarding));
             return;
@@ -139,20 +189,33 @@ public class ProfileFlow {
         if (onboarding) {
             profileService.setGoal(u, null);
             profileService.recalcTarget(u);
-            finish(u, chatId, null, "profile.done");
+            finish(
+                    u,
+                    chatId,
+                    null,
+                    "profile.done");
         }
     }
 
     private void normCard(AppUser u, long chatId, Long messageId) {
         var target = profileService.recalcTarget(u);
         if (target.isEmpty()) {
-            finish(u, chatId, messageId, "profile.done");
+            finish(
+                    u,
+                    chatId,
+                    messageId,
+                    "profile.done");
             return;
         }
         show(chatId, messageId, renderer.norm(target.getAsInt()));
     }
 
-    private void prompt(AppUser u, long chatId, Long messageId, UserState state, RenderedCard card) {
+    private void prompt(
+            AppUser u,
+            long chatId,
+            Long messageId,
+            UserState state,
+            RenderedCard card) {
         stateService.set(u, state, null);
         show(chatId, messageId, card);
     }
@@ -161,7 +224,11 @@ public class ProfileFlow {
         if (messageId == null) {
             api.sendMessage(chatId, card.text(), card.keyboard());
         } else {
-            api.editMessageText(chatId, messageId, card.text(), card.keyboard());
+            api.editMessageText(
+                    chatId,
+                    messageId,
+                    card.text(),
+                    card.keyboard());
         }
     }
 }

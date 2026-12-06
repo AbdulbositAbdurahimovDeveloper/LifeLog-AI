@@ -45,7 +45,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
                 u.statePayload = :payload
             where u.id = :id
             """)
-    void updateState(@Param("id") Long id, @Param("state") UserState state, @Param("payload") Map<String, Object> payload);
+    void updateState(
+            @Param("id") Long id,
+            @Param("state") UserState state,
+            @Param("payload") Map<String, Object> payload);
 
     @Modifying
     @Query("""

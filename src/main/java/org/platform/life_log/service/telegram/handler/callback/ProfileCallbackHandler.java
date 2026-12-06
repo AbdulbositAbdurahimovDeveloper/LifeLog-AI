@@ -43,33 +43,61 @@ public class ProfileCallbackHandler implements CallbackHandler {
             return switch (data.arg(0)) {
                 case ProfileRenderer.SEX -> {
                     profileService.setSex(u, Sex.valueOf(data.arg(1)));
-                    flow.saved(u, chatId, messageId, ProfileField.SEX);
+                    flow.saved(
+                            u,
+                            chatId,
+                            messageId,
+                            ProfileField.SEX);
                     yield null;
                 }
                 case ProfileRenderer.ACTIVITY -> {
                     profileService.setActivity(u, ActivityLevel.valueOf(data.arg(1)));
-                    flow.saved(u, chatId, messageId, ProfileField.ACTIVITY);
+                    flow.saved(
+                            u,
+                            chatId,
+                            messageId,
+                            ProfileField.ACTIVITY);
                     yield null;
                 }
                 case ProfileRenderer.GOAL -> {
                     profileService.setGoal(u, Goal.valueOf(data.arg(1)));
-                    flow.saved(u, chatId, messageId, ProfileField.GOAL);
+                    flow.saved(
+                            u,
+                            chatId,
+                            messageId,
+                            ProfileField.GOAL);
                     yield null;
                 }
                 case ProfileRenderer.OK -> {
-                    flow.finish(u, chatId, messageId, "profile.done");
+                    flow.finish(
+                            u,
+                            chatId,
+                            messageId,
+                            "profile.done");
                     yield null;
                 }
                 case ProfileRenderer.MANUAL -> {
-                    flow.ask(u, chatId, messageId, ProfileField.TARGET);
+                    flow.ask(
+                            u,
+                            chatId,
+                            messageId,
+                            ProfileField.TARGET);
                     yield null;
                 }
                 case ProfileRenderer.LATER -> {
-                    flow.finish(u, chatId, messageId, "profile.later");
+                    flow.finish(
+                            u,
+                            chatId,
+                            messageId,
+                            "profile.later");
                     yield null;
                 }
                 case ProfileRenderer.EDIT -> {
-                    flow.ask(u, chatId, messageId, ProfileField.valueOf(data.arg(1)));
+                    flow.ask(
+                            u,
+                            chatId,
+                            messageId,
+                            ProfileField.valueOf(data.arg(1)));
                     yield null;
                 }
                 case ProfileRenderer.AUTO -> {
@@ -77,7 +105,11 @@ public class ProfileCallbackHandler implements CallbackHandler {
                     flow.showProfile(u, chatId, messageId);
                     yield null;
                 }
-                case ProfileRenderer.TIMEZONE -> timezone(u, chatId, messageId, data.arg(1));
+                case ProfileRenderer.TIMEZONE -> timezone(
+                        u,
+                        chatId,
+                        messageId,
+                        data.arg(1));
                 case ProfileRenderer.REMINDER -> {
                     profileService.disableReminder(u);
                     flow.showProfile(u, chatId, messageId);
@@ -91,7 +123,11 @@ public class ProfileCallbackHandler implements CallbackHandler {
         }
     }
 
-    private String timezone(AppUser u, long chatId, long messageId, String value) {
+    private String timezone(
+            AppUser u,
+            long chatId,
+            long messageId,
+            String value) {
         if (ProfileRenderer.OTHER.equals(value)) {
             flow.askZoneText(u, chatId, messageId);
             return null;
@@ -101,7 +137,11 @@ public class ProfileCallbackHandler implements CallbackHandler {
         } catch (DateTimeException e) {
             return msg.t("meal.stale");
         }
-        flow.saved(u, chatId, messageId, ProfileField.TIMEZONE);
+        flow.saved(
+                u,
+                chatId,
+                messageId,
+                ProfileField.TIMEZONE);
         return null;
     }
 }

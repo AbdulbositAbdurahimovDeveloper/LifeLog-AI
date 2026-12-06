@@ -54,6 +54,10 @@ public class MockServerSupport implements AutoCloseable {
         return lastPath;
     }
 
+    public String lastQuery() {
+        return lastRequest.getUrl().encodedQuery();
+    }
+
     public String lastHeader(String name) {
         return lastRequest.getHeaders().get(name);
     }

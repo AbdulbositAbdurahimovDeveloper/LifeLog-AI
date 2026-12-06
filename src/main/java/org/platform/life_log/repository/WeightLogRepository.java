@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
  */
 public interface WeightLogRepository extends JpaRepository<WeightLog, Long> {
 
+    boolean existsByUserId(Long userId);
+
     Optional<WeightLog> findFirstByUserIdOrderByLoggedAtAsc(Long userId);
 
     Optional<WeightLog> findFirstByUserIdAndLoggedAtLessThanEqualOrderByLoggedAtDesc(

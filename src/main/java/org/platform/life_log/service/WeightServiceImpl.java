@@ -7,6 +7,7 @@ import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.entity.UserProfile;
 import org.platform.life_log.entity.WeightLog;
 import org.platform.life_log.payload.records.WeightProgress;
 import org.platform.life_log.repository.WeightLogRepository;
@@ -39,6 +40,7 @@ public class WeightServiceImpl implements WeightService {
             throw new IllegalArgumentException("weight out of range");
         }
         Instant now = Instant.now(clock);
+        seedOnboardingWeight(u);
         // Avval o'qiladi, so'ng yoziladi: birinchi yozuvda "boshidan" o'zgarish null bo'lsin
         BigDecimal first = repository.findFirstByUserIdOrderByLoggedAtAsc(u.getId())
                 .map(WeightLog::getWeightKg)
@@ -60,6 +62,20 @@ public class WeightServiceImpl implements WeightService {
                 diff(kg, first),
                 diff(kg, weekAgo),
                 profileService.recalcTarget(u));
+    }
+
+    // Onboarding faqat profil vaznini yozadi: boshlang'ich vazn "boshidan" o'zgarish uchun baza bo'lsin
+    private void seedOnboardingWeight(AppUser u) {
+        if (repository.existsByUserId(u.getId())) {
+            return;
+        }
+        UserProfile profile = profileService.getOrCreate(u);
+        if (profile.getWeightKg() != null) {
+            repository.save(new WeightLog(
+                    u.getId(),
+                    profile.getWeightKg(),
+                    profile.getUpdatedAt()));
+        }
     }
 
     private BigDecimal diff(BigDecimal current, BigDecimal base) {

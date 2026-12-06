@@ -4,6 +4,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.config.properties.AppProp;
+import org.platform.life_log.exception.TelegramCallException;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -28,10 +29,15 @@ public class WebhookRegistrar {
             log.info("Webhook registration skipped, base url is empty");
             return;
         }
-        telegramApi.setWebhook(
-                telegram.getBaseUrl() + "/telegram/webhook",
-                telegram.getWebhookSecret(),
-                List.of("message", "callback_query"));
-        log.info("Webhook registered");
+        try {
+            telegramApi.setWebhook(
+                    telegram.getBaseUrl() + "/telegram/webhook",
+                    telegram.getWebhookSecret(),
+                    List.of("message", "callback_query"));
+            log.info("Webhook registered");
+        } catch (TelegramCallException e) {
+            // Tunnel o'zgargan yoki o'chiq bo'lishi mumkin: ilova ishlashda davom etadi
+            log.error("Webhook registration failed, bot will not receive updates. reason={}", e.getMessage());
+        }
     }
 }

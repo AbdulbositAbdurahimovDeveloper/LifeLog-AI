@@ -123,9 +123,23 @@ public class TelegramApiImpl implements TelegramApi {
                     + ", description=" + description(e));
         } catch (TelegramCallException e) {
             throw e;
-        } catch (TelegramApiException | IOException | RuntimeException e) {
+        } catch (TelegramApiException e) {
+            // Kutubxona xabarida Telegram javobi bo'ladi (sabab shu yerda); token ko'rinishi yashiriladi
+            throw new TelegramCallException("Telegram " + method + " failed: TelegramApiException, cause="
+                    + causeOf(e));
+        } catch (IOException | RuntimeException e) {
             throw new TelegramCallException("Telegram " + method + " failed: " + e.getClass().getSimpleName());
         }
+    }
+
+    private static String causeOf(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String message = String.valueOf(root.getMessage()).replaceAll("bot\\d+:[\\w-]+", "bot***");
+        return root.getClass().getSimpleName() + ": "
+                + (message.length() > 300 ? message.substring(0, 300) : message);
     }
 
     private String description(TelegramApiRequestException e) {

@@ -35,7 +35,7 @@ public class AiSettingsServiceImpl implements AiSettingsService {
     private final Clock clock;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public Optional<ModelSelection> selectFor(AppUser user) {
         AiSettings settings = load();
         if (user.getRole() == Role.ADMIN && user.isAiTestMode() && settings.getCandidateProvider() != null) {
@@ -112,7 +112,7 @@ public class AiSettingsServiceImpl implements AiSettingsService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public AiSettingsView view() {
         AiSettings settings = load();
         ModelSelection candidate = settings.getCandidateProvider() == null ? null : candidate(settings);
@@ -120,7 +120,12 @@ public class AiSettingsServiceImpl implements AiSettingsService {
     }
 
     private AiSettings load() {
-        return settingsRepository.findByIdOrThrow(SETTINGS_ID);
+        // TRUNCATE app_user CASCADE qatorni o'chirib yuborishi mumkin, shuning uchun yo'q bo'lsa qayta yaratiladi
+        return settingsRepository.findById(SETTINGS_ID).orElseGet(() -> {
+            AiSettings empty = new AiSettings();
+            empty.setId(SETTINGS_ID);
+            return settingsRepository.save(empty);
+        });
     }
 
     private void touch(AiSettings settings, AppUser admin) {

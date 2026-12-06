@@ -42,9 +42,18 @@ class AiSettingsServiceTest extends AbstractIntegrationTest {
     void reset() {
         // app_user CASCADE ai_settings va ai_settings_change'ni ham tozalaydi
         jdbc.sql("TRUNCATE app_user CASCADE").update();
-        jdbc.sql("INSERT INTO ai_settings (id, candidate_test_ok) VALUES (1, false)").update();
         admin = userService.upsertFromTelegram(tg(1, "Admin")).user();
         other = userService.upsertFromTelegram(tg(100, "Ali")).user();
+    }
+
+    @Test
+    void missingRow_isRecreated_selectForEmpty() {
+        jdbc.sql("DELETE FROM ai_settings").update();
+
+        assertThat(settings.selectFor(admin)).isEmpty();
+        settings.setCandidate(CANDIDATE.provider(), CANDIDATE.model(), admin);
+
+        assertThat(settings.view().candidate()).isEqualTo(CANDIDATE);
     }
 
     @Test
@@ -116,7 +125,12 @@ class AiSettingsServiceTest extends AbstractIntegrationTest {
     }
 
     private void setActive(ModelSelection active) {
-        jdbc.sql("UPDATE ai_settings SET active_provider = :p, active_model = :m")
+        jdbc.sql("""
+                        INSERT INTO ai_settings (id, active_provider, active_model, candidate_test_ok)
+                        VALUES (1, :p, :m, false)
+                        ON CONFLICT (id) DO UPDATE
+                        SET active_provider = :p, active_model = :m
+                        """)
                 .param("p", active.provider().name())
                 .param("m", active.model())
                 .update();

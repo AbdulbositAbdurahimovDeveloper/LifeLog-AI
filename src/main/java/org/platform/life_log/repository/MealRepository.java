@@ -21,6 +21,26 @@ public interface MealRepository extends JpaRepository<Meal, Long> {
     @EntityGraph(attributePaths = "items")
     Optional<Meal> findByIdAndUserId(Long id, Long userId);
 
+    /** Berilgan sanadan oldingi, saqlangan ovqati bor eng yaqin kun. */
+    @Query("""
+            select max(m.localDate) from Meal m
+            where m.user.id = :userId and m.status = :status and m.localDate < :date
+            """)
+    Optional<LocalDate> findLatestDateBefore(
+            @Param("userId") Long userId,
+            @Param("status") MealStatus status,
+            @Param("date") LocalDate date);
+
+    /** Berilgan sanadan keyingi, saqlangan ovqati bor eng yaqin kun. */
+    @Query("""
+            select min(m.localDate) from Meal m
+            where m.user.id = :userId and m.status = :status and m.localDate > :date
+            """)
+    Optional<LocalDate> findEarliestDateAfter(
+            @Param("userId") Long userId,
+            @Param("status") MealStatus status,
+            @Param("date") LocalDate date);
+
     List<Meal> findByUserIdAndStatusAndLocalDate(Long userId, MealStatus status, LocalDate localDate);
 
     @EntityGraph(attributePaths = "items")

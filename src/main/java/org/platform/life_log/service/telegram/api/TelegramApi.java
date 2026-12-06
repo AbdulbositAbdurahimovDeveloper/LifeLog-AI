@@ -20,7 +20,11 @@ public interface TelegramApi {
     long sendPhoto(long chatId, String fileId, String caption, InlineKeyboardMarkup markup);
 
     /** Xotiradagi PNG'ni rasm qilib yuboradi (diskka yozilmaydi); izoh Telegram HTML; message_id qaytaradi. */
-    long sendImage(long chatId, byte[] png, String caption);
+    long sendImage(
+            long chatId,
+            byte[] png,
+            String caption,
+            InlineKeyboardMarkup markup);
 
     byte[] downloadFile(String fileId);
 

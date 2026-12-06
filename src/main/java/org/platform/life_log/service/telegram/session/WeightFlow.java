@@ -17,11 +17,13 @@ import org.platform.life_log.service.contract.ProfileService;
 import org.platform.life_log.service.contract.UserStateService;
 import org.platform.life_log.service.contract.WeightService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.service.telegram.keyboard.Keyboards;
 import org.platform.life_log.service.telegram.mapper.WeightChartRenderer;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.NumberInput;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 
 /**
  * /vazn buyrug'i va WEIGHT_INPUT holati bir xil kiritishdan o'tadi.
@@ -40,21 +42,27 @@ public class WeightFlow {
 
     private final WeightService weightService;
     private final WeightChartRenderer chartRenderer;
+    private final Keyboards keyboards;
     private final ProfileService profileService;
     private final UserStateService stateService;
     private final TelegramApi api;
     private final Msg msg;
 
+    /** Oxirgi vazn (grafik bilan) va "Yangi vazn" tugmasi; vazn hali yo'q bo'lsa darrov so'raydi. */
     public void prompt(BotContext ctx) {
-        AppUser u = ctx.user();
-        BigDecimal last = profileService.getOrCreate(u).getWeightKg();
-        if (last != null) {
-            sendWithChart(ctx, msg.t("weight.last", plain(last)));
-        } else {
+        BigDecimal last = profileService.getOrCreate(ctx.user()).getWeightKg();
+        if (last == null) {
             api.sendMessage(ctx.chatId(), msg.t("weight.none"), null);
+            askInput(ctx);
+            return;
         }
+        sendWithChart(ctx, msg.t("weight.last", plain(last)), keyboards.weightPrompt());
+    }
+
+    /** Tugma bosilgandan keyin: vazn kiritishni kutish holatiga o'tadi. */
+    public void askInput(BotContext ctx) {
         api.sendMessage(ctx.chatId(), msg.t("weight.prompt"), null);
-        stateService.set(u, UserState.WEIGHT_INPUT, Map.of());
+        stateService.set(ctx.user(), UserState.WEIGHT_INPUT, Map.of());
     }
 
     /** Noto'g'ri yoki oraliqdan tashqari qiymatda javob yuboriladi, holatga tegilmaydi. */
@@ -77,22 +85,26 @@ public class WeightFlow {
         WeightProgress p = weightService.log(
                 ctx.user(),
                 BigDecimal.valueOf(value.getAsDouble()).setScale(2, RoundingMode.HALF_UP));
-        sendWithChart(ctx, reply(p));
+        sendWithChart(ctx, reply(p), null);
         return true;
     }
 
     // 2+ nuqta bo'lsa grafik (matn izoh sifatida), aks holda yoki xatoda oddiy xabar
-    private void sendWithChart(BotContext ctx, String text) {
+    private void sendWithChart(BotContext ctx, String text, InlineKeyboardMarkup markup) {
         try {
             List<WeightPoint> points = weightService.history(ctx.user(), CHART_DAYS);
             if (points.size() >= WeightChartRenderer.MIN_POINTS) {
-                api.sendImage(ctx.chatId(), chartRenderer.render(points), text);
+                api.sendImage(
+                        ctx.chatId(),
+                        chartRenderer.render(points),
+                        text,
+                        markup);
                 return;
             }
         } catch (RuntimeException e) {
             log.warn("Weight chart failed, falling back to text. error={}", e.getClass().getSimpleName());
         }
-        api.sendMessage(ctx.chatId(), text, null);
+        api.sendMessage(ctx.chatId(), text, markup);
     }
 
     private String reply(WeightProgress p) {

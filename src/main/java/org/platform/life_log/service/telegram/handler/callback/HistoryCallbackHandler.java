@@ -15,6 +15,7 @@ import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.CallbackHandler;
 import org.platform.life_log.service.telegram.keyboard.Keyboards;
+import org.platform.life_log.service.telegram.mapper.HistoryKeyboard;
 import org.platform.life_log.service.telegram.mapper.MealCardRenderer;
 import org.platform.life_log.service.telegram.mapper.ReportFormatter;
 import org.platform.life_log.service.telegram.util.CallbackData;
@@ -41,6 +42,7 @@ public class HistoryCallbackHandler implements CallbackHandler {
     private final ReportFormatter formatter;
     private final MealCardRenderer cardRenderer;
     private final Keyboards keyboards;
+    private final HistoryKeyboard historyKeyboard;
     private final TelegramApi api;
     private final Msg msg;
 
@@ -68,7 +70,7 @@ public class HistoryCallbackHandler implements CallbackHandler {
                 ctx.chatId(),
                 ctx.callback().getMessage().getMessageId(),
                 formatter.day(day, date.equals(today)),
-                keyboards.history(day, date.isBefore(today)));
+                historyKeyboard.of(u, day, today));
         return null;
     }
 

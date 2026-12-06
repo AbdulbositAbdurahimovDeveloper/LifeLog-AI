@@ -45,7 +45,8 @@ public class TodayHandler implements MessageHandler {
                 api.sendImage(
                         ctx.chatId(),
                         cardRenderer.render(summary, true),
-                        formatter.dayCaption(summary));
+                        formatter.dayCaption(summary),
+                        null);
                 return;
             } catch (RuntimeException e) {
                 // Rasm chizilmasa (shrift yo'q muhit) yoki yuborilmasa, foydalanuvchi baribir matnli hisobotni oladi

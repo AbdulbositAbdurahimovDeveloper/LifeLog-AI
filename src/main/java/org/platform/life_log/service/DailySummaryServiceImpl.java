@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.stream.IntStream;
@@ -78,6 +79,17 @@ public class DailySummaryServiceImpl implements DailySummaryService {
         return IntStream.rangeClosed(1, WEEK_DAYS)
                 .mapToObj(i -> day(u, endInclusive.minusDays(WEEK_DAYS - i)))
                 .toList();
+    }
+
+    @Override
+    public Optional<LocalDate> previousDayWithMeals(AppUser u, LocalDate before) {
+        return mealRepository.findLatestDateBefore(u.getId(), MealStatus.SAVED, before);
+    }
+
+    @Override
+    public Optional<LocalDate> nextDayWithMeals(AppUser u, LocalDate after, LocalDate today) {
+        return mealRepository.findEarliestDateAfter(u.getId(), MealStatus.SAVED, after)
+                .filter(d -> !d.isAfter(today));
     }
 
     private MealRow row(Meal meal) {

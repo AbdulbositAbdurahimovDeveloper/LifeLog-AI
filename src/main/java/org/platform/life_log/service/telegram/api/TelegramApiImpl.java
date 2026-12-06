@@ -83,12 +83,17 @@ public class TelegramApiImpl implements TelegramApi {
     }
 
     @Override
-    public long sendImage(long chatId, byte[] png, String caption) {
+    public long sendImage(
+            long chatId,
+            byte[] png,
+            String caption,
+            InlineKeyboardMarkup markup) {
         SendPhoto method = SendPhoto.builder()
                 .chatId(chatId)
                 .photo(new InputFile(new ByteArrayInputStream(png), "card.png"))
                 .caption(caption)
                 .parseMode("HTML")
+                .replyMarkup(markup)
                 .build();
         return call("sendImage", () -> client.execute(method).getMessageId());
     }

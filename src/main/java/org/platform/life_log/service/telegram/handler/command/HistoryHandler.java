@@ -8,7 +8,7 @@ import org.platform.life_log.payload.telegram.BotContext;
 import org.platform.life_log.service.contract.DailySummaryService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.MessageHandler;
-import org.platform.life_log.service.telegram.keyboard.Keyboards;
+import org.platform.life_log.service.telegram.mapper.HistoryKeyboard;
 import org.platform.life_log.service.telegram.mapper.ReportFormatter;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
@@ -23,7 +23,7 @@ public class HistoryHandler implements MessageHandler {
 
     private final DailySummaryService summaryService;
     private final ReportFormatter formatter;
-    private final Keyboards keyboards;
+    private final HistoryKeyboard historyKeyboard;
     private final TelegramApi api;
     private final Msg msg;
 
@@ -37,6 +37,6 @@ public class HistoryHandler implements MessageHandler {
         AppUser u = ctx.user();
         LocalDate today = summaryService.today(u);
         DaySummary day = summaryService.day(u, today);
-        api.sendMessage(ctx.chatId(), formatter.day(day, true), keyboards.history(day, false));
+        api.sendMessage(ctx.chatId(), formatter.day(day, true), historyKeyboard.of(u, day, today));
     }
 }

@@ -73,7 +73,7 @@ public class FakeTelegramApi implements TelegramApi {
     }
 
     @Override
-    public long sendImage(long chatId, byte[] png, String caption) {
+    public long sendImage(long chatId, byte[] png, String caption, InlineKeyboardMarkup markup) {
         images.add(png);
         return nextMessageId.incrementAndGet();
     }

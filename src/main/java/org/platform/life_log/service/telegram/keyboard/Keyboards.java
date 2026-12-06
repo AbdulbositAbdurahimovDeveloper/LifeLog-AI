@@ -1,14 +1,17 @@
 package org.platform.life_log.service.telegram.keyboard;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import java.util.Set;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.AiProvider;
-import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.enums.Role;
+import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.payload.records.DaySummary;
 import org.platform.life_log.payload.records.MealRow;
 import org.platform.life_log.service.telegram.util.CallbackData;
@@ -30,6 +33,8 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.Keyboard
 public class Keyboards {
 
     private static final String HISTORY = "h";
+    private static final String WEIGHT = "w";
+    private static final DateTimeFormatter NAV_DATE = DateTimeFormatter.ofPattern("dd.MM");
     private static final String ADMIN = "a";
     private static final int MAX_LABEL = 64;
     private static final int MAX_MODEL_LABEL = 60;
@@ -56,18 +61,32 @@ public class Keyboards {
                 row("admin.menu.back")));
     }
 
-    public InlineKeyboardMarkup history(DaySummary day, boolean hasNext) {
+    /** previous/next: o'tiladigan kun (ma'lumoti bor); bo'sh bo'lsa tegishli tugma chiqmaydi. */
+    public InlineKeyboardMarkup history(
+            DaySummary day,
+            Optional<LocalDate> previous,
+            Optional<LocalDate> next) {
         List<InlineKeyboardRow> rows = new ArrayList<>(day.meals().stream()
                 .map(m -> new InlineKeyboardRow(button(mealLabel(m), CallbackData.of(HISTORY, "v", m.mealId()))))
                 .toList());
-        long epochDay = day.date().toEpochDay();
-        InlineKeyboardRow nav = new InlineKeyboardRow(
-                button(msg.t("history.prev"), CallbackData.of(HISTORY, "d", epochDay - 1)));
-        if (hasNext) {
-            nav.add(button(msg.t("history.next"), CallbackData.of(HISTORY, "d", epochDay + 1)));
+        InlineKeyboardRow nav = new InlineKeyboardRow();
+        previous.ifPresent(d -> nav.add(button(
+                msg.t("history.prev", d.format(NAV_DATE)),
+                CallbackData.of(HISTORY, "d", d.toEpochDay()))));
+        next.ifPresent(d -> nav.add(button(
+                msg.t("history.next", d.format(NAV_DATE)),
+                CallbackData.of(HISTORY, "d", d.toEpochDay()))));
+        if (!nav.isEmpty()) {
+            rows.add(nav);
         }
-        rows.add(nav);
         return InlineKeyboardMarkup.builder().keyboard(rows).build();
+    }
+
+    public InlineKeyboardMarkup weightPrompt() {
+        return InlineKeyboardMarkup.builder()
+                .keyboardRow(new InlineKeyboardRow(
+                        button(msg.t("weight.btn_new"), CallbackData.of(WEIGHT, "n"))))
+                .build();
     }
 
     public InlineKeyboardMarkup mealDelete(long mealId) {

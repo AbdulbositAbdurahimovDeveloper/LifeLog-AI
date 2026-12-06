@@ -38,7 +38,11 @@ public class WeekHandler implements MessageHandler {
         List<DaySummary> days = summaryService.week(u, summaryService.today(u));
         if (days.stream().anyMatch(d -> !d.meals().isEmpty())) {
             try {
-                api.sendImage(ctx.chatId(), chartRenderer.render(days), formatter.weekCaption(days));
+                api.sendImage(
+                        ctx.chatId(),
+                        chartRenderer.render(days),
+                        formatter.weekCaption(days),
+                        null);
                 return;
             } catch (RuntimeException e) {
                 // Rasm chizilmasa yoki yuborilmasa, matnli hisobot ketadi

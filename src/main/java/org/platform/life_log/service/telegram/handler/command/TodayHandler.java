@@ -42,7 +42,10 @@ public class TodayHandler implements MessageHandler {
         // Ovqat bo'lmasa oddiy xabar yetarli; rasm faqat ko'rsatadigan narsa bor bo'lganda
         if (!summary.meals().isEmpty()) {
             try {
-                api.sendImage(ctx.chatId(), cardRenderer.render(summary, true), null);
+                api.sendImage(
+                        ctx.chatId(),
+                        cardRenderer.render(summary, true),
+                        formatter.dayCaption(summary));
                 return;
             } catch (RuntimeException e) {
                 // Rasm chizilmasa (shrift yo'q muhit) yoki yuborilmasa, foydalanuvchi baribir matnli hisobotni oladi

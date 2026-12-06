@@ -7,6 +7,8 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.enums.Goal;
 import org.platform.life_log.payload.records.DaySummary;
+import org.platform.life_log.enums.MealType;
+import org.platform.life_log.payload.records.MealRow;
 import org.platform.life_log.payload.records.MealTotals;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
@@ -20,6 +22,8 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ReportFormatter {
 
+    private static final int CAPTION_LIMIT = 1024;
+    private static final int CAPTION_RESERVE = 60;
     private static final DateTimeFormatter FULL_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("dd.MM");
     private static final int BAR_CELLS = 10;
@@ -48,6 +52,42 @@ public class ReportFormatter {
                 String.valueOf(totals.fat()),
                 String.valueOf(totals.carbs())));
         return String.join("\n", lines);
+    }
+
+    /**
+     * Rasm ostidagi izoh (Telegram HTML): ovqatlar turi bo'yicha, har birining kaloriyasi bilan.
+     * Telegram limiti 1024 belgi, shuning uchun uzun ro'yxat qisqartiriladi.
+     */
+    public String dayCaption(DaySummary s) {
+        StringBuilder sb = new StringBuilder();
+        for (MealType type : MealType.values()) {
+            List<MealRow> rows = s.meals().stream().filter(m -> m.type() == type).toList();
+            if (rows.isEmpty()) {
+                continue;
+            }
+            String head = msg.t(
+                    "report.type_line",
+                    "<b>" + html(msg.t("meal.type." + type.name())) + "</b>",
+                    Numbers.group(s.kcalByType().getOrDefault(type, 0)));
+            sb.append(sb.isEmpty() ? "" : "\n\n").append(head);
+            int omitted = 0;
+            for (MealRow row : rows) {
+                String line = "\n" + msg.t("report.caption_item", html(row.title()), Numbers.group(row.kcal()));
+                if (sb.length() + line.length() > CAPTION_LIMIT - CAPTION_RESERVE) {
+                    omitted++;
+                } else {
+                    sb.append(line);
+                }
+            }
+            if (omitted > 0) {
+                sb.append("\n").append(msg.t("card.more", String.valueOf(omitted)));
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String html(String raw) {
+        return raw.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     public String week(List<DaySummary> days) {

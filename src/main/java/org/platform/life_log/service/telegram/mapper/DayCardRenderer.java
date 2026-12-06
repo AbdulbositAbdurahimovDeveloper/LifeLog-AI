@@ -17,7 +17,6 @@ import javax.imageio.ImageIO;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.enums.Goal;
 import org.platform.life_log.payload.records.DaySummary;
-import org.platform.life_log.payload.records.MealRow;
 import org.platform.life_log.payload.records.MealTotals;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
@@ -36,8 +35,6 @@ public class DayCardRenderer {
 
     private static final int WIDTH = 760;
     private static final int PAD = 36;
-    private static final int MAX_MEALS = 8;
-    private static final int MAX_TITLE_CHARS = 30;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final Color BG = new Color(0x17, 0x1B, 0x26);
     private static final Color PANEL = new Color(0x22, 0x28, 0x38);
@@ -54,9 +51,7 @@ public class DayCardRenderer {
 
     /** PNG baytlari. Shrift yo'q muhitda AWT xato berishi mumkin: chaqiruvchi matnga qaytadi. */
     public byte[] render(DaySummary s, boolean today) {
-        int shown = Math.min(s.meals().size(), MAX_MEALS);
-        int height = 70 + 250 + 3 * 54 + 30 + (shown > 0 ? 20 + shown * 46 + (s.meals().size() > shown ? 34 : 0) : 0)
-                + PAD;
+        int height = 70 + 240 + 3 * 54 + 24;
         BufferedImage image = new BufferedImage(WIDTH, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = image.createGraphics();
         try {
@@ -67,8 +62,7 @@ public class DayCardRenderer {
             g.fillRect(0, 0, WIDTH, height);
             int y = header(g, s, today);
             y = ring(g, s, y);
-            y = macros(g, s.totals(), y);
-            meals(g, s, shown, y);
+            macros(g, s.totals(), y);
         } finally {
             g.dispose();
         }
@@ -114,9 +108,10 @@ public class DayCardRenderer {
         if (s.target().isEmpty()) {
             text(g, plain(msg.t("report.total", Numbers.group(s.totals().kcal()))), tx, cy, font(Font.BOLD, 28), TEXT);
         } else {
-            Goal goal = goal(s);
-            text(g, plain(statusText(s)), tx, cy - 6, font(Font.BOLD, 30), color(s));
-            text(g, plain(msg.t("profile.goal." + goal.name())), tx, cy + 34, font(Font.PLAIN, 22), MUTED);
+            long percent = Math.round(ratio * 100);
+            text(g, percent + "%", tx, cy - 8, font(Font.BOLD, 54), color(s));
+            text(g, plain(statusText(s)), tx, cy + 28, font(Font.BOLD, 24), color(s));
+            text(g, plain(msg.t("profile.goal." + goal(s).name())), tx, cy + 58, font(Font.PLAIN, 20), MUTED);
         }
         return top + 220 + 20;
     }
@@ -140,30 +135,6 @@ public class DayCardRenderer {
         g.setColor(color);
         g.fill(new RoundRectangle2D.Double(PAD, top + 32, Math.max(12, barWidth * share), 12, 12, 12));
         return top + 54;
-    }
-
-    private void meals(Graphics2D g, DaySummary s, int shown, int top) {
-        if (shown == 0) {
-            return;
-        }
-        int y = top + 20;
-        for (MealRow m : s.meals().subList(0, shown)) {
-            g.setColor(TRACK);
-            g.fillRect(PAD, y, WIDTH - 2 * PAD, 2);
-            String title = m.title().length() > MAX_TITLE_CHARS
-                    ? m.title().substring(0, MAX_TITLE_CHARS) + "…"
-                    : m.title();
-            text(g, plain(msg.t("meal.type." + m.type().name())), PAD, y + 32, font(Font.PLAIN, 20), MUTED);
-            text(g, title, PAD + 150, y + 32, font(Font.PLAIN, 22), TEXT);
-            String kcal = Numbers.group(m.kcal());
-            FontMetrics fm = g.getFontMetrics(font(Font.BOLD, 22));
-            text(g, kcal, WIDTH - PAD - fm.stringWidth(kcal), y + 32, font(Font.BOLD, 22), TEXT);
-            y += 46;
-        }
-        if (s.meals().size() > shown) {
-            text(g, msg.t("card.more", String.valueOf(s.meals().size() - shown)), PAD, y + 26, font(Font.PLAIN, 20),
-                    MUTED);
-        }
     }
 
     private String statusText(DaySummary s) {

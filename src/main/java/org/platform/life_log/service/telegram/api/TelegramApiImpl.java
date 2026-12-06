@@ -88,6 +88,7 @@ public class TelegramApiImpl implements TelegramApi {
                 .chatId(chatId)
                 .photo(new InputFile(new ByteArrayInputStream(png), "card.png"))
                 .caption(caption)
+                .parseMode("HTML")
                 .build();
         return call("sendImage", () -> client.execute(method).getMessageId());
     }

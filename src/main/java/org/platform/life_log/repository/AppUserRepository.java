@@ -2,6 +2,7 @@ package org.platform.life_log.repository;
 
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -53,6 +54,23 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
             where u.id = :id
             """)
     void updateAiTestMode(@Param("id") Long id, @Param("value") boolean value);
+
+    @Modifying
+    @Query("""
+            update AppUser u
+            set u.timezone = :tz
+            where u.id = :id
+            """)
+    void updateTimezone(@Param("id") Long id, @Param("tz") String tz);
+
+    @Modifying
+    @Query("""
+            update AppUser u
+            set u.reminderTime = :time,
+                u.reminderEnabled = :enabled
+            where u.id = :id
+            """)
+    void updateReminder(@Param("id") Long id, @Param("time") LocalTime time, @Param("enabled") boolean enabled);
 
     @Modifying
     @Query("""

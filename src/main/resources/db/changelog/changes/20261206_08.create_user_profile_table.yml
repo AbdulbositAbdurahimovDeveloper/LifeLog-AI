@@ -1,0 +1,75 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261206-08-create-user-profile-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: user_profile
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_user_profile
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_user_profile_user_id
+              - column:
+                  name: sex
+                  type: varchar(16)
+              - column:
+                  name: birth_year
+                  type: int
+              - column:
+                  name: height_cm
+                  type: int
+              - column:
+                  name: weight_kg
+                  type: numeric(5,2)
+              - column:
+                  name: activity
+                  type: varchar(16)
+              - column:
+                  name: goal
+                  type: varchar(16)
+              - column:
+                  name: daily_target_kcal
+                  type: int
+              - column:
+                  name: target_manual
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: onboarding_completed
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: user_profile
+            baseColumnNames: user_id
+            constraintName: fk_user_profile_user
+            referencedTableName: app_user
+            referencedColumnNames: id
+      rollback:
+        - dropTable:
+            tableName: user_profile

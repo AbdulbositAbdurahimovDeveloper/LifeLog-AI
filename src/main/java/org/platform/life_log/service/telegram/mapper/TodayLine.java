@@ -1,8 +1,10 @@
 package org.platform.life_log.service.telegram.mapper;
 
+import java.util.OptionalInt;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.service.contract.MealService;
+import org.platform.life_log.service.contract.ProfileService;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
 
@@ -15,9 +17,14 @@ import org.springframework.stereotype.Component;
 public class TodayLine {
 
     private final MealService mealService;
+    private final ProfileService profileService;
     private final Msg msg;
 
     public String render(AppUser u) {
-        return msg.t("meal.today_line", String.valueOf(mealService.todayTotalKcal(u)));
+        String total = String.valueOf(mealService.todayTotalKcal(u));
+        OptionalInt target = profileService.dailyTarget(u);
+        return target.isPresent()
+                ? msg.t("meal.today_line_target", total, String.valueOf(target.getAsInt()))
+                : msg.t("meal.today_line", total);
     }
 }

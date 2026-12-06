@@ -1,0 +1,180 @@
+package org.platform.life_log.service.telegram.mapper;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.entity.UserProfile;
+import org.platform.life_log.enums.ActivityLevel;
+import org.platform.life_log.enums.Goal;
+import org.platform.life_log.enums.ProfileField;
+import org.platform.life_log.enums.Sex;
+import org.platform.life_log.payload.telegram.RenderedCard;
+import org.platform.life_log.service.contract.ProfileService;
+import org.platform.life_log.service.telegram.util.CallbackData;
+import org.platform.life_log.utils.Msg;
+import org.springframework.stereotype.Component;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardRow;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/8/26 10:40
+ */
+@Component
+@RequiredArgsConstructor
+public class ProfileRenderer {
+
+    public static final String PREFIX = "p";
+    public static final String SEX = "sex";
+    public static final String ACTIVITY = "act";
+    public static final String GOAL = "goal";
+    public static final String OK = "ok";
+    public static final String MANUAL = "man";
+    public static final String LATER = "later";
+    public static final String EDIT = "edit";
+    public static final String AUTO = "auto";
+    public static final String TIMEZONE = "tz";
+    public static final String OTHER = "other";
+    public static final String REMINDER = "rem";
+    public static final String OFF = "off";
+
+    private static final List<String> ZONES = List.of(
+            "Asia/Tashkent",
+            "Europe/Moscow",
+            "Asia/Dubai",
+            "Europe/Istanbul",
+            "Asia/Seoul");
+
+    private final ProfileService profileService;
+    private final Msg msg;
+
+    public RenderedCard sex(boolean onboarding) {
+        InlineKeyboardRow row = new InlineKeyboardRow();
+        for (Sex sex : Sex.values()) {
+            row.add(button(msg.t("profile.sex." + sex.name()), CallbackData.of(PREFIX, SEX, sex.name())));
+        }
+        return card(msg.t("profile.ask_sex"), onboarding, row);
+    }
+
+    public RenderedCard activity(boolean onboarding) {
+        List<InlineKeyboardRow> rows = new ArrayList<>();
+        for (ActivityLevel level : ActivityLevel.values()) {
+            rows.add(new InlineKeyboardRow(button(
+                    msg.t("profile.activity." + level.name()),
+                    CallbackData.of(PREFIX, ACTIVITY, level.name()))));
+        }
+        return card(msg.t("profile.ask_activity"), onboarding, rows.toArray(InlineKeyboardRow[]::new));
+    }
+
+    public RenderedCard goal(boolean onboarding) {
+        InlineKeyboardRow row = new InlineKeyboardRow();
+        for (Goal goal : Goal.values()) {
+            row.add(button(msg.t("profile.goal." + goal.name()), CallbackData.of(PREFIX, GOAL, goal.name())));
+        }
+        return card(msg.t("profile.ask_goal"), onboarding, row);
+    }
+
+    public RenderedCard norm(int kcal) {
+        return card(
+                msg.t("profile.norm_card", String.valueOf(kcal)),
+                true,
+                new InlineKeyboardRow(
+                        button(msg.t("profile.btn.accept"), CallbackData.of(PREFIX, OK)),
+                        button(msg.t("profile.btn.manual"), CallbackData.of(PREFIX, MANUAL))));
+    }
+
+    /** Matnli javob so'raydigan karta: onboarding'da "Keyinroq" tugmasi bilan. */
+    public RenderedCard prompt(String key, boolean onboarding) {
+        return card(msg.t(key), onboarding);
+    }
+
+    public RenderedCard targetPrompt(boolean onboarding, boolean manual) {
+        if (onboarding || !manual) {
+            return prompt("profile.ask_target", onboarding);
+        }
+        return card(
+                msg.t("profile.ask_target"),
+                false,
+                new InlineKeyboardRow(button(msg.t("profile.btn.auto"), CallbackData.of(PREFIX, AUTO))));
+    }
+
+    public RenderedCard reminderPrompt() {
+        return card(
+                msg.t("profile.ask_reminder"),
+                false,
+                new InlineKeyboardRow(button(
+                        msg.t("profile.btn.reminder_off"),
+                        CallbackData.of(PREFIX, REMINDER, OFF))));
+    }
+
+    public RenderedCard timezones() {
+        List<InlineKeyboardRow> rows = new ArrayList<>(ZONES.stream()
+                .map(zone -> new InlineKeyboardRow(button(zone, CallbackData.of(PREFIX, TIMEZONE, zone))))
+                .toList());
+        rows.add(new InlineKeyboardRow(button(
+                msg.t("profile.btn.other"),
+                CallbackData.of(PREFIX, TIMEZONE, OTHER))));
+        return new RenderedCard(msg.t("profile.ask_timezone"), markup(rows));
+    }
+
+    public RenderedCard view(AppUser u, UserProfile p) {
+        String none = msg.t("profile.none");
+        String text = msg.t(
+                "profile.view",
+                p.getSex() == null ? none : msg.t("profile.sex." + p.getSex().name()),
+                p.getBirthYear() == null ? none : String.valueOf(profileService.age(p)),
+                p.getHeightCm() == null ? none : msg.t("profile.unit.cm", String.valueOf(p.getHeightCm())),
+                p.getWeightKg() == null ? none : msg.t("profile.unit.kg", plain(p.getWeightKg())),
+                p.getActivity() == null ? none : msg.t("profile.activity." + p.getActivity().name()),
+                p.getGoal() == null ? none : msg.t("profile.goal." + p.getGoal().name()),
+                target(p, none),
+                u.getTimezone(),
+                u.isReminderEnabled() ? u.getReminderTime().toString() : msg.t("profile.reminder_off"));
+        List<InlineKeyboardRow> rows = new ArrayList<>();
+        InlineKeyboardRow row = new InlineKeyboardRow();
+        for (ProfileField field : ProfileField.values()) {
+            row.add(button(msg.t("profile.edit." + field.name()), CallbackData.of(PREFIX, EDIT, field.name())));
+            if (row.size() == 2) {
+                rows.add(row);
+                row = new InlineKeyboardRow();
+            }
+        }
+        if (!row.isEmpty()) {
+            rows.add(row);
+        }
+        return new RenderedCard(text, markup(rows));
+    }
+
+    private String plain(BigDecimal kg) {
+        return kg.stripTrailingZeros().toPlainString();
+    }
+
+    private String target(UserProfile p, String none) {
+        if (p.getDailyTargetKcal() == null) {
+            return none;
+        }
+        return msg.t(
+                p.isTargetManual() ? "profile.unit.kcal_manual" : "profile.unit.kcal",
+                String.valueOf(p.getDailyTargetKcal()));
+    }
+
+    // Onboarding'da har qadamga "Keyinroq" qo'shiladi
+    private RenderedCard card(String text, boolean onboarding, InlineKeyboardRow... rows) {
+        List<InlineKeyboardRow> all = new ArrayList<>(List.of(rows));
+        if (onboarding) {
+            all.add(new InlineKeyboardRow(button(msg.t("profile.btn.later"), CallbackData.of(PREFIX, LATER))));
+        }
+        return new RenderedCard(text, all.isEmpty() ? null : markup(all));
+    }
+
+    private InlineKeyboardMarkup markup(List<InlineKeyboardRow> rows) {
+        return InlineKeyboardMarkup.builder().keyboard(rows).build();
+    }
+
+    private InlineKeyboardButton button(String text, CallbackData data) {
+        return InlineKeyboardButton.builder().text(text).callbackData(data.encode()).build();
+    }
+}

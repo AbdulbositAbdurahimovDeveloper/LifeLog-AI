@@ -31,3 +31,8 @@ lifelog:
     album-wait: 2s
     max-clarification-rounds: 2
     draft-ttl: 24h
+  norm:
+    min-age: 18
+    activity-factors: { SEDENTARY: 1.2, LIGHT: 1.375, MODERATE: 1.55, ACTIVE: 1.725, VERY_ACTIVE: 1.9 }
+    goal-factors: { LOSE: 0.80, MAINTAIN: 1.00, GAIN: 1.15 }
+    lose-floor: { FEMALE: 1200, MALE: 1500 }

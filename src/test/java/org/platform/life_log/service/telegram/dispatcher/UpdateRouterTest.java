@@ -95,7 +95,7 @@ class UpdateRouterTest extends AbstractIntegrationTest {
             return new StateHandler() {
                 @Override
                 public Set<UserState> states() {
-                    return Set.of(UserState.PROFILE_AGE);
+                    return Set.of(UserState.ADMIN_USER_LIMIT);
                 }
 
                 @Override
@@ -195,7 +195,7 @@ class UpdateRouterTest extends AbstractIntegrationTest {
     @Test
     void command_clearsState_beforeHandling() {
         AppUser user = approvedUser();
-        stateService.set(user, UserState.PROFILE_AGE, Map.of());
+        stateService.set(user, UserState.ADMIN_USER_LIMIT, Map.of());
 
         router.handle(messageUpdate("/ping"));
 
@@ -206,18 +206,18 @@ class UpdateRouterTest extends AbstractIntegrationTest {
     @Test
     void text_withState_goesToStateHandler() {
         AppUser user = approvedUser();
-        stateService.set(user, UserState.PROFILE_AGE, Map.of());
+        stateService.set(user, UserState.ADMIN_USER_LIMIT, Map.of());
 
         router.handle(messageUpdate("25"));
 
         assertThat(EVENTS).containsExactly("state:25");
-        assertThat(userRepository.findByIdOrThrow(user.getId()).getState()).isEqualTo(UserState.PROFILE_AGE);
+        assertThat(userRepository.findByIdOrThrow(user.getId()).getState()).isEqualTo(UserState.ADMIN_USER_LIMIT);
     }
 
     @Test
     void photo_withState_clearsState_andReachesMessageHandler() {
         AppUser user = approvedUser();
-        stateService.set(user, UserState.PROFILE_AGE, Map.of());
+        stateService.set(user, UserState.ADMIN_USER_LIMIT, Map.of());
 
         router.handle(photoUpdate());
 
@@ -244,7 +244,9 @@ class UpdateRouterTest extends AbstractIntegrationTest {
     private AppUser approvedUser() {
         AppUser admin = userService.upsertFromTelegram(tgUser(1)).user();
         AppUser user = userService.upsertFromTelegram(tgUser(USER_TG_ID)).user();
-        return userService.approve(user.getId(), admin);
+        AppUser approved = userService.approve(user.getId(), admin);
+        api.reset();
+        return approved;
     }
 
     private static User tgUser(long id) {

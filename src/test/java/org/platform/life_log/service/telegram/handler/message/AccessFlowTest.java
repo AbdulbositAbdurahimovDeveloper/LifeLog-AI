@@ -129,10 +129,12 @@ class AccessFlowTest extends AbstractIntegrationTest {
         router.handle(callbackUpdate(ADMIN_TG_ID, "cb1", "aa:y:" + userId));
 
         assertThat(userRepository.findByIdOrThrow(userId).getRole()).isEqualTo(Role.USER);
-        assertThat(api.sent).hasSize(1);
-        assertThat(api.sent.get(0).chatId()).isEqualTo(USER_TG_ID);
-        assertThat(api.sent.get(0).text()).isEqualTo(msg.t("access.granted"));
-        assertThat(api.sent.get(0).markup()).isInstanceOf(ReplyKeyboardMarkup.class);
+        // Onboarding birinchi savoli (jins) tasdiq tranzaksiyasi tugagach, "ruxsat berildi"dan oldin yuboriladi
+        assertThat(api.sent).hasSize(2);
+        assertThat(api.sent.get(0).text()).isEqualTo(msg.t("profile.ask_sex"));
+        assertThat(api.sent.get(1).chatId()).isEqualTo(USER_TG_ID);
+        assertThat(api.sent.get(1).text()).isEqualTo(msg.t("access.granted"));
+        assertThat(api.sent.get(1).markup()).isInstanceOf(ReplyKeyboardMarkup.class);
         assertThat(api.edited).hasSize(1);
         assertThat(api.edited.get(0).chatId()).isEqualTo(ADMIN_TG_ID);
         assertThat(api.edited.get(0).messageId()).isEqualTo(CARD_MESSAGE_ID);

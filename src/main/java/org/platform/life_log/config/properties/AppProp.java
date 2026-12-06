@@ -1,5 +1,6 @@
 package org.platform.life_log.config.properties;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
@@ -7,7 +8,10 @@ import java.util.Locale;
 import java.util.Map;
 import lombok.Getter;
 import lombok.Setter;
+import org.platform.life_log.enums.ActivityLevel;
 import org.platform.life_log.enums.AiProvider;
+import org.platform.life_log.enums.Goal;
+import org.platform.life_log.enums.Sex;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,6 +29,17 @@ public class AppProp {
     private Ai ai = new Ai();
     private Meal meal = new Meal();
     private S3 s3 = new S3();
+    private Norm norm = new Norm();
+
+    @Getter
+    @Setter
+    public static class Norm {
+
+        private int minAge = 18;
+        private Map<ActivityLevel, BigDecimal> activityFactors = new HashMap<>();
+        private Map<Goal, BigDecimal> goalFactors = new HashMap<>();
+        private Map<Sex, Integer> loseFloor = new HashMap<>();
+    }
 
     @Getter
     @Setter

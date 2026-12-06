@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.TimeoutException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.config.properties.AppProp;
@@ -22,9 +21,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClientRequestException;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
-import reactor.core.publisher.Mono;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -113,7 +109,8 @@ public class OpenAiCompatibleAdapter implements AiAdapter {
 
     private ModelInfo openAiModel(JsonNode item) {
         String id = item.path("id").asString("");
-        if (id.isEmpty() || NON_CHAT_MARKERS.stream().anyMatch(id::contains)) {
+        if (id.isEmpty() || NON_CHAT_MARKERS.stream()
+                .anyMatch(id::contains)) {
             return null;
         }
         return new ModelInfo(id, item.path("name").asString(id), null, null, null);
@@ -176,9 +173,9 @@ public class OpenAiCompatibleAdapter implements AiAdapter {
         String raw = request.retrieve()
                 .bodyToMono(String.class)
                 .timeout(appProp.getAi().getTimeout())
-                .onErrorMap(e -> toAiException(provider, e))
+                .onErrorMap(e -> AiHttp.toAiException(provider, e, jsonMapper))
                 .block();
-        return jsonMapper.readTree(raw);
+        return AiHttp.parse(provider, raw, jsonMapper);
     }
 
     private WebClient client(AiProvider provider) {
@@ -192,37 +189,5 @@ public class OpenAiCompatibleAdapter implements AiAdapter {
                     }
                 })
                 .build();
-    }
-
-    // Xabarga kalit, sarlavha yoki tana qo'yilmaydi: faqat provayder, status va kod
-    private AiHttpException toAiException(AiProvider provider, Throwable e) {
-        if (e instanceof WebClientResponseException http) {
-            int status = http.getStatusCode().value();
-            String code = errorCode(http.getResponseBodyAsString(), status);
-            log.warn("AI request failed. provider={}, status={}, code={}", provider, status, code);
-            return new AiHttpException(status, code, status >= 500,
-                    "AI request failed. provider=" + provider + ", status=" + status + ", code=" + code);
-        }
-        if (e instanceof TimeoutException) {
-            return new AiHttpException(0, "timeout", true, "AI request timed out. provider=" + provider);
-        }
-        if (e instanceof WebClientRequestException) {
-            return new AiHttpException(0, "connection", true, "AI connection failed. provider=" + provider);
-        }
-        return new AiHttpException(0, "unexpected", false, "AI request failed. provider=" + provider);
-    }
-
-    private String errorCode(String responseBody, int status) {
-        try {
-            JsonNode error = jsonMapper.readTree(responseBody).path("error");
-            for (String field : List.of("code", "type")) {
-                if (error.path(field).isString() && !error.path(field).asString().isBlank()) {
-                    return error.path(field).asString();
-                }
-            }
-        } catch (RuntimeException ignored) {
-            // javob JSON emas: status kodi yetarli
-        }
-        return "http_" + status;
     }
 }

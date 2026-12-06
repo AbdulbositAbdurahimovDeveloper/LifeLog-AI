@@ -174,6 +174,22 @@ class OpenAiCompatibleAdapterTest {
                 });
     }
 
+    @Test
+    void malformed200Body_mapsToNonRetryableBadResponse() {
+        server.enqueueJson(200, "<html>proxy</html>");
+        server.enqueueJson(200, "");
+        var call = new AiCall("gpt-4o", "s", List.of(textTurn("hi")), false);
+
+        for (int i = 0; i < 2; i++) {
+            assertThatThrownBy(() -> adapter.complete(AiProvider.OPENAI, call))
+                    .isInstanceOfSatisfying(AiHttpException.class, e -> {
+                        assertThat(e.code()).isEqualTo("bad_response");
+                        assertThat(e.retryable()).isFalse();
+                        assertThat(e.getMessage()).doesNotContain("proxy");
+                    });
+        }
+    }
+
     private static AiTurn textTurn(String text) {
         return new AiTurn(AiTurn.Speaker.USER, text, List.of());
     }

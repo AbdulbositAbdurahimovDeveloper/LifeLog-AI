@@ -23,8 +23,21 @@ services:
       timeout: 5s
       retries: 10
 
-  # Redis bu yerda yo'q: kompyuterdagi mavjud `redis` konteyneri (6379) ishlatiladi,
-  # boshqa loyihalardan ajratish uchun alohida DB raqami (REDIS_DATABASE) bilan.
+  # Alohida Redis: umumiy `redis` konteyneri (172.18.0.x) VPN (tun0) marshruti bilan to'qnashadi,
+  # shuning uchun loyihaning o'z tarmog'ida. Host porti 6379 band bo'lgani uchun 6380.
+  redis:
+    image: redis:7-alpine
+    container_name: lifelog-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"   # .env dagi REDIS_PORT ham 6380 bo'lishi kerak
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   # Rasmlar uchun S3-mos saqlash: MinIO (rasmiy image endi chiqmaydi, Chainguard manba koddan quradi).
   minio:
@@ -44,3 +57,4 @@ services:
 volumes:
   postgres-data:
   minio-data:
+  redis-data:

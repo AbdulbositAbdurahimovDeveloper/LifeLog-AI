@@ -89,10 +89,11 @@ public class Keyboards {
                 .build();
     }
 
-    public InlineKeyboardMarkup mealDelete(long mealId) {
+    /** listMessageId: ovqat ochilgan kun ro'yxati xabari (o'chirilgach u ham yangilanadi). */
+    public InlineKeyboardMarkup mealDelete(long mealId, long listMessageId) {
         return InlineKeyboardMarkup.builder()
                 .keyboardRow(new InlineKeyboardRow(
-                        button(msg.t("history.delete"), CallbackData.of(HISTORY, "x", mealId))))
+                        button(msg.t("history.delete"), CallbackData.of(HISTORY, "x", mealId, listMessageId))))
                 .build();
     }
 

@@ -60,7 +60,7 @@ public class HistoryCallbackHandler implements CallbackHandler {
         return switch (data.arg(0)) {
             case DAY -> showDay(ctx, data.longArg(1));
             case VIEW -> showMeal(ctx, data.longArg(1));
-            case DELETE -> deleteMeal(ctx, data.longArg(1));
+            case DELETE -> deleteMeal(ctx, data);
             default -> null;
         };
     }
@@ -85,7 +85,7 @@ public class HistoryCallbackHandler implements CallbackHandler {
             return msg.t("meal.stale");
         }
         String details = cardRenderer.details(meal);
-        InlineKeyboardMarkup keyboard = keyboards.mealDelete(mealId);
+        InlineKeyboardMarkup keyboard = keyboards.mealDelete(mealId, ctx.callback().getMessage().getMessageId());
         attachmentService.firstForMeal(mealId).ifPresentOrElse(
                 attachment -> api.sendPhoto(
                         ctx.chatId(),
@@ -96,8 +96,10 @@ public class HistoryCallbackHandler implements CallbackHandler {
         return null;
     }
 
-    // Ovqat kartasi xulosaga aylanadi: nima, qachon o'chirildi va kun kaloriyasi qanchadan qanchaga tushdi
-    private String deleteMeal(BotContext ctx, long mealId) {
+    // Ovqat kartasi xulosaga aylanadi: nima, qachon o'chirildi va kun kaloriyasi qanchadan qanchaga tushdi.
+    // Ovqat ochilgan kun ro'yxati ham yangilanadi (eski tugmada uning id'si yo'q: unda tegilmaydi).
+    private String deleteMeal(BotContext ctx, CallbackData data) {
+        long mealId = data.longArg(1);
         AppUser u = ctx.user();
         Meal meal;
         try {
@@ -120,6 +122,13 @@ public class HistoryCallbackHandler implements CallbackHandler {
         } catch (RuntimeException e) {
             log.warn("Deleted meal card update failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
             api.sendMessage(ctx.chatId(), HtmlText.plain(text), null);
+        }
+        if (data.args().size() > 2) {
+            try {
+                flow.show(u, ctx.chatId(), data.longArg(2), meal.getLocalDate());
+            } catch (RuntimeException e) {
+                log.warn("Day list refresh failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
+            }
         }
         return null;
     }

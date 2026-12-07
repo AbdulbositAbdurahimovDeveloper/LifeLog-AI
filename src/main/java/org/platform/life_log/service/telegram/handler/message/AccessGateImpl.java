@@ -8,6 +8,7 @@ import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.callback.AccessCallbackHandler;
 import org.platform.life_log.service.telegram.handler.contract.AccessGate;
 import org.platform.life_log.service.telegram.sender.AdminNotifier;
+import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.Msg;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -57,8 +58,8 @@ public class AccessGateImpl implements AccessGate {
     private InlineKeyboardMarkup approveRejectButtons(long userId) {
         return InlineKeyboardMarkup.builder()
                 .keyboardRow(new InlineKeyboardRow(
-                        button("access.btn.approve", AccessCallbackHandler.APPROVE, userId),
-                        button("access.btn.reject", AccessCallbackHandler.REJECT, userId)))
+                        ButtonStyle.success(button("access.btn.approve", AccessCallbackHandler.APPROVE, userId)),
+                        ButtonStyle.danger(button("access.btn.reject", AccessCallbackHandler.REJECT, userId))))
                 .build();
     }
 

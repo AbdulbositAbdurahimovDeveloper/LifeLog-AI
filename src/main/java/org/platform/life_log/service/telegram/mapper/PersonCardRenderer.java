@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.UserProfile;
 import org.platform.life_log.payload.telegram.RenderedCard;
+import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.HtmlText;
@@ -104,7 +105,7 @@ public class PersonCardRenderer {
                         button(msg.t("admin.btn.make_user"), role(id, "U")),
                         button(msg.t("admin.btn.make_admin"), role(id, "A"))),
                 new InlineKeyboardRow(
-                        button(msg.t("admin.btn.block"), role(id, "B")),
+                        ButtonStyle.danger(button(msg.t("admin.btn.block"), role(id, "B"))),
                         button(msg.t("admin.btn.limit"), CallbackData.of(PREFIX, LIMIT, id))),
                 new InlineKeyboardRow(button(msg.t("admin.btn.back"), CallbackData.of(PREFIX, LIST, 0))));
         return new RenderedCard(text, markup(rows));

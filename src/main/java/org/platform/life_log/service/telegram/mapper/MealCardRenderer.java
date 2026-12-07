@@ -15,6 +15,7 @@ import org.platform.life_log.payload.records.MealTotals;
 import org.platform.life_log.payload.telegram.RenderedCard;
 import org.platform.life_log.service.ai.food.AnalysisParser;
 import org.platform.life_log.service.meal.NutritionCalculator;
+import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
@@ -113,9 +114,9 @@ public class MealCardRenderer {
         int qIdx = meal.getClarificationRound() * 100 + meal.getQuestionIndex();
         question.ifPresent(q -> rows.addAll(questionRows(q, id, qIdx)));
         rows.add(new InlineKeyboardRow(
-                button(msg.t("meal.btn.confirm"), CallbackData.of(MEAL, "y", id)),
+                ButtonStyle.success(button(msg.t("meal.btn.confirm"), CallbackData.of(MEAL, "y", id))),
                 button(msg.t("meal.btn.edit"), CallbackData.of("e", MEAL, id)),
-                button(msg.t("meal.btn.cancel"), CallbackData.of(MEAL, "n", id))));
+                ButtonStyle.danger(button(msg.t("meal.btn.cancel"), CallbackData.of(MEAL, "n", id)))));
         return rows;
     }
 

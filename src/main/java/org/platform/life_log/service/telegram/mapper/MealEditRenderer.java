@@ -8,6 +8,7 @@ import org.platform.life_log.entity.MealItem;
 import org.platform.life_log.enums.MealType;
 import org.platform.life_log.payload.telegram.RenderedCard;
 import org.platform.life_log.service.meal.NutritionCalculator;
+import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
@@ -56,7 +57,7 @@ public class MealEditRenderer {
                 new InlineKeyboardRow(
                         button(msg.t("meal.edit.grams"), itemData("g", id, pos)),
                         button(msg.t("meal.edit.name"), itemData("r", id, pos)),
-                        button(msg.t("meal.edit.delete"), itemData("d", id, pos))),
+                        ButtonStyle.danger(button(msg.t("meal.edit.delete"), itemData("d", id, pos)))),
                 new InlineKeyboardRow(button(msg.t("meal.edit.back"), CallbackData.of(EDIT, "m", id))));
         return new RenderedCard(cardRenderer.itemLine(item), markup(rows));
     }

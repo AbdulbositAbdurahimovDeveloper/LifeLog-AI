@@ -23,6 +23,7 @@ import org.platform.life_log.service.meal.NutritionCalculator;
 import org.platform.life_log.service.telegram.mapper.DayCardRenderer;
 import org.platform.life_log.service.telegram.mapper.ReportFormatter;
 import org.platform.life_log.service.telegram.session.CardMessenger;
+import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.HtmlText;
 import org.platform.life_log.utils.Msg;
@@ -94,10 +95,10 @@ public class EveningSummaryJob {
                     msg.t("meal.type." + m.getMealType().name()),
                     HtmlText.escape(title),
                     Numbers.group(NutritionCalculator.totals(m.getItems()).kcal())));
-            rows.add(new InlineKeyboardRow(InlineKeyboardButton.builder()
+            rows.add(new InlineKeyboardRow(ButtonStyle.success(InlineKeyboardButton.builder()
                     .text(cut(msg.t("summary.draft_btn", title)))
                     .callbackData(CallbackData.of("m", "s", m.getId()).encode())
-                    .build()));
+                    .build())));
         }
         InlineKeyboardMarkup keyboard = rows.isEmpty() ? null : InlineKeyboardMarkup.builder().keyboard(rows).build();
         // Bugungi kun kartasi (bo'sh kunda ham: maqsad ko'rinadi) va ostida kun yakuni

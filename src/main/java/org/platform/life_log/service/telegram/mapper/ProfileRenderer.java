@@ -12,6 +12,7 @@ import org.platform.life_log.enums.ProfileField;
 import org.platform.life_log.enums.Sex;
 import org.platform.life_log.payload.telegram.RenderedCard;
 import org.platform.life_log.service.contract.ProfileService;
+import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
@@ -83,7 +84,7 @@ public class ProfileRenderer {
                 msg.t("profile.norm_card", String.valueOf(kcal)),
                 true,
                 new InlineKeyboardRow(
-                        button(msg.t("profile.btn.accept"), CallbackData.of(PREFIX, OK)),
+                        ButtonStyle.success(button(msg.t("profile.btn.accept"), CallbackData.of(PREFIX, OK))),
                         button(msg.t("profile.btn.manual"), CallbackData.of(PREFIX, MANUAL))));
     }
 

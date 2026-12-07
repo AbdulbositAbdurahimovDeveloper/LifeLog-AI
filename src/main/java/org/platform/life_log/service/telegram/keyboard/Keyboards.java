@@ -13,6 +13,7 @@ import org.platform.life_log.enums.Role;
 import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.payload.records.DaySummary;
 import org.platform.life_log.payload.records.MealRow;
+import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.Msg;
@@ -93,7 +94,9 @@ public class Keyboards {
     public InlineKeyboardMarkup mealDelete(long mealId, long listMessageId) {
         return InlineKeyboardMarkup.builder()
                 .keyboardRow(new InlineKeyboardRow(
-                        button(msg.t("history.delete"), CallbackData.of(HISTORY, "x", mealId, listMessageId))))
+                        ButtonStyle.danger(button(
+                                msg.t("history.delete"),
+                                CallbackData.of(HISTORY, "x", mealId, listMessageId)))))
                 .build();
     }
 
@@ -140,14 +143,15 @@ public class Keyboards {
             boolean testOk) {
         List<InlineKeyboardRow> rows = new ArrayList<>();
         if (hasCandidate && testOk) {
-            rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.activate"), CallbackData.of(ADMIN, "ma"))));
+            rows.add(new InlineKeyboardRow(
+                    ButtonStyle.success(button(msg.t("admin.btn.activate"), CallbackData.of(ADMIN, "ma")))));
         } else if (hasCandidate && !testMode) {
             rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.test"), CallbackData.of(ADMIN, "mt"))));
         }
         String pick = hasCandidate || hasActive ? "admin.btn.change" : "admin.btn.pick";
         InlineKeyboardRow bottom = new InlineKeyboardRow(button(msg.t(pick), CallbackData.of(ADMIN, "pv")));
         if (hasCandidate) {
-            bottom.add(button(msg.t("admin.btn.cancel"), CallbackData.of(ADMIN, "mc")));
+            bottom.add(ButtonStyle.danger(button(msg.t("admin.btn.cancel"), CallbackData.of(ADMIN, "mc"))));
         }
         rows.add(bottom);
         return InlineKeyboardMarkup.builder().keyboard(rows).build();

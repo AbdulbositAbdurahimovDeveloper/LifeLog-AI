@@ -4,11 +4,15 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
+import org.platform.life_log.payload.records.UsageSummary;
 import org.platform.life_log.payload.telegram.BotContext;
+import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.service.contract.StatsService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.MessageHandler;
 import org.platform.life_log.service.telegram.mapper.StatsFormatter;
+import org.platform.life_log.service.telegram.mapper.StatsImageRenderer;
+import org.platform.life_log.service.telegram.session.CardMessenger;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +29,8 @@ public class StatsHandler implements MessageHandler {
 
     private final StatsService statsService;
     private final StatsFormatter formatter;
+    private final StatsImageRenderer images;
+    private final CardMessenger messenger;
     private final TelegramApi api;
     private final Msg msg;
     private final Clock clock;
@@ -43,12 +49,20 @@ public class StatsHandler implements MessageHandler {
         ZoneId zone = ZoneId.of(ctx.user().getTimezone());
         LocalDate today = LocalDate.now(clock.withZone(zone));
         LocalDate monthStart = today.withDayOfMonth(1);
-        String text = formatter.format(
-                statsService.overall(today, today, zone),
-                statsService.overall(monthStart, today, zone),
-                statsService.overall(EPOCH, today, zone),
+        UsageSummary day = statsService.overall(today, today, zone);
+        UsageSummary month = statsService.overall(monthStart, today, zone);
+        UsageSummary total = statsService.overall(EPOCH, today, zone);
+        String caption = formatter.format(
+                day,
+                month,
+                total,
                 statsService.topUsers(monthStart, today, zone, TOP_USERS),
                 statsService.perModel(monthStart, today, zone));
-        api.sendMessage(ctx.chatId(), text, null);
+        messenger.image(
+                ctx.chatId(),
+                MessageRef.NONE,
+                () -> images.render(today, day, month, total),
+                caption,
+                null);
     }
 }

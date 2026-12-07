@@ -68,6 +68,24 @@ public class TelegramApiImpl implements TelegramApi {
     }
 
     @Override
+    public void editHtml(long chatId, long messageId, String html, InlineKeyboardMarkup markup) {
+        EditMessageText method = EditMessageText.builder()
+                .chatId(chatId)
+                .messageId((int) messageId)
+                .text(html)
+                .parseMode("HTML")
+                .replyMarkup(markup)
+                .build();
+        try {
+            call("editHtml", () -> client.execute(method));
+        } catch (TelegramCallException e) {
+            if (e.getMessage() == null || !e.getMessage().contains("message is not modified")) {
+                throw e;
+            }
+        }
+    }
+
+    @Override
     public void editMessageReplyMarkup(long chatId, long messageId, InlineKeyboardMarkup markup) {
         EditMessageReplyMarkup method = EditMessageReplyMarkup.builder()
                 .chatId(chatId)

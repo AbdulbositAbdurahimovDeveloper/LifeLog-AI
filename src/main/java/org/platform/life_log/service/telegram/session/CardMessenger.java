@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.utils.HtmlText;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 
@@ -38,7 +39,7 @@ public class CardMessenger {
             text(
                     chatId,
                     at,
-                    plainText(caption),
+                    HtmlText.plain(caption),
                     markup);
             return;
         }
@@ -98,13 +99,6 @@ public class CardMessenger {
         }
         discard(chatId, at.messageId());
         api.sendMessage(chatId, text, markup);
-    }
-
-    private static String plainText(String caption) {
-        return caption.replaceAll("<[^>]+>", "")
-                .replace("&lt;", "<")
-                .replace("&gt;", ">")
-                .replace("&amp;", "&");
     }
 
     private void discard(long chatId, Long messageId) {

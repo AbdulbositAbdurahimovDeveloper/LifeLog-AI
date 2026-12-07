@@ -3,12 +3,10 @@ package org.platform.life_log.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +30,6 @@ import org.platform.life_log.repository.MealRepository;
 import org.platform.life_log.service.contract.FoodReferenceService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.meal.MealTypeResolver;
-import org.platform.life_log.service.meal.NutritionCalculator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -203,18 +200,6 @@ public class MealServiceImpl implements MealService {
     public int expireDrafts(Instant now) {
         Instant cutoff = now.minus(appProp.getMeal().getDraftTtl());
         return mealRepository.updateStatusCreatedBefore(MealStatus.DRAFT, MealStatus.CANCELLED, cutoff);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public int todayTotalKcal(AppUser u) {
-        LocalDate today = LocalDate.now(clock.withZone(ZoneId.of(u.getTimezone())));
-        List<MealItem> items = mealRepository
-                .findByUserIdAndStatusAndLocalDate(u.getId(), MealStatus.SAVED, today)
-                .stream()
-                .flatMap(meal -> meal.getItems().stream())
-                .toList();
-        return NutritionCalculator.totals(items).kcal();
     }
 
     private Meal load(AppUser u, long mealId) {

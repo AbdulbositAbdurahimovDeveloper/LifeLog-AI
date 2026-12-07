@@ -15,14 +15,18 @@ import org.platform.life_log.entity.MealItem;
 import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.payload.records.DaySummary;
+import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.repository.AppUserRepository;
 import org.platform.life_log.repository.MealRepository;
 import org.platform.life_log.service.contract.DailySummaryService;
 import org.platform.life_log.service.meal.NutritionCalculator;
-import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.service.telegram.mapper.DayCardRenderer;
 import org.platform.life_log.service.telegram.mapper.ReportFormatter;
+import org.platform.life_log.service.telegram.session.CardMessenger;
 import org.platform.life_log.service.telegram.util.CallbackData;
+import org.platform.life_log.utils.HtmlText;
 import org.platform.life_log.utils.Msg;
+import org.platform.life_log.utils.Numbers;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
@@ -45,7 +49,8 @@ public class EveningSummaryJob {
     private final MealRepository mealRepository;
     private final DailySummaryService summaryService;
     private final ReportFormatter formatter;
-    private final TelegramApi api;
+    private final DayCardRenderer dayCards;
+    private final CardMessenger messenger;
     private final Msg msg;
     private final Clock clock;
 
@@ -80,29 +85,28 @@ public class EveningSummaryJob {
                 u.getId(),
                 MealStatus.DRAFT,
                 today);
-        if (summary.meals().isEmpty() && drafts.isEmpty()) {
-            api.sendMessage(u.getTelegramId(), msg.t("summary.empty"), null);
-            return;
-        }
-        List<String> lines = new ArrayList<>(List.of(formatter.day(summary, true)));
+        List<String> draftLines = new ArrayList<>();
         List<InlineKeyboardRow> rows = new ArrayList<>();
-        if (!drafts.isEmpty()) {
-            lines.add("");
-            lines.add(msg.t("summary.drafts"));
-        }
         for (Meal m : drafts) {
             String title = title(m);
-            lines.add(msg.t(
+            draftLines.add(msg.t(
                     "summary.draft_line",
-                    title,
-                    String.valueOf(NutritionCalculator.totals(m.getItems()).kcal())));
+                    msg.t("meal.type." + m.getMealType().name()),
+                    HtmlText.escape(title),
+                    Numbers.group(NutritionCalculator.totals(m.getItems()).kcal())));
             rows.add(new InlineKeyboardRow(InlineKeyboardButton.builder()
                     .text(cut(msg.t("summary.draft_btn", title)))
                     .callbackData(CallbackData.of("m", "s", m.getId()).encode())
                     .build()));
         }
         InlineKeyboardMarkup keyboard = rows.isEmpty() ? null : InlineKeyboardMarkup.builder().keyboard(rows).build();
-        api.sendMessage(u.getTelegramId(), String.join("\n", lines), keyboard);
+        // Bugungi kun kartasi (bo'sh kunda ham: maqsad ko'rinadi) va ostida kun yakuni
+        messenger.image(
+                u.getTelegramId(),
+                MessageRef.NONE,
+                () -> dayCards.render(summary, true),
+                formatter.eveningCaption(summary, draftLines),
+                keyboard);
     }
 
     private String title(Meal meal) {

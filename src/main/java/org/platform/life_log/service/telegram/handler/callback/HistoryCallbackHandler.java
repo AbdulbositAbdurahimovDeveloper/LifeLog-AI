@@ -1,21 +1,27 @@
 package org.platform.life_log.service.telegram.handler.callback;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Meal;
 import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
 import org.platform.life_log.payload.telegram.BotContext;
+import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.service.contract.AttachmentService;
+import org.platform.life_log.service.contract.DailySummaryService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.CallbackHandler;
 import org.platform.life_log.service.telegram.keyboard.Keyboards;
 import org.platform.life_log.service.telegram.mapper.MealCardRenderer;
+import org.platform.life_log.service.telegram.mapper.MealChangeFormatter;
 import org.platform.life_log.service.telegram.session.HistoryFlow;
 import org.platform.life_log.service.telegram.util.CallbackData;
+import org.platform.life_log.utils.HtmlText;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
@@ -24,6 +30,7 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMa
  * Created by: Abdulbosit
  * DateTime: 12/9/26 11:00
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class HistoryCallbackHandler implements CallbackHandler {
@@ -36,6 +43,8 @@ public class HistoryCallbackHandler implements CallbackHandler {
     private final MealService mealService;
     private final AttachmentService attachmentService;
     private final MealCardRenderer cardRenderer;
+    private final MealChangeFormatter changes;
+    private final DailySummaryService summaryService;
     private final HistoryFlow flow;
     private final Keyboards keyboards;
     private final TelegramApi api;
@@ -87,13 +96,31 @@ public class HistoryCallbackHandler implements CallbackHandler {
         return null;
     }
 
+    // Ovqat kartasi xulosaga aylanadi: nima, qachon o'chirildi va kun kaloriyasi qanchadan qanchaga tushdi
     private String deleteMeal(BotContext ctx, long mealId) {
+        AppUser u = ctx.user();
+        Meal meal;
         try {
-            mealService.softDelete(ctx.user(), mealId);
+            meal = mealService.softDelete(u, mealId);
         } catch (MealNotFoundException | MealNotActiveException e) {
             return msg.t("meal.stale");
         }
-        api.sendMessage(ctx.chatId(), msg.t("history.deleted"), null);
+        String text = changes.deleted(
+                meal,
+                summaryService.day(u, meal.getLocalDate()),
+                summaryService.today(u),
+                ZoneId.of(u.getTimezone()));
+        MessageRef at = MessageRef.of(ctx);
+        try {
+            if (at.photo()) {
+                api.editCaption(ctx.chatId(), at.messageId(), text, null);
+            } else {
+                api.editHtml(ctx.chatId(), at.messageId(), text, null);
+            }
+        } catch (RuntimeException e) {
+            log.warn("Deleted meal card update failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
+            api.sendMessage(ctx.chatId(), HtmlText.plain(text), null);
+        }
         return null;
     }
 }

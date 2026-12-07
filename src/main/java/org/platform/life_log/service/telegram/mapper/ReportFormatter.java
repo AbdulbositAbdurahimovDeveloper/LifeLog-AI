@@ -24,6 +24,8 @@ public class ReportFormatter {
 
     private static final int CAPTION_LIMIT = 1024;
     private static final int CAPTION_RESERVE = 60;
+    private static final int EVENING_BODY_LIMIT = 600;
+    private static final int MAX_DRAFTS = 5;
     private static final int BAR_CELLS = 10;
     private static final String FILLED = "█";
     private static final String EMPTY = "░";
@@ -44,7 +46,7 @@ public class ReportFormatter {
                 "",
                 typeLine(s),
                 totalLine(s)));
-        remainingLine(s).ifPresent(lines::add);
+        statusLine(s).ifPresent(lines::add);
         lines.add(msg.t(
                 "report.macros",
                 String.valueOf(totals.protein()),
@@ -58,6 +60,39 @@ public class ReportFormatter {
      * Telegram limiti 1024 belgi, shuning uchun uzun ro'yxat qisqartiriladi.
      */
     public String dayCaption(DaySummary s) {
+        return dayCaption(s, CAPTION_LIMIT - CAPTION_RESERVE);
+    }
+
+    /**
+     * Kechki xabar izohi (Telegram HTML): sarlavha, ovqatlar turi bo'yicha, jami va holat, saqlanmagan ovqatlar.
+     * drafts: tayyor (escape qilingan) qatorlar.
+     */
+    public String eveningCaption(DaySummary s, List<String> drafts) {
+        StringBuilder sb = new StringBuilder(msg.t("summary.title", dates.full(s.date())));
+        if (s.meals().isEmpty() && drafts.isEmpty()) {
+            return sb.append("\n\n").append(msg.t("summary.empty")).toString();
+        }
+        if (!s.meals().isEmpty()) {
+            sb.append("\n\n").append(dayCaption(s, EVENING_BODY_LIMIT));
+            String total = Numbers.group(s.totals().kcal());
+            sb.append("\n\n").append(s.target().isPresent()
+                    ? msg.t("summary.total_target", total, Numbers.group(s.target().getAsInt()))
+                    : msg.t("summary.total", total));
+            statusLine(s).ifPresent(status -> sb.append("\n").append(msg.t("summary.status", status)));
+        }
+        if (!drafts.isEmpty()) {
+            sb.append("\n\n").append(msg.t("summary.drafts"));
+            drafts.stream().limit(MAX_DRAFTS).forEach(line -> sb.append("\n").append(line));
+            if (drafts.size() > MAX_DRAFTS) {
+                sb.append("\n").append(msg.t("card.more", String.valueOf(drafts.size() - MAX_DRAFTS)));
+            }
+            sb.append("\n").append(msg.t("summary.drafts_hint"));
+        }
+        return sb.toString();
+    }
+
+    // limit: ovqatlar ro'yxati uchun joy (izohning qolgani sarlavha va jamiga)
+    private String dayCaption(DaySummary s, int limit) {
         if (s.meals().isEmpty()) {
             return msg.t("report.empty_day");
         }
@@ -75,7 +110,7 @@ public class ReportFormatter {
             int omitted = 0;
             for (MealRow row : rows) {
                 String line = "\n" + msg.t("report.caption_item", html(row.title()), Numbers.group(row.kcal()));
-                if (sb.length() + line.length() > CAPTION_LIMIT - CAPTION_RESERVE) {
+                if (sb.length() + line.length() > limit) {
                     omitted++;
                 } else {
                     sb.append(line);
@@ -145,8 +180,8 @@ public class ReportFormatter {
                 msg.t("profile.goal." + goal(s).name()));
     }
 
-    // Maqsad yo'q (null) bo'lsa, saqlash qoidasi
-    private Optional<String> remainingLine(DaySummary s) {
+    /** Maqsadga nisbatan holat ("Qoldi: 1 887 kkal"); maqsad yo'q bo'lsa bo'sh. Goal null bo'lsa, saqlash qoidasi. */
+    public Optional<String> statusLine(DaySummary s) {
         if (s.target().isEmpty()) {
             return java.util.Optional.empty();
         }

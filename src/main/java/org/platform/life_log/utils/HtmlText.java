@@ -14,4 +14,12 @@ public final class HtmlText {
     public static String escape(String text) {
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
+
+    /** HTML izohdan oddiy matn (parse mode'siz yuboriladigan zaxira xabar uchun). */
+    public static String plain(String html) {
+        return html.replaceAll("<[^>]+>", "")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&amp;", "&");
+    }
 }

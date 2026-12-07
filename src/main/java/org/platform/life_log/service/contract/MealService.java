@@ -48,6 +48,4 @@ public interface MealService {
     Meal softDelete(AppUser u, long mealId);
 
     int expireDrafts(Instant now);
-
-    int todayTotalKcal(AppUser u);
 }

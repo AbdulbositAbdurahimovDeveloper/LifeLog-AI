@@ -15,6 +15,9 @@ public interface TelegramApi {
 
     void editMessageText(long chatId, long messageId, String text, InlineKeyboardMarkup markup);
 
+    /** Matnli xabarni Telegram HTML bilan tahrirlaydi (tashqi matn chaqiruvchida escape qilingan). */
+    void editHtml(long chatId, long messageId, String html, InlineKeyboardMarkup markup);
+
     /** Matn yoki izohga tegmay faqat tugmalarni almashtiradi (rasmli xabarda ham ishlaydi). */
     void editMessageReplyMarkup(long chatId, long messageId, InlineKeyboardMarkup markup);
 

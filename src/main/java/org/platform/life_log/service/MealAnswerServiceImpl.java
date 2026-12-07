@@ -1,6 +1,7 @@
 package org.platform.life_log.service;
 
 import java.math.BigDecimal;
+import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.OptionalDouble;
@@ -24,13 +25,14 @@ import org.platform.life_log.payload.ai.food.AnalysisRequest;
 import org.platform.life_log.payload.telegram.RenderedCard;
 import org.platform.life_log.service.ai.food.FoodAnalyzer;
 import org.platform.life_log.service.contract.AttachmentService;
+import org.platform.life_log.service.contract.DailySummaryService;
 import org.platform.life_log.service.contract.MealAnswerService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.contract.UserStateService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.mapper.MealCardRecovery;
+import org.platform.life_log.service.telegram.mapper.MealChangeFormatter;
 import org.platform.life_log.service.telegram.mapper.MealCardRenderer;
-import org.platform.life_log.service.telegram.mapper.TodayLine;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.NumberInput;
 import org.springframework.stereotype.Service;
@@ -53,7 +55,8 @@ public class MealAnswerServiceImpl implements MealAnswerService {
     private final FoodAnalyzer foodAnalyzer;
     private final MealCardRenderer cardRenderer;
     private final MealCardRecovery recovery;
-    private final TodayLine todayLine;
+    private final MealChangeFormatter changes;
+    private final DailySummaryService summaryService;
     private final UserStateService userStateService;
     private final TelegramApi api;
     private final AppProp appProp;
@@ -152,8 +155,8 @@ public class MealAnswerServiceImpl implements MealAnswerService {
             long messageId,
             long mealId) {
         return guarded(() -> {
-            mealService.confirm(u, mealId);
-            close(chatId, messageId, msg.t("meal.saved") + "\n" + todayLine.render(u));
+            Meal meal = mealService.confirm(u, mealId);
+            api.editHtml(chatId, messageId, savedText(u, meal), null);
             return null;
         });
     }
@@ -167,7 +170,7 @@ public class MealAnswerServiceImpl implements MealAnswerService {
             Meal meal = mealService.confirm(u, mealId);
             if (meal.getBotMessageId() != null) {
                 try {
-                    close(chatId, meal.getBotMessageId(), msg.t("meal.saved") + "\n" + todayLine.render(u));
+                    api.editHtml(chatId, meal.getBotMessageId(), savedText(u, meal), null);
                 } catch (RuntimeException e) {
                     log.warn("Card update failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
                 }
@@ -261,6 +264,15 @@ public class MealAnswerServiceImpl implements MealAnswerService {
                     mealId);
             return recovery.failure(mealId, e);
         }
+    }
+
+    // Karta o'rniga: qaysi ovqatga nima qo'shildi va kun kaloriyasi qanchadan qanchaga o'zgardi
+    private String savedText(AppUser u, Meal meal) {
+        return changes.saved(
+                meal,
+                summaryService.day(u, meal.getLocalDate()),
+                summaryService.today(u),
+                ZoneId.of(u.getTimezone()));
     }
 
     // Eskirgan: meal yo'q, faol emas, savol indeksi mos emas yoki savolning ovqati topilmaydi

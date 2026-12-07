@@ -1,6 +1,5 @@
 package org.platform.life_log.service.telegram.mapper;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -10,12 +9,10 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.UserProfile;
-import org.platform.life_log.enums.Role;
-import org.platform.life_log.payload.records.UsageSummary;
 import org.platform.life_log.payload.telegram.RenderedCard;
-import org.platform.life_log.service.contract.ProfileService;
-import org.platform.life_log.service.contract.StatsService;
 import org.platform.life_log.service.telegram.util.CallbackData;
+import org.platform.life_log.utils.DateText;
+import org.platform.life_log.utils.HtmlText;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.data.domain.Page;
@@ -36,6 +33,7 @@ public class PersonCardRenderer {
 
     public static final String PREFIX = "u";
     public static final String LIST = "l";
+    public static final String PAGE = "p";
     public static final String VIEW = "v";
     public static final String ROLE = "r";
     public static final String LIMIT = "lim";
@@ -43,14 +41,12 @@ public class PersonCardRenderer {
     public static final int PAGE_SIZE = 8;
 
     private static final int MAX_LABEL = 64;
-    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM");
-    private static final DateTimeFormatter DAY_TIME = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
-    private final ProfileService profileService;
-    private final StatsService statsService;
-    private final Clock clock;
+    private final DateText dates;
     private final Msg msg;
 
+    /** Ro'yxat izohi (HTML) va tugmalari; sahifa tugmalari faqat izohni almashtiradi (rasm joyida qoladi). */
     public RenderedCard list(Page<AppUser> page, ZoneId zone) {
         List<InlineKeyboardRow> rows = new ArrayList<>();
         for (AppUser u : page.getContent()) {
@@ -58,7 +54,9 @@ public class PersonCardRenderer {
                     "admin.people_row",
                     name(u),
                     msg.t("admin.role." + u.getRole().name()),
-                    date(u.getLastSeenAt(), DAY, zone));
+                    u.getLastSeenAt() == null
+                            ? msg.t("profile.none")
+                            : dates.shortDay(LocalDate.ofInstant(u.getLastSeenAt(), zone)));
             rows.add(new InlineKeyboardRow(button(
                     label.length() > MAX_LABEL ? label.substring(0, MAX_LABEL - 1) + "…" : label,
                     CallbackData.of(PREFIX, VIEW, u.getId()))));
@@ -66,38 +64,40 @@ public class PersonCardRenderer {
         int total = Math.max(page.getTotalPages(), 1);
         InlineKeyboardRow nav = new InlineKeyboardRow();
         if (page.hasPrevious()) {
-            nav.add(button(msg.t("admin.btn.prev"), CallbackData.of(PREFIX, LIST, page.getNumber() - 1)));
+            nav.add(button(msg.t("admin.btn.prev"), CallbackData.of(PREFIX, PAGE, page.getNumber() - 1)));
         }
         nav.add(button((page.getNumber() + 1) + "/" + total, CallbackData.of(PREFIX, NOOP)));
         if (page.hasNext()) {
-            nav.add(button(msg.t("admin.btn.next"), CallbackData.of(PREFIX, LIST, page.getNumber() + 1)));
+            nav.add(button(msg.t("admin.btn.next"), CallbackData.of(PREFIX, PAGE, page.getNumber() + 1)));
         }
         rows.add(nav);
-        String title = page.isEmpty() ? msg.t("admin.people_empty") : msg.t("admin.people_title");
+        String title = page.isEmpty() ? msg.t("admin.people_empty") : msg.t("admin.people_caption");
         return new RenderedCard(title, markup(rows));
     }
 
-    public RenderedCard card(AppUser u, ZoneId zone) {
-        UserProfile p = profileService.getOrCreate(u);
+    /** Odam kartasi izohi (HTML): today/month AI so'rovlari soni chaqiruvchidan keladi (rasm bilan bir xil). */
+    public RenderedCard card(
+            AppUser u,
+            UserProfile p,
+            long today,
+            long month,
+            ZoneId zone) {
         String none = msg.t("profile.none");
-        LocalDate today = LocalDate.now(clock.withZone(zone));
         String text = msg.t(
                 "admin.person_card",
-                name(u),
-                u.getUsername() == null ? none : "@" + u.getUsername(),
+                HtmlText.escape(name(u)),
+                u.getUsername() == null ? none : "@" + HtmlText.escape(u.getUsername()),
                 String.valueOf(u.getTelegramId()),
                 msg.t("admin.role." + u.getRole().name()),
-                date(u.getCreatedAt(), DAY_TIME, zone),
-                date(u.getLastSeenAt(), DAY_TIME, zone),
+                date(u.getCreatedAt(), zone),
+                date(u.getLastSeenAt(), zone),
                 p.getGoal() == null ? none : msg.t("profile.goal." + p.getGoal().name()),
                 p.getDailyTargetKcal() == null
                         ? none
                         : msg.t("profile.unit.kcal", Numbers.group(p.getDailyTargetKcal())),
-                u.getDailyAiLimit() == null
-                        ? msg.t("admin.limit_default")
-                        : msg.t("admin.limit_value", String.valueOf(u.getDailyAiLimit())),
-                requests(u, today, today, zone),
-                requests(u, today.withDayOfMonth(1), today, zone));
+                limit(u),
+                Numbers.group(today),
+                Numbers.group(month));
         long id = u.getId();
         List<InlineKeyboardRow> rows = List.of(
                 new InlineKeyboardRow(
@@ -118,17 +118,11 @@ public class PersonCardRenderer {
                 code);
     }
 
-    private String requests(
-            AppUser u,
-            LocalDate from,
-            LocalDate to,
-            ZoneId zone) {
-        UsageSummary usage = statsService.forUser(
-                u.getId(),
-                from,
-                to,
-                zone);
-        return Numbers.group(usage.requests());
+    /** Kunlik AI limiti matni (rasm va izoh uchun bir xil). */
+    public String limit(AppUser u) {
+        return u.getDailyAiLimit() == null
+                ? msg.t("admin.limit_default")
+                : msg.t("admin.limit_value", String.valueOf(u.getDailyAiLimit()));
     }
 
     private String name(AppUser u) {
@@ -140,8 +134,12 @@ public class PersonCardRenderer {
         return u.getUsername() == null ? String.valueOf(u.getTelegramId()) : "@" + u.getUsername();
     }
 
-    private String date(Instant at, DateTimeFormatter format, ZoneId zone) {
-        return at == null ? msg.t("profile.none") : format.format(at.atZone(zone));
+    // "6 dekabr 2026 yil, 14:30"
+    private String date(Instant at, ZoneId zone) {
+        if (at == null) {
+            return msg.t("profile.none");
+        }
+        return msg.t("admin.person_date", dates.full(LocalDate.ofInstant(at, zone)), TIME.format(at.atZone(zone)));
     }
 
     private InlineKeyboardMarkup markup(List<InlineKeyboardRow> rows) {

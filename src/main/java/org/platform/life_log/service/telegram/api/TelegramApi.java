@@ -42,7 +42,7 @@ public interface TelegramApi {
             String caption,
             InlineKeyboardMarkup markup);
 
-    /** Rasmli xabarda rasmga tegmay faqat izoh va tugmalarni almashtiradi (modellar sahifasi). */
+    /** Rasmli xabarda rasmga tegmay faqat izoh (Telegram HTML) va tugmalarni almashtiradi. */
     void editCaption(
             long chatId,
             long messageId,

@@ -1,19 +1,18 @@
 package org.platform.life_log.service.telegram.handler.callback;
 
-import java.time.ZoneId;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.enums.UserState;
 import org.platform.life_log.exception.IllegalRoleChangeException;
 import org.platform.life_log.payload.telegram.BotContext;
-import org.platform.life_log.payload.telegram.RenderedCard;
+import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.service.contract.UserService;
 import org.platform.life_log.service.contract.UserStateService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.CallbackHandler;
 import org.platform.life_log.service.telegram.mapper.PersonCardRenderer;
+import org.platform.life_log.service.telegram.session.PeopleFlow;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
@@ -28,7 +27,7 @@ public class PeopleCallbackHandler implements CallbackHandler {
 
     private final UserService userService;
     private final UserStateService stateService;
-    private final PersonCardRenderer renderer;
+    private final PeopleFlow people;
     private final TelegramApi api;
     private final Msg msg;
 
@@ -42,24 +41,28 @@ public class PeopleCallbackHandler implements CallbackHandler {
         if (!ctx.isAdmin()) {
             return msg.t("admin.forbidden");
         }
-        long messageId = ctx.callback().getMessage().getMessageId();
+        MessageRef at = MessageRef.of(ctx);
         try {
             return switch (data.arg(0)) {
                 case PersonCardRenderer.LIST -> {
-                    showList(ctx, messageId, data.intArg(1));
+                    people.list(ctx.user(), ctx.chatId(), at, data.intArg(1), false);
+                    yield null;
+                }
+                case PersonCardRenderer.PAGE -> {
+                    people.list(ctx.user(), ctx.chatId(), at, data.intArg(1), true);
                     yield null;
                 }
                 case PersonCardRenderer.VIEW -> {
-                    showCard(ctx, messageId, data.longArg(1));
+                    people.person(ctx.user(), ctx.chatId(), at, data.longArg(1));
                     yield null;
                 }
                 case PersonCardRenderer.ROLE -> role(
                         ctx,
-                        messageId,
+                        at,
                         data.longArg(1),
                         data.arg(2));
                 case PersonCardRenderer.LIMIT -> {
-                    askLimit(ctx, messageId, data.longArg(1));
+                    askLimit(ctx, at, data.longArg(1));
                     yield null;
                 }
                 case PersonCardRenderer.NOOP -> null;
@@ -71,33 +74,9 @@ public class PeopleCallbackHandler implements CallbackHandler {
         }
     }
 
-    private void showList(
-            BotContext ctx,
-            long messageId,
-            int page) {
-        RenderedCard card = renderer.list(userService.list(page, PersonCardRenderer.PAGE_SIZE), zone(ctx.user()));
-        api.editMessageText(
-                ctx.chatId(),
-                messageId,
-                card.text(),
-                card.keyboard());
-    }
-
-    private void showCard(
-            BotContext ctx,
-            long messageId,
-            long userId) {
-        RenderedCard card = renderer.card(userService.get(userId), zone(ctx.user()));
-        api.editMessageText(
-                ctx.chatId(),
-                messageId,
-                card.text(),
-                card.keyboard());
-    }
-
     private String role(
             BotContext ctx,
-            long messageId,
+            MessageRef at,
             long userId,
             String code) {
         Role role = switch (code) {
@@ -115,13 +94,13 @@ public class PeopleCallbackHandler implements CallbackHandler {
                 default -> msg.t("meal.stale");
             };
         }
-        showCard(ctx, messageId, userId);
+        people.person(ctx.user(), ctx.chatId(), at, userId);
         return null;
     }
 
     private void askLimit(
             BotContext ctx,
-            long messageId,
+            MessageRef at,
             long userId) {
         stateService.set(
                 ctx.user(),
@@ -130,11 +109,9 @@ public class PeopleCallbackHandler implements CallbackHandler {
                         "userId",
                         userId,
                         "msgId",
-                        messageId));
+                        at.messageId(),
+                        "photo",
+                        at.photo()));
         api.sendMessage(ctx.chatId(), msg.t("admin.limit_prompt"), null);
-    }
-
-    private ZoneId zone(AppUser admin) {
-        return ZoneId.of(admin.getTimezone());
     }
 }

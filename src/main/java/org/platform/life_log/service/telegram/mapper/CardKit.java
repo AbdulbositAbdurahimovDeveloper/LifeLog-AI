@@ -123,4 +123,32 @@ final class CardKit {
     static String plain(String raw) {
         return raw.replaceFirst("^[^\\p{L}\\p{N}]+", "");
     }
+
+    /** Uzun matn kartadan chiqib ketmasligi uchun "…" bilan qisqartiriladi. */
+    static String ellipsis(Graphics2D g, String value, Font font, int maxWidth) {
+        FontMetrics fm = g.getFontMetrics(font);
+        String result = value;
+        while (result.length() > 1 && fm.stringWidth(result) > maxWidth) {
+            result = result.substring(0, result.length() - 2) + "…";
+        }
+        return result;
+    }
+
+    /** Ism yoki username: emoji va g'alati belgilarsiz (AWT shriftida chizilmaydi); bo'sh bo'lsa fallback. */
+    static String drawableName(String firstName, String lastName, String username, String fallback) {
+        String full = ((firstName == null ? "" : firstName) + " " + (lastName == null ? "" : lastName)).trim();
+        String raw = full.isEmpty() ? (username == null ? "" : username) : full;
+        String clean = raw.replaceAll("[^\\p{L}\\p{N} ._'-]", "").trim();
+        return clean.isEmpty() ? fallback : clean;
+    }
+
+    /** Avatar uchun birinchi harf yoki raqam. */
+    static String initial(String name) {
+        return name.codePoints()
+                .filter(Character::isLetterOrDigit)
+                .mapToObj(Character::toString)
+                .findFirst()
+                .orElse("?")
+                .toUpperCase();
+    }
 }

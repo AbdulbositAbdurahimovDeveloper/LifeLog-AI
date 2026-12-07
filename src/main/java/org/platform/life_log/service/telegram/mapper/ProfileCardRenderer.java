@@ -3,7 +3,6 @@ package org.platform.life_log.service.telegram.mapper;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
@@ -33,6 +32,9 @@ import static org.platform.life_log.service.telegram.mapper.CardKit.RED;
 import static org.platform.life_log.service.telegram.mapper.CardKit.TEXT;
 import static org.platform.life_log.service.telegram.mapper.CardKit.WIDTH;
 import static org.platform.life_log.service.telegram.mapper.CardKit.center;
+import static org.platform.life_log.service.telegram.mapper.CardKit.drawableName;
+import static org.platform.life_log.service.telegram.mapper.CardKit.ellipsis;
+import static org.platform.life_log.service.telegram.mapper.CardKit.initial;
 import static org.platform.life_log.service.telegram.mapper.CardKit.font;
 import static org.platform.life_log.service.telegram.mapper.CardKit.graphics;
 import static org.platform.life_log.service.telegram.mapper.CardKit.image;
@@ -100,8 +102,8 @@ public class ProfileCardRenderer {
         int room = WIDTH - PAD - x;
         Font big = font(Font.BOLD, 30);
         Font small = font(Font.PLAIN, 20);
-        text(g, fit(g, name, big, room), x, top + 33, big, TEXT);
-        text(g, fit(g, subtitle(p), small, room), x, top + 63, small, MUTED);
+        text(g, ellipsis(g, name, big, room), x, top + 33, big, TEXT);
+        text(g, ellipsis(g, subtitle(p), small, room), x, top + 63, small, MUTED);
     }
 
     private void tiles(Graphics2D g, UserProfile p) {
@@ -194,31 +196,7 @@ public class ProfileCardRenderer {
         return String.join(" · ", parts);
     }
 
-    // AWT shriftlarida emoji yo'q: faqat harf, raqam va oddiy belgilar chiziladi
     private String name(AppUser u) {
-        String full = ((u.getFirstName() == null ? "" : u.getFirstName()) + " "
-                + (u.getLastName() == null ? "" : u.getLastName())).trim();
-        String raw = full.isEmpty() ? (u.getUsername() == null ? "" : u.getUsername()) : full;
-        String clean = raw.replaceAll("[^\\p{L}\\p{N} ._'-]", "").trim();
-        return clean.isEmpty() ? plain(msg.t("menu.profile")) : clean;
-    }
-
-    private String initial(String name) {
-        return name.codePoints()
-                .filter(Character::isLetterOrDigit)
-                .mapToObj(Character::toString)
-                .findFirst()
-                .orElse("?")
-                .toUpperCase();
-    }
-
-    // Uzun matn kartadan chiqib ketmasligi uchun "…" bilan qisqartiriladi
-    private String fit(Graphics2D g, String value, Font font, int maxWidth) {
-        FontMetrics fm = g.getFontMetrics(font);
-        String result = value;
-        while (result.length() > 1 && fm.stringWidth(result) > maxWidth) {
-            result = result.substring(0, result.length() - 2) + "…";
-        }
-        return result;
+        return drawableName(u.getFirstName(), u.getLastName(), u.getUsername(), plain(msg.t("menu.profile")));
     }
 }

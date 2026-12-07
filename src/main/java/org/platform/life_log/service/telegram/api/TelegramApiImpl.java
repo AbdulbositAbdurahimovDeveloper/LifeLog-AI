@@ -163,6 +163,7 @@ public class TelegramApiImpl implements TelegramApi {
                 .chatId(chatId)
                 .messageId((int) messageId)
                 .caption(caption)
+                .parseMode("HTML")
                 .replyMarkup(markup)
                 .build();
         try {

@@ -11,6 +11,7 @@ import org.platform.life_log.entity.base.AbsLongEntity;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.event.UserApprovedEvent;
 import org.platform.life_log.exception.IllegalRoleChangeException;
+import org.platform.life_log.payload.records.PeopleCounts;
 import org.platform.life_log.payload.records.UpsertResult;
 import org.platform.life_log.repository.AppUserRepository;
 import org.platform.life_log.service.contract.UserService;
@@ -131,6 +132,18 @@ public class UserServiceImpl implements UserService {
     @Override
     public Page<AppUser> list(int page, int size) {
         return userRepository.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, AbsLongEntity.Fields.createdAt)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PeopleCounts counts(Instant activeSince, Instant joinedSince) {
+        return new PeopleCounts(
+                userRepository.count(),
+                userRepository.countByRole(Role.ADMIN),
+                userRepository.countByRole(Role.USER),
+                userRepository.countByRole(Role.BLOCKED),
+                userRepository.countByLastSeenAtGreaterThanEqual(activeSince),
+                userRepository.countByCreatedAtGreaterThanEqual(joinedSince));
     }
 
     @Override

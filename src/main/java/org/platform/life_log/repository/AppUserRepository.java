@@ -105,6 +105,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     long countByRole(Role role);
 
+    long countByLastSeenAtGreaterThanEqual(Instant since);
+
+    long countByCreatedAtGreaterThanEqual(Instant since);
+
     default AppUser findByIdOrThrow(Long id) {
         return findById(id).orElseThrow(() -> new EntityNotFoundException("User not found. id=" + id));
     }

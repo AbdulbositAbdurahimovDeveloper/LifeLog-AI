@@ -1,18 +1,17 @@
 package org.platform.life_log.service.telegram.handler.state;
 
-import java.time.ZoneId;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.UserState;
 import org.platform.life_log.payload.telegram.BotContext;
-import org.platform.life_log.payload.telegram.RenderedCard;
+import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.service.contract.UserService;
 import org.platform.life_log.service.contract.UserStateService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.StateHandler;
-import org.platform.life_log.service.telegram.mapper.PersonCardRenderer;
+import org.platform.life_log.service.telegram.session.PeopleFlow;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
 
@@ -30,7 +29,7 @@ public class PeopleStateHandler implements StateHandler {
 
     private final UserService userService;
     private final UserStateService stateService;
-    private final PersonCardRenderer renderer;
+    private final PeopleFlow people;
     private final TelegramApi api;
     private final Msg msg;
 
@@ -61,11 +60,9 @@ public class PeopleStateHandler implements StateHandler {
         long userId = ((Number) payload.get("userId")).longValue();
         userService.setDailyLimit(userId, limit);
         api.sendMessage(ctx.chatId(), msg.t("admin.limit_saved"), null);
-        RenderedCard card = renderer.card(userService.get(userId), ZoneId.of(admin.getTimezone()));
-        api.editMessageText(
-                ctx.chatId(),
+        MessageRef at = new MessageRef(
                 ((Number) payload.get("msgId")).longValue(),
-                card.text(),
-                card.keyboard());
+                Boolean.TRUE.equals(payload.get("photo")));
+        people.person(admin, ctx.chatId(), at, userId);
     }
 }

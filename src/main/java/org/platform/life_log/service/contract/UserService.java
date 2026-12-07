@@ -1,8 +1,10 @@
 package org.platform.life_log.service.contract;
 
+import java.time.Instant;
 import java.util.List;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
+import org.platform.life_log.payload.records.PeopleCounts;
 import org.platform.life_log.payload.records.UpsertResult;
 import org.springframework.data.domain.Page;
 import org.telegram.telegrambots.meta.api.objects.User;
@@ -30,6 +32,9 @@ public interface UserService {
     void touch(AppUser user);
 
     Page<AppUser> list(int page, int size);
+
+    /** activeSince: bugun boshlangan payt; joinedSince: 7 kun oldin. */
+    PeopleCounts counts(Instant activeSince, Instant joinedSince);
 
     void setDailyLimit(long userId, Integer limit);
 }

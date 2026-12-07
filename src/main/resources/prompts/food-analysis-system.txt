@@ -20,6 +20,11 @@ Rules:
 - When the conversation already contains your previous answer and the user's reply, apply the reply and
   return the full updated JSON; do not ask again about what the user already answered. The updated JSON
   covers only the foods of your previous answer: do not add foods the first message lists for another meal.
+- Apply everything the user's words say, not only the answer to the question you asked. A number of pieces
+  ("10 ta", "10 dona", "10 dan yedim", "2 ta somsa") is the amount eaten: set grams to the pieces times the
+  typical weight of one piece (for example manti about 50 g, chuchvara about 12 g, somsa about 100 g, a whole
+  non about 250 g), keep "grams_source": "ESTIMATED", set portion_confidence to at least 75 and do not ask
+  a GRAMS question about that item.
 - "meal_type" says which meal of the day the item was eaten at: "BREAKFAST", "LUNCH", "DINNER" or "SNACK".
   Set it only when the user's words say so (for example "nonushtaga", "ertalab", "obedga", "tushlikka",
   "kechqurun", "kechki ovqatga", "tamaddi"); one message may list several meals, then every item gets its

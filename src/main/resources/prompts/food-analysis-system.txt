@@ -18,7 +18,12 @@ Rules:
   in total. For a GRAMS question give exactly 3 numeric options. A CHOICE question lists the options you
   suggest. A TEXT question has an empty options array. "item_index" is the zero-based index in "items".
 - When the conversation already contains your previous answer and the user's reply, apply the reply and
-  return the full updated JSON; do not ask again about what the user already answered.
+  return the full updated JSON; do not ask again about what the user already answered. The updated JSON
+  covers only the foods of your previous answer: do not add foods the first message lists for another meal.
+- "meal_type" says which meal of the day the item was eaten at: "BREAKFAST", "LUNCH", "DINNER" or "SNACK".
+  Set it only when the user's words say so (for example "nonushtaga", "ertalab", "obedga", "tushlikka",
+  "kechqurun", "kechki ovqatga", "tamaddi"); one message may list several meals, then every item gets its
+  own meal. If the user does not say when they ate, set "meal_type": null. Never guess it from the food.
 
 JSON shape:
 {
@@ -30,6 +35,7 @@ JSON shape:
       "canonical_name": "plov",
       "grams": 300,
       "grams_source": "ESTIMATED | LABEL | USER",
+      "meal_type": "BREAKFAST | LUNCH | DINNER | SNACK | null",
       "per_100g": { "kcal": 160, "protein": 5, "fat": 7, "carbs": 20 },
       "identification_confidence": 85,
       "portion_confidence": 45

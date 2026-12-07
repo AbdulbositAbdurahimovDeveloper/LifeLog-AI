@@ -9,6 +9,7 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.enums.GramsSource;
 import org.platform.life_log.enums.InputKind;
+import org.platform.life_log.enums.MealType;
 import org.platform.life_log.enums.QuestionType;
 import org.platform.life_log.exception.AnalysisParseException;
 import org.platform.life_log.payload.ai.food.AiQuestion;
@@ -18,6 +19,8 @@ import org.platform.life_log.payload.ai.food.Per100g;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Created by: Abdulbosit
@@ -72,6 +75,40 @@ public class AnalysisParser {
         return new AnalysisResult(isFood, kind, items, questions, note, json);
     }
 
+    /**
+     * Natijaning bir qismi (bitta ovqat): faqat indexes'dagi taomlar va ularga tegishli savollar, item_index
+     * yangi tartib bo'yicha. rawJson ham shu qismdan iborat: savollar va aniqlashtirish keyin shu ovqat
+     * doirasida qoladi (boshqa ovqatning taomi aralashmaydi).
+     */
+    public AnalysisResult subset(AnalysisResult result, List<Integer> indexes) {
+        JsonNode root = jsonMapper.readTree(result.rawJson());
+        // tashlanmagan taomlar tartibidagi asl JSON tugunlari va asl indeks -> shu tartibdagi indeks
+        List<JsonNode> valid = new ArrayList<>();
+        Map<Integer, Integer> indexMap = new HashMap<>();
+        int originalIndex = 0;
+        for (JsonNode node : root.path("items")) {
+            if (parseItem(node) != null) {
+                indexMap.put(originalIndex, valid.size());
+                valid.add(node);
+            }
+            originalIndex++;
+        }
+        ObjectNode part = ((ObjectNode) root).deepCopy();
+        ArrayNode items = part.putArray("items");
+        indexes.forEach(i -> items.add(valid.get(i)));
+        ArrayNode questions = part.putArray("questions");
+        for (JsonNode node : root.path("questions")) {
+            Integer validIndex = node.path("item_index").isInt() ? indexMap.get(node.path("item_index").asInt()) : null;
+            int position = validIndex == null ? -1 : indexes.indexOf(validIndex);
+            if (position >= 0) {
+                ObjectNode question = ((ObjectNode) node).deepCopy();
+                question.put("item_index", position);
+                questions.add(question);
+            }
+        }
+        return parse(jsonMapper.writeValueAsString(part));
+    }
+
     private FoodItemEstimate parseItem(JsonNode node) {
         BigDecimal grams = decimalOf(node.path("grams"));
         JsonNode nutrition = node.path("per_100g");
@@ -99,7 +136,8 @@ public class AnalysisParser {
                 enumOf(GramsSource.class, node.path("grams_source"), GramsSource.ESTIMATED),
                 per100g,
                 confidenceOf(node.path("identification_confidence")),
-                confidenceOf(node.path("portion_confidence")));
+                confidenceOf(node.path("portion_confidence")),
+                enumOf(MealType.class, node.path("meal_type"), null));
     }
 
     private AiQuestion parseQuestion(JsonNode node, Map<Integer, Integer> indexMap) {

@@ -61,6 +61,7 @@ public class MealServiceImpl implements MealService {
             MealInputType type,
             String caption,
             AnalysisOutcome outcome,
+            MealType mealType,
             Instant eatenAt) {
         ZonedDateTime local = eatenAt.atZone(ZoneId.of(u.getTimezone()));
         Meal meal = new Meal();
@@ -70,7 +71,7 @@ public class MealServiceImpl implements MealService {
         meal.setNote(caption);
         meal.setEatenAt(eatenAt);
         meal.setLocalDate(local.toLocalDate());
-        meal.setMealType(MealTypeResolver.resolve(local.toLocalTime()));
+        meal.setMealType(mealType == null ? MealTypeResolver.resolve(local.toLocalTime()) : mealType);
         meal.setTestRun(outcome.model().candidate());
         applyOutcomeMeta(meal, outcome);
         appendItems(meal, outcome);

@@ -40,6 +40,10 @@ public class MealCardRenderer {
     public RenderedCard render(Meal meal) {
         Optional<AiQuestion> question = currentQuestion(meal);
         List<String> lines = detailLines(meal);
+        // Bir xabardan bir necha ovqat chiqishi mumkin: har karta qaysi ovqatligini aytadi
+        if (meal.getMealType() != null) {
+            lines.add(0, msg.t("meal.type." + meal.getMealType().name()));
+        }
         if (meal.isTestRun()) {
             lines.add(msg.t("meal.test_tag", String.valueOf(meal.getProvider()).toLowerCase(), meal.getModel()));
         }

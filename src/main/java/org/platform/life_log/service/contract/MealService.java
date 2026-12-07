@@ -14,11 +14,13 @@ import org.platform.life_log.payload.ai.food.AnalysisOutcome;
  */
 public interface MealService {
 
+    /** mealType null bo'lsa yuborilgan vaqtdan (nonushta/tushlik/kechki/gazak). */
     Meal createDraft(
             AppUser u,
             MealInputType type,
             String caption,
             AnalysisOutcome outcome,
+            MealType mealType,
             Instant eatenAt);
 
     Meal get(AppUser u, long mealId);

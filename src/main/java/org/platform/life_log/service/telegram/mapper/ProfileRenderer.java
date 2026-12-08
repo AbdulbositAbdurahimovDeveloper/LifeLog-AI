@@ -150,9 +150,9 @@ public class ProfileRenderer {
     }
 
     private InlineKeyboardMarkup editButton() {
-        return markup(List.of(new InlineKeyboardRow(button(
+        return markup(List.of(new InlineKeyboardRow(ButtonStyle.primary(button(
                 msg.t("profile.btn.edit_menu"),
-                CallbackData.of(PREFIX, MENU)))));
+                CallbackData.of(PREFIX, MENU))))));
     }
 
     private Object[] values(AppUser u, UserProfile p) {

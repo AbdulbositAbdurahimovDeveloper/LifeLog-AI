@@ -44,7 +44,7 @@ public class MealEditRenderer {
                                 item.getPosition()))))
                 .toList());
         rows.add(new InlineKeyboardRow(
-                button(msg.t("meal.edit.add"), CallbackData.of(EDIT, "a", id)),
+                ButtonStyle.primary(button(msg.t("meal.edit.add"), CallbackData.of(EDIT, "a", id))),
                 button(msg.t("meal.edit.type"), CallbackData.of(EDIT, "t", id))));
         rows.add(new InlineKeyboardRow(button(msg.t("meal.edit.back"), CallbackData.of(EDIT, "b", id))));
         return new RenderedCard(msg.t("meal.edit.title"), markup(rows));

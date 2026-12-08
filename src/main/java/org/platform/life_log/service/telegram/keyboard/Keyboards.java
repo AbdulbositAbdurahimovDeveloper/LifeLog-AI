@@ -86,7 +86,7 @@ public class Keyboards {
     public InlineKeyboardMarkup weightPrompt() {
         return InlineKeyboardMarkup.builder()
                 .keyboardRow(new InlineKeyboardRow(
-                        button(msg.t("weight.btn_new"), CallbackData.of(WEIGHT, "n"))))
+                        ButtonStyle.primary(button(msg.t("weight.btn_new"), CallbackData.of(WEIGHT, "n")))))
                 .build();
     }
 
@@ -146,10 +146,14 @@ public class Keyboards {
             rows.add(new InlineKeyboardRow(
                     ButtonStyle.success(button(msg.t("admin.btn.activate"), CallbackData.of(ADMIN, "ma")))));
         } else if (hasCandidate && !testMode) {
-            rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.test"), CallbackData.of(ADMIN, "mt"))));
+            rows.add(new InlineKeyboardRow(
+                    ButtonStyle.primary(button(msg.t("admin.btn.test"), CallbackData.of(ADMIN, "mt")))));
         }
-        String pick = hasCandidate || hasActive ? "admin.btn.change" : "admin.btn.pick";
-        InlineKeyboardRow bottom = new InlineKeyboardRow(button(msg.t(pick), CallbackData.of(ADMIN, "pv")));
+        // Hech narsa tanlanmagan bo'lsa yagona qadam "Model tanlash": u ko'k
+        InlineKeyboardButton pick = hasCandidate || hasActive
+                ? button(msg.t("admin.btn.change"), CallbackData.of(ADMIN, "pv"))
+                : ButtonStyle.primary(button(msg.t("admin.btn.pick"), CallbackData.of(ADMIN, "pv")));
+        InlineKeyboardRow bottom = new InlineKeyboardRow(pick);
         if (hasCandidate) {
             bottom.add(ButtonStyle.danger(button(msg.t("admin.btn.cancel"), CallbackData.of(ADMIN, "mc"))));
         }

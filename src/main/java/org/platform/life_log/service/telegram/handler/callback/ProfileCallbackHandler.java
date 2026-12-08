@@ -1,6 +1,7 @@
 package org.platform.life_log.service.telegram.handler.callback;
 
 import java.time.DateTimeException;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
@@ -114,6 +115,23 @@ public class ProfileCallbackHandler implements CallbackHandler {
                         chatId,
                         messageId,
                         data.arg(1));
+                case ProfileRenderer.REMINDER_HOURS -> {
+                    flow.showReminderHours(
+                            chatId,
+                            messageId,
+                            data.intArg(1) == 0 ? 0 : 1,
+                            flow.reminderText(u));
+                    yield null;
+                }
+                case ProfileRenderer.REMINDER_MINUTES -> reminderMinutes(
+                        chatId,
+                        messageId,
+                        data.intArg(1));
+                case ProfileRenderer.REMINDER_TIME -> reminderTime(
+                        u,
+                        chatId,
+                        messageId,
+                        data);
                 case ProfileRenderer.REMINDER -> {
                     profileService.disableReminder(u);
                     flow.showProfile(u, chatId, messageId);
@@ -125,6 +143,33 @@ public class ProfileCallbackHandler implements CallbackHandler {
             // Eskirgan yoki soxta callback (noma'lum enum qiymati)
             return msg.t("meal.stale");
         }
+    }
+
+    private String reminderMinutes(long chatId, long messageId, int hour) {
+        if (hour < 0 || hour > 23) {
+            return msg.t("meal.stale");
+        }
+        flow.showReminderMinutes(chatId, messageId, hour);
+        return null;
+    }
+
+    private String reminderTime(
+            AppUser u,
+            long chatId,
+            long messageId,
+            CallbackData data) {
+        int hour = data.intArg(1);
+        int minute = data.intArg(2);
+        if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+            return msg.t("meal.stale");
+        }
+        profileService.setReminderTime(u, LocalTime.of(hour, minute));
+        flow.saved(
+                u,
+                chatId,
+                messageId,
+                ProfileField.REMINDER);
+        return null;
     }
 
     private String timezone(

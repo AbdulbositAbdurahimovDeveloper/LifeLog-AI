@@ -94,13 +94,34 @@ public class ProfileFlow {
                     UserState.PROFILE_MANUAL_TARGET,
                     renderer.targetPrompt(onboarding, p.isTargetManual()));
             case TIMEZONE -> show(chatId, messageId, renderer.timezones());
-            case REMINDER -> prompt(
-                    u,
-                    chatId,
-                    messageId,
-                    UserState.PROFILE_REMINDER_TIME,
-                    renderer.reminderPrompt());
+            case REMINDER -> {
+                // Vaqt endi tugmadan tanlanadi: matn kutilmaydi
+                stateService.clear(u);
+                showReminderHours(
+                        chatId,
+                        messageId,
+                        ProfileRenderer.hourPage(u.getReminderTime().getHour()),
+                        reminderText(u));
+            }
         }
+    }
+
+    /** Eslatma soatlari sahifasi (shu xabarning o'zida, messageId bo'lmasa yangi xabar). */
+    public void showReminderHours(
+            long chatId,
+            Long messageId,
+            int page,
+            String current) {
+        show(chatId, messageId, renderer.reminderHours(page, current));
+    }
+
+    /** Soat tanlandi: shu xabar daqiqalar bilan almashadi. */
+    public void showReminderMinutes(long chatId, long messageId, int hour) {
+        show(chatId, messageId, renderer.reminderMinutes(hour));
+    }
+
+    public String reminderText(AppUser u) {
+        return u.isReminderEnabled() ? u.getReminderTime().toString() : msg.t("profile.reminder_off");
     }
 
     /** "Boshqa" vaqt zonasi: ID matn bilan yoziladi. */

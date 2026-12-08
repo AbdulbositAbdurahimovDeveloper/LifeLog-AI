@@ -3,6 +3,7 @@ package org.platform.life_log.service.telegram.mapper;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.UserProfile;
@@ -42,6 +43,10 @@ public class ProfileRenderer {
     public static final String OTHER = "other";
     public static final String REMINDER = "rem";
     public static final String OFF = "off";
+    public static final String REMINDER_HOURS = "rh";
+    public static final String REMINDER_MINUTES = "rm";
+    public static final String REMINDER_TIME = "rt";
+    private static final int PICKER_ROW = 4;
 
     private static final List<String> ZONES = List.of(
             "Asia/Tashkent",
@@ -103,13 +108,42 @@ public class ProfileRenderer {
                 new InlineKeyboardRow(button(msg.t("profile.btn.auto"), CallbackData.of(PREFIX, AUTO))));
     }
 
-    public RenderedCard reminderPrompt() {
-        return card(
-                msg.t("profile.ask_reminder"),
-                false,
-                new InlineKeyboardRow(button(
-                        msg.t("profile.btn.reminder_off"),
-                        CallbackData.of(PREFIX, REMINDER, OFF))));
+    /**
+     * Eslatma soati tugmalardan tanlanadi (yozishda xato ko'p edi): 2 sahifa, 01–12 va 13–24 (24 = 00).
+     * current: hozirgi eslatma matni ("21:00" yoki "o'chirilgan").
+     */
+    public RenderedCard reminderHours(int page, String current) {
+        List<InlineKeyboardButton> hours = IntStream.rangeClosed(1, 12)
+                .map(i -> page == 0 ? i : (i + 12) % 24)
+                .mapToObj(hour -> button(twoDigits(hour), CallbackData.of(PREFIX, REMINDER_MINUTES, hour)))
+                .toList();
+        List<InlineKeyboardRow> rows = new ArrayList<>(pickerRows(hours));
+        rows.add(new InlineKeyboardRow(page == 0
+                ? button(msg.t("profile.btn.hours_pm"), CallbackData.of(PREFIX, REMINDER_HOURS, 1))
+                : button(msg.t("profile.btn.hours_am"), CallbackData.of(PREFIX, REMINDER_HOURS, 0))));
+        rows.add(new InlineKeyboardRow(button(
+                msg.t("profile.btn.reminder_off"),
+                CallbackData.of(PREFIX, REMINDER, OFF))));
+        return new RenderedCard(msg.t("profile.ask_reminder", current), markup(rows));
+    }
+
+    /** Tanlangan soatning daqiqasi: 00, 05 … 55 (tugmada to'liq vaqt). */
+    public RenderedCard reminderMinutes(int hour) {
+        List<InlineKeyboardButton> minutes = IntStream.iterate(0, minute -> minute < 60, minute -> minute + 5)
+                .mapToObj(minute -> button(
+                        twoDigits(hour) + ":" + twoDigits(minute),
+                        CallbackData.of(PREFIX, REMINDER_TIME, hour, minute)))
+                .toList();
+        List<InlineKeyboardRow> rows = new ArrayList<>(pickerRows(minutes));
+        rows.add(new InlineKeyboardRow(button(
+                msg.t("profile.btn.back"),
+                CallbackData.of(PREFIX, REMINDER_HOURS, hourPage(hour)))));
+        return new RenderedCard(msg.t("profile.ask_reminder_minute", twoDigits(hour)), markup(rows));
+    }
+
+    /** Soat qaysi sahifada: 1–12 birinchi, 13–23 va 0 ikkinchi. */
+    public static int hourPage(int hour) {
+        return hour >= 1 && hour <= 12 ? 0 : 1;
     }
 
     public RenderedCard timezones() {
@@ -189,6 +223,18 @@ public class ProfileRenderer {
             all.add(new InlineKeyboardRow(button(msg.t("profile.btn.later"), CallbackData.of(PREFIX, LATER))));
         }
         return new RenderedCard(text, all.isEmpty() ? null : markup(all));
+    }
+
+    private List<InlineKeyboardRow> pickerRows(List<InlineKeyboardButton> buttons) {
+        List<InlineKeyboardRow> rows = new ArrayList<>();
+        for (int i = 0; i < buttons.size(); i += PICKER_ROW) {
+            rows.add(new InlineKeyboardRow(buttons.subList(i, Math.min(i + PICKER_ROW, buttons.size()))));
+        }
+        return rows;
+    }
+
+    private static String twoDigits(int value) {
+        return value < 10 ? "0" + value : String.valueOf(value);
     }
 
     private InlineKeyboardMarkup markup(List<InlineKeyboardRow> rows) {

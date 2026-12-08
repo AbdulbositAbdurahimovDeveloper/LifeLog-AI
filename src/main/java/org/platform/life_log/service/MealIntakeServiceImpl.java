@@ -27,6 +27,7 @@ import org.platform.life_log.payload.records.StoredPhoto;
 import org.platform.life_log.payload.telegram.RenderedCard;
 import org.platform.life_log.service.ai.food.AnalysisParser;
 import org.platform.life_log.service.ai.food.FoodAnalyzer;
+import org.platform.life_log.service.contract.AiUsageService;
 import org.platform.life_log.service.contract.AttachmentService;
 import org.platform.life_log.service.contract.MealIntakeService;
 import org.platform.life_log.service.contract.MealService;
@@ -52,6 +53,7 @@ public class MealIntakeServiceImpl implements MealIntakeService {
     private final AnalysisParser parser;
     private final MealService mealService;
     private final AttachmentService attachmentService;
+    private final AiUsageService usageService;
     private final MealCardRenderer cardRenderer;
     private final TelegramApi api;
     private final Msg msg;
@@ -139,6 +141,7 @@ public class MealIntakeServiceImpl implements MealIntakeService {
                         mealType,
                         now)));
         attachmentService.linkToMeal(meals.get(0), attachments);
+        linkUsage(outcome, meals.get(0));
         for (int i = 0; i < meals.size(); i++) {
             RenderedCard card = cardRenderer.render(meals.get(i));
             long messageId = placeholderId;
@@ -179,6 +182,18 @@ public class MealIntakeServiceImpl implements MealIntakeService {
             return Map.of(byClock, outcome);
         }
         return parts;
+    }
+
+    /**
+     * AI chaqiruvi ovqatdan oldin yoziladi (ovqat AI javobidan yasaladi): endi u birinchi ovqatga bog'lanadi.
+     * Bo'lingan ovqatlar shu bilan bir vaqtda va bir xil matn bilan yaratiladi. Xato hisobni buzadi, kartani emas.
+     */
+    private void linkUsage(AnalysisOutcome outcome, Meal meal) {
+        try {
+            usageService.linkToMeal(outcome.usageIds(), meal.getId());
+        } catch (RuntimeException e) {
+            log.warn("Usage link failed. mealId={}, error={}", meal.getId(), e.getClass().getSimpleName());
+        }
     }
 
     private void showError(AppUser u, long chatId, long placeholderId, RuntimeException e) {

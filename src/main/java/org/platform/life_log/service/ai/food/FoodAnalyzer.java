@@ -1,5 +1,7 @@
 package org.platform.life_log.service.ai.food;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,11 +54,12 @@ public class FoodAnalyzer {
         AiPurpose purpose = model.candidate() ? AiPurpose.TEST : req.purpose();
         AiCall call = prompts.analysis(model.model(), req);
 
+        List<Long> usageIds = new ArrayList<>();
         AiCompletion first = complete(req, model, purpose, call);
-        Optional<AnalysisResult> result = parseAndRecord(req, model, purpose, first);
+        Optional<AnalysisResult> result = parseAndRecord(req, model, purpose, first, usageIds);
         if (result.isEmpty()) {
             AiCompletion second = complete(req, model, purpose, prompts.repair(call, first.text()));
-            result = parseAndRecord(req, model, purpose, second);
+            result = parseAndRecord(req, model, purpose, second, usageIds);
         }
         if (result.isEmpty()) {
             adminNotifier.notifyAiErrorThrottled(INVALID_JSON);
@@ -66,7 +69,7 @@ public class FoodAnalyzer {
         if (model.candidate()) {
             settings.markCandidateTested(model);
         }
-        return new AnalysisOutcome(parsed, model);
+        return new AnalysisOutcome(parsed, model, usageIds);
     }
 
     private AiCompletion complete(AnalysisRequest req, ModelSelection model, AiPurpose purpose, AiCall call) {
@@ -83,7 +86,11 @@ public class FoodAnalyzer {
 
     // har bir chaqiruv usage'ga yoziladi; yaroqsiz javobda token va narx baribir saqlanadi
     private Optional<AnalysisResult> parseAndRecord(
-            AnalysisRequest req, ModelSelection model, AiPurpose purpose, AiCompletion completion) {
+            AnalysisRequest req,
+            ModelSelection model,
+            AiPurpose purpose,
+            AiCompletion completion,
+            List<Long> usageIds) {
         Optional<AnalysisResult> result;
         try {
             result = Optional.of(parser.parse(completion.text()));
@@ -93,8 +100,8 @@ public class FoodAnalyzer {
             result = Optional.empty();
         }
         boolean ok = result.isPresent();
-        usage.record(new UsageRecord(
-                req.user(), model, purpose, completion, ok, ok ? null : INVALID_JSON, req.mealId()));
+        usageIds.add(usage.record(new UsageRecord(
+                req.user(), model, purpose, completion, ok, ok ? null : INVALID_JSON, req.mealId())));
         return result;
     }
 }

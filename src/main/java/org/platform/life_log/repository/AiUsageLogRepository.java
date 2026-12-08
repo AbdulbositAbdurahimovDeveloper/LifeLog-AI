@@ -6,8 +6,10 @@ import org.platform.life_log.entity.AiUsageLog;
 import org.platform.life_log.payload.records.UsageSummary;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Created by: Abdulbosit
@@ -47,4 +49,14 @@ public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, Long> {
             + " where l.createdAt >= :from and l.createdAt < :to"
             + " group by l.provider, l.model")
     List<Object[]> perModel(@Param("from") Instant from, @Param("to") Instant to);
+
+    // Bog'langan qatorga tegilmaydi
+    @Transactional
+    @Modifying
+    @Query("""
+            update AiUsageLog l
+            set l.mealId = :mealId
+            where l.id in :ids and l.mealId is null
+            """)
+    void linkToMeal(@Param("ids") List<Long> ids, @Param("mealId") long mealId);
 }

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AiUsageLog;
 import org.platform.life_log.payload.ai.AiCompletion;
@@ -33,7 +34,7 @@ public class AiUsageServiceImpl implements AiUsageService {
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     // alohida tranzaksiya: chaqiruvchi rollback qilsa ham AI xarajati yozuvi saqlanadi
-    public void record(UsageRecord r) {
+    public long record(UsageRecord r) {
         AiCompletion completion = r.completion();
         AiUsageLog entry = new AiUsageLog();
         entry.setUser(r.user());
@@ -49,7 +50,14 @@ public class AiUsageServiceImpl implements AiUsageService {
             entry.setLatencyMs(completion.latencyMs());
             entry.setCostUsd(costOf(r, completion));
         }
-        repository.save(entry);
+        return repository.save(entry).getId();
+    }
+
+    @Override
+    public void linkToMeal(List<Long> usageIds, long mealId) {
+        if (!usageIds.isEmpty()) {
+            repository.linkToMeal(usageIds, mealId);
+        }
     }
 
     private BigDecimal costOf(UsageRecord r, AiCompletion completion) {

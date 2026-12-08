@@ -186,8 +186,8 @@ public class MealAnswerServiceImpl implements MealAnswerService {
             long messageId,
             long mealId) {
         return guarded(() -> {
-            mealService.cancel(u, mealId);
-            close(chatId, messageId, msg.t("meal.cancelled"));
+            Meal meal = mealService.cancel(u, mealId);
+            api.editHtml(chatId, messageId, cancelledText(u, meal), null);
             return null;
         });
     }
@@ -269,6 +269,15 @@ public class MealAnswerServiceImpl implements MealAnswerService {
     // Karta o'rniga: qaysi ovqatga nima qo'shildi va kun kaloriyasi qanchadan qanchaga o'zgardi
     private String savedText(AppUser u, Meal meal) {
         return changes.saved(
+                meal,
+                summaryService.day(u, meal.getLocalDate()),
+                summaryService.today(u),
+                ZoneId.of(u.getTimezone()));
+    }
+
+    // Karta o'rniga: qaysi ovqat bekor qilindi va u kunga qo'shilmadi
+    private String cancelledText(AppUser u, Meal meal) {
+        return changes.cancelled(
                 meal,
                 summaryService.day(u, meal.getLocalDate()),
                 summaryService.today(u),

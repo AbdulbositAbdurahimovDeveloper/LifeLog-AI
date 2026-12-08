@@ -21,8 +21,8 @@ import org.springframework.stereotype.Component;
  * Created by: Abdulbosit
  * DateTime: 12/7/26 21:20
  *
- * Ovqat saqlanganda yoki o'chirilganda karta o'rniga chiqadigan xulosa (Telegram HTML): qaysi ovqat, qachon,
- * qaysi taomlar va kunning kaloriyasi qanchadan qanchaga o'zgardi.
+ * Ovqat saqlanganda, o'chirilganda yoki bekor qilinganda karta o'rniga chiqadigan xulosa (Telegram HTML): qaysi
+ * ovqat, qachon, qaysi taomlar va kunning kaloriyasi qanchadan qanchaga o'zgardi.
  */
 @Component
 @RequiredArgsConstructor
@@ -62,6 +62,18 @@ public class MealChangeFormatter {
                 zone);
     }
 
+    /** day: qoralama kunga qo'shilmagan edi, bekor qilish kunni o'zgartirmaydi. */
+    public String cancelled(Meal meal, DaySummary day, LocalDate today, ZoneId zone) {
+        return render(
+                "meal.change.cancelled_title",
+                "meal.change.not_added",
+                meal,
+                day.totals().kcal(),
+                day,
+                today,
+                zone);
+    }
+
     private String render(
             String titleKey,
             String changeKey,
@@ -84,18 +96,16 @@ public class MealChangeFormatter {
         lines.add(msg.t(changeKey, Numbers.group(kcal)));
         String day = after.date().equals(today) ? msg.t("meal.change.today") : dates.shortDay(after.date());
         int now = after.totals().kcal();
-        lines.add(after.target().isPresent()
-                ? msg.t(
-                        "meal.change.day_target",
-                        day,
-                        Numbers.group(before),
-                        Numbers.group(now),
-                        Numbers.group(after.target().getAsInt()))
-                : msg.t(
-                        "meal.change.day",
-                        day,
-                        Numbers.group(before),
-                        Numbers.group(now)));
+        // O'zgarmagan kun (bekor qilish) "X → X" emas, faqat joriy qiymat bilan
+        boolean same = before == now;
+        List<String> args = new ArrayList<>(List.of(day));
+        if (!same) {
+            args.add(Numbers.group(before));
+        }
+        args.add(Numbers.group(now));
+        after.target().ifPresent(target -> args.add(Numbers.group(target)));
+        String key = (same ? "meal.change.day_now" : "meal.change.day") + (after.target().isPresent() ? "_target" : "");
+        lines.add(msg.t(key, args.toArray()));
         reports.statusLine(after).ifPresent(status -> lines.add(msg.t("meal.change.status", status)));
         return String.join("\n", lines);
     }

@@ -45,7 +45,5 @@ public interface MealService {
 
     Meal cancel(AppUser u, long mealId);
 
-    Meal softDelete(AppUser u, long mealId);
-
     int expireDrafts(Instant now);
 }

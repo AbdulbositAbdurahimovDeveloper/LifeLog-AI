@@ -191,12 +191,6 @@ public class MealServiceImpl implements MealService {
 
     @Override
     @Transactional
-    public Meal softDelete(AppUser u, long mealId) {
-        return transition(u, mealId, MealStatus.SAVED, MealStatus.DELETED);
-    }
-
-    @Override
-    @Transactional
     public int expireDrafts(Instant now) {
         Instant cutoff = now.minus(appProp.getMeal().getDraftTtl());
         return mealRepository.updateStatusCreatedBefore(MealStatus.DRAFT, MealStatus.CANCELLED, cutoff);

@@ -1,27 +1,20 @@
 package org.platform.life_log.service.telegram.handler.callback;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Meal;
 import org.platform.life_log.enums.MealStatus;
-import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
 import org.platform.life_log.payload.telegram.BotContext;
-import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.service.contract.AttachmentService;
-import org.platform.life_log.service.contract.DailySummaryService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.CallbackHandler;
 import org.platform.life_log.service.telegram.keyboard.Keyboards;
 import org.platform.life_log.service.telegram.mapper.MealCardRenderer;
-import org.platform.life_log.service.telegram.mapper.MealChangeFormatter;
 import org.platform.life_log.service.telegram.session.HistoryFlow;
 import org.platform.life_log.service.telegram.util.CallbackData;
-import org.platform.life_log.utils.HtmlText;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
@@ -38,13 +31,12 @@ public class HistoryCallbackHandler implements CallbackHandler {
     private static final String PREFIX = "h";
     private static final String DAY = "d";
     private static final String VIEW = "v";
-    private static final String DELETE = "x";
+    // Eski tugmalarda ham shu kod (h:x:mealId:listId): ular ham faqat xabarni o'chiradi
+    private static final String CLOSE = "x";
 
     private final MealService mealService;
     private final AttachmentService attachmentService;
     private final MealCardRenderer cardRenderer;
-    private final MealChangeFormatter changes;
-    private final DailySummaryService summaryService;
     private final HistoryFlow flow;
     private final Keyboards keyboards;
     private final TelegramApi api;
@@ -60,7 +52,7 @@ public class HistoryCallbackHandler implements CallbackHandler {
         return switch (data.arg(0)) {
             case DAY -> showDay(ctx, data.longArg(1));
             case VIEW -> showMeal(ctx, data.longArg(1));
-            case DELETE -> deleteMeal(ctx, data);
+            case CLOSE -> closeMessage(ctx);
             default -> null;
         };
     }
@@ -85,7 +77,7 @@ public class HistoryCallbackHandler implements CallbackHandler {
             return msg.t("meal.stale");
         }
         String details = cardRenderer.details(meal);
-        InlineKeyboardMarkup keyboard = keyboards.mealDelete(mealId, ctx.callback().getMessage().getMessageId());
+        InlineKeyboardMarkup keyboard = keyboards.closeMessage();
         attachmentService.firstForMeal(mealId).ifPresentOrElse(
                 attachment -> api.sendPhoto(
                         ctx.chatId(),
@@ -96,39 +88,15 @@ public class HistoryCallbackHandler implements CallbackHandler {
         return null;
     }
 
-    // Ovqat kartasi xulosaga aylanadi: nima, qachon o'chirildi va kun kaloriyasi qanchadan qanchaga tushdi.
-    // Ovqat ochilgan kun ro'yxati ham yangilanadi (eski tugmada uning id'si yo'q: unda tegilmaydi).
-    private String deleteMeal(BotContext ctx, CallbackData data) {
-        long mealId = data.longArg(1);
-        AppUser u = ctx.user();
-        Meal meal;
+    // Faqat xabar o'chadi, ovqat va kun hisobi o'zgarmaydi
+    private String closeMessage(BotContext ctx) {
+        long messageId = ctx.callback().getMessage().getMessageId();
         try {
-            meal = mealService.softDelete(u, mealId);
-        } catch (MealNotFoundException | MealNotActiveException e) {
-            return msg.t("meal.stale");
-        }
-        String text = changes.deleted(
-                meal,
-                summaryService.day(u, meal.getLocalDate()),
-                summaryService.today(u),
-                ZoneId.of(u.getTimezone()));
-        MessageRef at = MessageRef.of(ctx);
-        try {
-            if (at.photo()) {
-                api.editCaption(ctx.chatId(), at.messageId(), text, null);
-            } else {
-                api.editHtml(ctx.chatId(), at.messageId(), text, null);
-            }
+            api.deleteMessage(ctx.chatId(), messageId);
         } catch (RuntimeException e) {
-            log.warn("Deleted meal card update failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
-            api.sendMessage(ctx.chatId(), HtmlText.plain(text), null);
-        }
-        if (data.args().size() > 2) {
-            try {
-                flow.show(u, ctx.chatId(), data.longArg(2), meal.getLocalDate());
-            } catch (RuntimeException e) {
-                log.warn("Day list refresh failed. mealId={}, error={}", mealId, e.getClass().getSimpleName());
-            }
+            // Telegram 48 soatdan eski xabarni o'chirmaydi: unda faqat tugma olib tashlanadi
+            log.warn("Meal message delete failed. error={}", e.getClass().getSimpleName());
+            api.editMessageReplyMarkup(ctx.chatId(), messageId, null);
         }
         return null;
     }

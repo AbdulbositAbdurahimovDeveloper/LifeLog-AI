@@ -21,8 +21,8 @@ import org.springframework.stereotype.Component;
  * Created by: Abdulbosit
  * DateTime: 12/7/26 21:20
  *
- * Ovqat saqlanganda, o'chirilganda yoki bekor qilinganda karta o'rniga chiqadigan xulosa (Telegram HTML): qaysi
- * ovqat, qachon, qaysi taomlar va kunning kaloriyasi qanchadan qanchaga o'zgardi.
+ * Ovqat saqlanganda yoki bekor qilinganda karta o'rniga chiqadigan xulosa (Telegram HTML): qaysi ovqat, qachon,
+ * qaysi taomlar va kunning kaloriyasi qanchadan qanchaga o'zgardi.
  */
 @Component
 @RequiredArgsConstructor
@@ -44,19 +44,6 @@ public class MealChangeFormatter {
                 "meal.change.added",
                 meal,
                 after.totals().kcal() - kcal,
-                after,
-                today,
-                zone);
-    }
-
-    /** after: o'chirilgandan keyingi kun (shu ovqatsiz). */
-    public String deleted(Meal meal, DaySummary after, LocalDate today, ZoneId zone) {
-        int kcal = NutritionCalculator.totals(meal.getItems()).kcal();
-        return render(
-                "meal.change.deleted_title",
-                "meal.change.removed",
-                meal,
-                after.totals().kcal() + kcal,
                 after,
                 today,
                 zone);

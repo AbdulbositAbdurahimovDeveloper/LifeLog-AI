@@ -90,13 +90,10 @@ public class Keyboards {
                 .build();
     }
 
-    /** listMessageId: ovqat ochilgan kun ro'yxati xabari (o'chirilgach u ham yangilanadi). */
-    public InlineKeyboardMarkup mealDelete(long mealId, long listMessageId) {
+    /** Tarixda ochilgan ovqat xabarini yopadi: faqat xabar o'chadi, ovqat saqlanganicha qoladi. */
+    public InlineKeyboardMarkup closeMessage() {
         return InlineKeyboardMarkup.builder()
-                .keyboardRow(new InlineKeyboardRow(
-                        ButtonStyle.danger(button(
-                                msg.t("history.delete"),
-                                CallbackData.of(HISTORY, "x", mealId, listMessageId)))))
+                .keyboardRow(new InlineKeyboardRow(button(msg.t("history.close"), CallbackData.of(HISTORY, "x"))))
                 .build();
     }
 

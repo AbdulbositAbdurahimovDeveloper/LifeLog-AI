@@ -18,9 +18,9 @@ Base package `org.platform.life_log`. Qatlamli tuzilma (feature paketlari yo'q):
 
 ```
 config/                              AppConfig
-config/properties/                   AppProp — barcha `lifelog.*` sozlamalar bitta klassda
+config/properties/                   AppProp — barcha `lifelog.*` sozlamalar bitta klassda; R2Prop — `r2.*` (record)
 config/security/                     SecurityConfig
-config/storage/                      S3Config
+config/storage/                      R2Config
 controller/                          TelegramWebhookController
 component/                           ishga tushganda bir marta ishlaydiganlar (WebhookRegistrar)
 entity/                              JPA entity'lar
@@ -156,11 +156,12 @@ Plandagi `Files:` bloklari feature ko'rinishida yozilgan. Klass nomlari o'zgarma
   - `AttachmentKind` → `enums/`;
   - `AttachmentRepository` → `repository/`;
   - `AttachmentStorage` → `service/storage/contract/`;
-  - `S3AttachmentStorage`, `UnconfiguredAttachmentStorage` → `service/storage/`;
+  - `R2AttachmentStorage` → `service/storage/` (avval `S3AttachmentStorage` va `UnconfiguredAttachmentStorage`);
   - `AttachmentService` → contract + Impl;
   - `StoredPhoto` → `payload/records/`;
-  - `config/S3Properties` → `AppProp.S3`;
-  - `config/S3Config` → `config/storage/`;
+  - `config/S3Properties` → `config/properties/R2Prop` (`r2.*`);
+  - `config/S3Config` → `config/storage/R2Config`;
+  - `StorageException` → `exception/`;
   - `006-attachment.sql` → `20261206_06.create_attachment_tables.yml`.
 - **Task 16:**
   - `MealIntakeHandler` → `service/telegram/handler/message/`;

@@ -28,7 +28,6 @@ public class AppProp {
     private Telegram telegram = new Telegram();
     private Ai ai = new Ai();
     private Meal meal = new Meal();
-    private S3 s3 = new S3();
     private Norm norm = new Norm();
 
     @Getter
@@ -39,17 +38,6 @@ public class AppProp {
         private Map<ActivityLevel, BigDecimal> activityFactors = new HashMap<>();
         private Map<Goal, BigDecimal> goalFactors = new HashMap<>();
         private Map<Sex, Integer> loseFloor = new HashMap<>();
-    }
-
-    @Getter
-    @Setter
-    public static class S3 {
-
-        private String region = "us-east-1";
-        private String bucket = "";
-        private String accessKey = "";
-        private String secretKey = "";
-        private String endpoint = "";
     }
 
     @Getter

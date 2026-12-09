@@ -21,12 +21,6 @@ lifelog:
     gemini-key: ${GEMINI_API_KEY:}
     openrouter-key: ${OPENROUTER_API_KEY:}
     daily-limit-per-user: ${AI_DAILY_LIMIT_PER_USER:50}
-  s3:
-    region: ${S3_REGION:us-east-1}
-    bucket: ${S3_BUCKET:}
-    access-key: ${S3_ACCESS_KEY:}
-    secret-key: ${S3_SECRET_KEY:}
-    endpoint: ${S3_ENDPOINT:}
   meal:
     max-photos: 5
     album-wait: 2s
@@ -37,3 +31,9 @@ lifelog:
     activity-factors: { SEDENTARY: 1.2, LIGHT: 1.375, MODERATE: 1.55, ACTIVE: 1.725, VERY_ACTIVE: 1.9 }
     goal-factors: { LOSE: 0.80, MAINTAIN: 1.00, GAIN: 1.15 }
     lose-floor: { FEMALE: 1200, MALE: 1500 }
+# Cloudflare R2: maxfiy qiymatlarning standarti yo'q, o'zgaruvchi berilmasa ilova ishga tushmaydi
+r2:
+  endpoint: https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com
+  access-key-id: ${R2_ACCESS_KEY_ID}
+  secret-access-key: ${R2_SECRET_ACCESS_KEY}
+  bucket: ${R2_BUCKET}

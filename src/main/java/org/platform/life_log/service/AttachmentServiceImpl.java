@@ -1,8 +1,9 @@
 package org.platform.life_log.service;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,9 @@ import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
 public class AttachmentServiceImpl implements AttachmentService {
 
     private static final String JPEG = "image/jpeg";
+    // Kalitdagi sana UTC'da
+    private static final DateTimeFormatter KEY_DATE =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
     // s3_key NOT NULL: haqiqiy kalit id ma'lum bo'lgach qo'yiladi
     private static final String PENDING_KEY = "pending";
 
@@ -56,7 +60,7 @@ public class AttachmentServiceImpl implements AttachmentService {
         attachment.setUploadedBy(u);
         attachment = attachmentRepository.saveAndFlush(attachment);
 
-        attachment.setS3Key(keyOf(u.getId(), attachment.getId()));
+        attachment.setS3Key(keyOf(u.getId()));
         storage.put(attachment.getS3Key(), bytes, JPEG);
         log.info("Photo stored. attachmentId={}, userId={}, size={}", attachment.getId(), u.getId(), bytes.length);
         return new StoredPhoto(attachment, bytes);
@@ -77,6 +81,11 @@ public class AttachmentServiceImpl implements AttachmentService {
     }
 
     @Override
+    public byte[] bytesOf(Attachment attachment) {
+        return storage.get(attachment.getS3Key());
+    }
+
+    @Override
     public List<ImageInput> imagesForMeal(long mealId) {
         try {
             return attachmentRepository.findAllByMealId(mealId).stream()
@@ -88,8 +97,9 @@ public class AttachmentServiceImpl implements AttachmentService {
         }
     }
 
-    private String keyOf(Long userId, Long attachmentId) {
-        ZonedDateTime now = ZonedDateTime.now(clock.withZone(ZoneOffset.UTC));
-        return "users/%d/%d/%02d/%d.jpg".formatted(userId, now.getYear(), now.getMonthValue(), attachmentId);
+    // Oxiridagi millisekundlar kalitni noyob qiladi: albomdagi rasmlar ketma-ket, har biri Telegram'dan yuklanadi
+    private String keyOf(Long userId) {
+        Instant now = clock.instant();
+        return "users-%d-%s-%d.jpg".formatted(userId, KEY_DATE.format(now), now.toEpochMilli());
     }
 }

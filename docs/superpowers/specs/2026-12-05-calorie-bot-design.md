@@ -62,7 +62,7 @@ Hozir faqat Telegram chat. Mini app keyin qo'shiladi [Siz].
 - AI provayderlar va OpenRouter'ga HTTP so'rovlar uchun `WebClient` [Siz] (`spring-boot-starter-webclient`); ilova Spring MVC'da qoladi. Telegram — §10.1 dagi kutubxona orqali.
 - Redis Docker'da [Siz]; vazifalari — §10.3.
 - Telegram bilan faqat **webhook** orqali, long polling emas [Siz]. Egasining serveri va domeni bor, serverda nginx ishlaydi [Siz].
-- Postgres Docker'da [Siz]; rasmlar S3-mos saqlashda, diskda emas: hozir Docker'dagi **MinIO** [Siz], keyin Amazon S3'ga faqat `.env` orqali o'tish mumkin.
+- Postgres Docker'da [Siz]; rasmlar S3-mos saqlashda, diskda emas: **Cloudflare R2** [Siz] (avval Docker'dagi MinIO edi).
 - API kalitlar faqat `.env` / muhit o'zgaruvchilarida [Siz].
 - Foydalanuvchilar bir necha kishi — yuqori yuklama talab qilinmaydi.
 
@@ -92,6 +92,8 @@ Hozir faqat Telegram chat. Mini app keyin qo'shiladi [Siz].
 ### 6.4 Infra
 
 Claude long polling va diskda rasm saqlashni taklif qilgan edi. Egasi **webhook + Docker'dagi Postgres + Docker'dagi MinIO**ni tanladi [Siz]. MinIO'ning rasmiy Docker image'lari endi chiqarilmaydi, shuning uchun bir muddat Amazon S3 tanlandi; Amazon akkaunti topilmagach, yana lokal MinIO'ga qaytildi — Chainguard manba koddan yig'adigan bepul `chainguard/minio` image'i bilan [Siz; image tanlovi Claude]. Prod deploy keyinroq, egasining o'zi tomonidan [Siz].
+
+Keyinroq (2026-12-09) MinIO ham olib tashlandi: rasmlar **Cloudflare R2**'da saqlanadi [Siz]. Eski rasmlarni MinIO'dan R2'ga egasi o'zi ko'chiradi (rclone) [Siz]. Kod S3 API ustida qoldi, shuning uchun faqat klient sozlamasi o'zgardi [Claude].
 
 ---
 
@@ -140,7 +142,7 @@ Ruxsatdan keyin qisqa so'rovnoma (tugmalar yoki raqam yozish orqali):
 **Oqim:**
 
 1. Bot darhol "⏳ Tahlil qilinmoqda…" xabarini yuboradi. Natija tayyor bo'lgach shu xabar tahrirlanadi [Claude].
-2. Rasm(lar) Telegram'dan yuklab olinadi (`getFile`), S3-mos saqlashga (MinIO) yoziladi va AI'ga base64 ko'rinishida yuboriladi (bucket yopiq, provayder unga kira olmaydi).
+2. Rasm(lar) Telegram'dan yuklab olinadi (`getFile`), Cloudflare R2'ga yoziladi va AI'ga base64 ko'rinishida yuboriladi (bucket yopiq, provayder unga kira olmaydi).
 3. AI javobi (§8.3) asosida `meal` `DRAFT` holatda saqlanadi va natija kartasi chiqadi:
 
 ```
@@ -164,7 +166,7 @@ Jami: 540 kkal · Oqsil 22 g · Yog' 25 g · Uglevod 64 g
    - Nomi o'zgarsa yoki taom qo'shilsa → AI'ga arzon matnli so'rov (100 g qiymatlari uchun).
    - To'g'rilangan taom `user_corrected` belgisini oladi. Bu faqat signal: taomlar jadvalini "ishonchli" qilmaydi (§7.5).
 7. Rasmda ovqat bo'lmasa — bot muloyim javob beradi, hech narsa saqlanmaydi (AI so'rovi esa xarajatda hisoblanadi).
-8. 24 soat ichida saqlanmagan `DRAFT` avtomatik bekor qilinadi [Claude]. Bekor qilingan va o'chirilgan ovqatlar bazadan o'chirilmaydi: ular tarix va jamidan yashiriladi, rasmlari esa S3'da qoladi [Siz]. `/yordam`da rasmlar saqlanishi aytiladi. `food_reference.times_used` kamaytirilmaydi [Claude].
+8. 24 soat ichida saqlanmagan `DRAFT` avtomatik bekor qilinadi [Claude]. Bekor qilingan va o'chirilgan ovqatlar bazadan o'chirilmaydi: ular tarix va jamidan yashiriladi, rasmlari esa R2'da qoladi [Siz]. `/yordam`da rasmlar saqlanishi aytiladi. `food_reference.times_used` kamaytirilmaydi [Claude].
 9. Ovqat turi (nonushta / tushlik / kechki ovqat / gazak) vaqtga qarab avtomatik qo'yiladi, to'g'rilash mumkin [Claude; vaqt oraliqlari — Builder].
 
 **Ishonch foizi:**
@@ -352,23 +354,24 @@ Veb admin yo'q. Webhook yo'li secret-token filtri bilan ochiq, healthcheck ochiq
 - **Bu ish doirasida:** `docker-compose.yml` dev servislari uchun (fayl tayyor):
   - Postgres 18 — host port 5433 (5432 mahalliy PostgreSQL 16 da band);
   - Redis — yangi konteyner yaratilmaydi: kompyuterdagi mavjud `redis` konteyneri (7.4, port 6379) ishlatiladi [Siz]. Boshqa loyihalardan ajratish uchun alohida DB raqami (`REDIS_DATABASE=1`) va `lifelog:` kalit prefiksi [Claude];
-  - MinIO (`chainguard/minio`) — S3 API 9000, veb-konsol 9001; `attachments` bucket'i yaratilgan va yopiq.
+  - rasmlar uchun konteyner yo'q: ular Docker'da emas, Cloudflare R2'da (quyida).
 - Ilova IntelliJ'dan ishga tushiriladi va `.env`ni `spring.config.import: optional:file:.env[.properties]` orqali o'qiydi [Claude]. Webhook uchun tunnel (cloudflared yoki ngrok).
 - **Redis vazifalari** [Siz: Redis; Claude: vazifalar]: albom rasmlarini ~2 s yig'ish (`media_group_id`), bitta foydalanuvchi update'larini ketma-ket ishlash uchun qulf, kunlik AI limiti hisoblagichlari, provayder model ro'yxati keshi (sahifalash uchun), bildirishnomalarni cheklash (throttle). Doimiy ma'lumotlar (suhbat holati, ovqatlar, update takrorlari) Postgres'da qoladi.
 - **Prod deploy bu ish doirasida emas** [Siz]: egasi keyin o'zi aytadi. Ma'lum fakt: serverda nginx bor [Siz], shuning uchun Caddy ishlatilmaydi. Ilova reverse proxy ortida ishlashga tayyor bo'lishi kerak (`X-Forwarded-*` sarlavhalari; webhook URL `APP_BASE_URL`dan olinadi).
 - **Dev uchun alohida test bot** (BotFather'dan) [Claude]: bitta botda faqat bitta webhook bo'ladi, aks holda dev prod'ni buzadi.
-- **Rasm saqlash: MinIO, S3 API orqali** [Siz]:
-  - Yopiq bucket `attachments`; ommaviy kirish yo'q.
-  - Kalit: `users/{userId}/{yyyy}/{MM}/{attachmentId}.{ext}`.
-  - Klient: AWS SDK for Java v2 (`software.amazon.awssdk:s3`), kalitlar `.env`dan `StaticCredentialsProvider` orqali [Claude]. `S3_ENDPOINT` to'ldirilgan bo'lsa (MinIO) `endpointOverride` + path-style; ilova ishga tushganda bucket yo'q bo'lsa o'zi yaratadi [Claude].
-  - Keyin Amazon S3'ga o'tish faqat `.env` bilan: `S3_ENDPOINT` bo'sh, region/bucket va faqat shu bucket'ga ruxsati bor IAM foydalanuvchining kaliti (`s3:PutObject`, `s3:GetObject`, `s3:ListBucket`; `DeleteObject` kerak emas, rasmlar o'chirilmaydi) [Claude]. Eski rasmlarni `mc mirror` bilan ko'chirish mumkin.
+- **Rasm saqlash: Cloudflare R2, S3 API orqali** [Siz]:
+  - Yopiq bucket, R2'da oldindan yaratilgan; ommaviy kirish yo'q. Ilova bucket yaratmaydi: ishga tushganda faqat `headBucket` bilan ulanishni tekshiradi va xato bo'lsa ogohlantirish yozadi [Claude].
+  - Kalit: `users-{userId}-{yyyy}-{MM}-{dd}-{epochMillis}.jpg` (sana UTC, oxirida `long` millisekund) [Siz]. 2026-12-09 gacha kalit `users/{userId}/{yyyy}/{MM}/{attachmentId}.jpg` edi; eski rasmlar eski kaliti bilan qoladi, kalit har bir `attachment` qatorida saqlanadi.
+  - Klient: AWS SDK for Java v2 (`software.amazon.awssdk:s3`) [Claude]: `endpointOverride` (`https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`), region `auto`, path-style, `WHEN_REQUIRED` checksum. Kalitlar `.env`dan `StaticCredentialsProvider` orqali, standart qiymatlarsiz.
+  - Sozlamalar `r2.*` prefiksida (`R2Prop` record, `@NotBlank`), muhit o'zgaruvchilari: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. API token faqat shu bucket'ga Object Read & Write huquqi bilan bo'lsin; rasmlar o'chirilmaydi [Claude].
+  - SDK xatolari `StorageException`ga o'raladi: xabarda amal, kalit, xato turi va status bor, maxfiy qiymat yo'q [Claude].
 ### 10.4 Maxfiy ma'lumotlar
 
 - `.env` gitignore'da; `.env.example` (qiymatsiz) repoda. Ikkalasi ham yaratilgan.
 - O'zgaruvchilar (`.env.example`da):
   - Telegram: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `APP_BASE_URL`, `ADMIN_TELEGRAM_IDS`;
   - AI: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `AI_DAILY_LIMIT_PER_USER`;
-  - servislar: `POSTGRES_*`, `REDIS_*`, `S3_*`.
+  - servislar: `POSTGRES_*`, `REDIS_*`, `R2_*`.
 - Kalitlar va rasm base64'lari hech qachon logga yozilmaydi. Provayder xatolik javoblari foydalanuvchiga ko'rsatilmaydi.
 
 ---
@@ -382,11 +385,11 @@ Veb admin yo'q. Webhook yo'li secret-token filtri bilan ochiq, healthcheck ochiq
 ## 12. Mini app'ga tayyorgarlik (hozir qurilmaydi)
 
 - Domen servislari (ovqat, profil, statistika, AI) Telegram qatlamidan alohida; Telegram handlerlari faqat ularni chaqiradi.
-- Keyin: REST API + Telegram WebApp `initData` tekshiruvi; rasmlar S3 presigned URL orqali.
+- Keyin: REST API + Telegram WebApp `initData` tekshiruvi; rasmlar R2 presigned URL orqali.
 
 ## 13. Builder'ga qoldirilganlar
 
 - Paket tuzilishi, klass nomlari, aniq promptlar va JSON sxema.
 - Ovqat turi vaqt oraliqlari, sahifa hajmi (masalan 8 ta), xabar matnlari.
-- Test strategiyasi: hisob-kitob, norma va ishonch uchun unit testlar; adapterlar uchun soxta HTTP; Postgres uchun Testcontainers; S3 uchun testlarda soxta saqlash (haqiqiy bucket'ga yozilmaydi).
+- Test strategiyasi: hisob-kitob, norma va ishonch uchun unit testlar; adapterlar uchun soxta HTTP; Postgres uchun Testcontainers; saqlash uchun `S3Client` mock qilinadi (haqiqiy R2'ga so'rov yuborilmaydi).
 - `telegram_update` tozalash muddati.

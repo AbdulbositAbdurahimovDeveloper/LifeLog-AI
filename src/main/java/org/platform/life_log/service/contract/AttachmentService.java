@@ -24,6 +24,9 @@ public interface AttachmentService {
 
     Optional<Attachment> firstForMeal(long mealId);
 
+    // Saqlashdagi (R2) nusxa; o'qib bo'lmasa StorageException
+    byte[] bytesOf(Attachment attachment);
+
     // Saqlash xatosida bo'sh ro'yxat: aniqlashtirish rasmsiz davom etadi
     List<ImageInput> imagesForMeal(long mealId);
 

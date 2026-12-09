@@ -39,22 +39,6 @@ services:
       timeout: 3s
       retries: 10
 
-  # Rasmlar uchun S3-mos saqlash: MinIO (rasmiy image endi chiqmaydi, Chainguard manba koddan quradi).
-  minio:
-    image: chainguard/minio:latest
-    container_name: lifelog-minio
-    restart: unless-stopped
-    command: ["server", "/data", "--console-address", ":9001"]
-    environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
-    ports:
-      - "9000:9000"   # S3 API
-      - "9001:9001"   # veb-konsol
-    volumes:
-      - minio-data:/data
-
 volumes:
   postgres-data:
-  minio-data:
   redis-data:

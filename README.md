@@ -55,7 +55,7 @@ vazn va kunlik normani yuritadi. Bot interfeysi o'zbek tilida (lotin yozuvi).
 - Java 17, Spring Boot 4.2 (Web MVC, Data JPA, Security, Scheduling)
 - PostgreSQL 18 va Liquibase migratsiyalari
 - Redis: albom rasmlarini yig'ish, kunlik AI limiti hisoblagichi va model katalogi keshi uchun
-- S3 yoki MinIO: rasmlarni saqlash uchun (AWS SDK v2)
+- Cloudflare R2 (S3-mos): rasmlarni saqlash uchun (AWS SDK v2)
 - Telegram: webhook orqali, `telegrambots` 10.4
 - AI: OpenAI, OpenRouter, Anthropic, Gemini. Model narxlari har kuni OpenRouter'dan olinadi.
 - Kartalar Java2D bilan xotirada PNG qilib chiziladi, izohlar Telegram HTML formatida.
@@ -71,14 +71,15 @@ cloudflared) va BotFather'dan olingan test bot tokeni.
    cp .env.example .env
    ```
 
-2. PostgreSQL, Redis va MinIO'ni ko'taring:
+2. PostgreSQL va Redis'ni ko'taring:
 
    ```bash
    docker compose up -d
    ```
 
-   MinIO veb-konsoli: http://localhost:9001. `S3_ENDPOINT` berilgan bo'lsa, `S3_BUCKET` nomli bucket
-   ilova ishga tushganda o'zi yaratiladi.
+   Rasmlar Docker'da emas, Cloudflare R2'da saqlanadi. `.env` dagi `R2_*` qiymatlari majburiy: biri
+   bo'sh bo'lsa ilova ishga tushmaydi. Bucket R2'da oldindan yaratilgan va yopiq bo'lishi kerak, ilova
+   uni o'zi yaratmaydi.
 
 3. Tunnelni 8080 portga oching va uning HTTPS manzilini `.env` dagi `APP_BASE_URL` ga yozing.
 
@@ -111,10 +112,10 @@ Hammasi `.env` faylidan o'qiladi (namunasi: [.env.example](.env.example)). `.env
 | `AI_DAILY_LIMIT_PER_USER`   | Bitta foydalanuvchiga kunlik AI so'rovlar limiti (standart: 50)   |
 | `POSTGRES_*`                | Baza: `HOST`, `PORT` (5433), `DB`, `USER`, `PASSWORD`             |
 | `REDIS_*`                   | Redis: `HOST`, `PORT` (6380), `PASSWORD`, `DATABASE` (1)          |
-| `S3_*`                      | Rasmlar: `ENDPOINT`, `REGION`, `BUCKET`, `ACCESS_KEY`, `SECRET_KEY` |
+| `R2_*`                      | Rasmlar (Cloudflare R2): `ACCOUNT_ID`, `ACCESS_KEY_ID`, `SECRET_ACCESS_KEY`, `BUCKET` |
 
 AI kalitlaridan faqat ishlatiladigan provayderniki kerak. Admin kunlik AI limitiga bog'lanmaydi.
-Amazon S3'ga o'tilsa, `S3_ENDPOINT` bo'sh qoldiriladi.
+`R2_*` qiymatlarida standart yo'q va hammasi majburiy.
 
 Qolgan sozlamalar [application.yaml](src/main/resources/application.yaml) da: albomdagi rasmlar soni,
 aniqlashtirish turlari, qoralamaning yashash vaqti, faollik va maqsad koeffitsiyentlari.
@@ -136,13 +137,13 @@ Vaqtlar `lifelog.jobs.*.cron` sozlamasi bilan o'zgartiriladi.
 src/main/java/org/platform/life_log/
 ├── controller/          Telegram webhook (/telegram/webhook)
 ├── component/           Webhook'ni ro'yxatdan o'tkazish
-├── config/              Sozlamalar, xavfsizlik, S3
+├── config/              Sozlamalar, xavfsizlik, R2
 ├── entity/ repository/  JPA entity'lar va repozitoriylar
 ├── service/
 │   ├── ai/              AI adapterlar, prompt, javobni tahlil qilish, narxlar
 │   ├── meal/ profile/   Kaloriya va kunlik norma hisobi
 │   ├── scheduling/      Fon vazifalari
-│   ├── storage/         Rasmlarni saqlash (S3/MinIO)
+│   ├── storage/         Rasmlarni saqlash (Cloudflare R2)
 │   └── telegram/        Dispatcher, handler'lar, klaviaturalar, kartalar (mapper)
 └── utils/               Umumiy yordamchilar
 src/main/resources/

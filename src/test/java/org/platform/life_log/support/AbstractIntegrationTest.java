@@ -18,8 +18,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "lifelog.ai.anthropic-key=",
         "lifelog.ai.gemini-key=",
         "lifelog.ai.openrouter-key=",
-        "lifelog.s3.endpoint=",
-        "lifelog.s3.bucket="
+        "r2.endpoint=http://localhost:1",
+        "r2.access-key-id=test-key",
+        "r2.secret-access-key=test-secret",
+        "r2.bucket=test-bucket"
 })
 public abstract class AbstractIntegrationTest {
 

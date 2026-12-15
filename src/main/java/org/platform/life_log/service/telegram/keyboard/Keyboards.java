@@ -59,6 +59,7 @@ public class Keyboards {
         return markup(List.of(
                 row("admin.menu.provider", "admin.menu.model"),
                 row("admin.menu.people", "admin.menu.stats"),
+                row("admin.menu.limits"),
                 row("admin.menu.back")));
     }
 

@@ -85,6 +85,14 @@ public class AppUser extends AbsLongEntity {
 
     private Integer dailyAiLimit;
 
+    // EAGER: open-in-view o'chiq, tarif tranzaksiyadan tashqarida ham o'qiladi
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "plan_id", nullable = false)
+    private Plan plan;
+
+    // null — muddatsiz; o'tib ketgan bo'lsa samarali tarif FREE
+    private Instant planExpiresAt;
+
     @Column(nullable = false)
     private boolean aiTestMode;
 

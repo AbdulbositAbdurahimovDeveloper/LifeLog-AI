@@ -1,7 +1,7 @@
 # LifeLogAI — ommaga ochish, tariflar va token limiti: dizayn
 
 - **Sana:** 2026-12-15
-- **Holat:** egasi yondashuvni (B) tasdiqlagan; hujjat tasdiqlash kutmoqda
+- **Holat:** amalga oshirilgan (branch `feat/public-access-plans`), yakuniy tekshiruvdan keyin
 - **Belgilar:** **[Siz]** — egasining qarori, **[Claude]** — taklif (o'zgartirish mumkin), **[Builder]** — quruvchi hal qiladi
 - **Bog'liq:** web (auth + REST API) alohida, keyingi loyiha. Bu hujjat faqat birinchi bosqich: botni ommaga ochish va limitlar.
 

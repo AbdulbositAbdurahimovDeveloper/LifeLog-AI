@@ -70,47 +70,24 @@ class AccessFlowTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void newUser_start_notifiesEveryAdmin_withApproveRejectButtons() {
+    void newUser_start_joinsWithoutApproval_adminsNotNotified() {
         createAdmins();
         api.reset();
 
         router.handle(messageUpdate(USER_TG_ID, "/start"));
 
         AppUser user = userRepository.findByTelegramId(USER_TG_ID).orElseThrow();
-        assertThat(sentTo(USER_TG_ID).stream()
-                .map(FakeTelegramApi.Sent::text))
-                .containsExactly(msg.t("access.wait"));
-        List<FakeTelegramApi.Sent> requests = api.sent.stream()
-                .filter(s -> s.chatId() != USER_TG_ID)
-                .toList();
-        assertThat(requests).extracting(FakeTelegramApi.Sent::chatId)
-                .containsExactlyInAnyOrder(ADMIN_TG_ID, SECOND_ADMIN_TG_ID);
-        assertThat(requests).allSatisfy(s -> {
-            assertThat(s.text()).contains("Ali Valiyev").contains("@ali").contains("100");
-            InlineKeyboardMarkup markup = (InlineKeyboardMarkup) s.markup();
-            List<InlineKeyboardButton> buttons = markup.getKeyboard()
-                    .get(0)
-                    .stream()
-                    .toList();
-            assertThat(buttons).extracting(InlineKeyboardButton::getCallbackData)
-                    .containsExactly("aa:y:" + user.getId(), "aa:n:" + user.getId());
-        });
-    }
-
-    @Test
-    void repeatedStart_doesNotNotifyAdminsAgain() {
-        createAdmins();
-        api.reset();
-
-        router.handle(messageUpdate(USER_TG_ID, "/start"));
-        router.handle(messageUpdate(USER_TG_ID, "/start"));
-
-        assertThat(sentTo(ADMIN_TG_ID)).hasSize(1);
-        assertThat(sentTo(USER_TG_ID)).hasSize(1);
+        assertThat(user.getRole()).isEqualTo(Role.USER);
+        assertThat(user.getPlan().getCode()).isEqualTo("FREE");
+        assertThat(sentTo(ADMIN_TG_ID)).isEmpty();
+        assertThat(sentTo(SECOND_ADMIN_TG_ID)).isEmpty();
+        assertThat(sentTo(USER_TG_ID).stream().map(FakeTelegramApi.Sent::text))
+                .contains(msg.t("access.granted"));
     }
 
     @Test
     void blockedText_twiceWithinHour_noticeSentOnce() {
+        blockedUser();
         router.handle(messageUpdate(USER_TG_ID, "salom"));
         router.handle(messageUpdate(USER_TG_ID, "salom"));
 
@@ -122,8 +99,7 @@ class AccessFlowTest extends AbstractIntegrationTest {
     @Test
     void approve_grantsUser_andEditsAdminMessage() {
         createAdmins();
-        router.handle(messageUpdate(USER_TG_ID, "/start"));
-        long userId = userRepository.findByTelegramId(USER_TG_ID).orElseThrow().getId();
+        long userId = blockedUser();
         api.reset();
 
         router.handle(callbackUpdate(ADMIN_TG_ID, "cb1", "aa:y:" + userId));
@@ -145,8 +121,7 @@ class AccessFlowTest extends AbstractIntegrationTest {
     @Test
     void approve_whenGrantSendFails_adminCardIsStillEdited() {
         createAdmins();
-        router.handle(messageUpdate(USER_TG_ID, "/start"));
-        long userId = userRepository.findByTelegramId(USER_TG_ID).orElseThrow().getId();
+        long userId = blockedUser();
         api.reset();
         api.failingChats.add(USER_TG_ID);
 
@@ -161,8 +136,7 @@ class AccessFlowTest extends AbstractIntegrationTest {
     @Test
     void approveTwice_secondTapGetsAlreadyDecidedToast() {
         createAdmins();
-        router.handle(messageUpdate(USER_TG_ID, "/start"));
-        long userId = userRepository.findByTelegramId(USER_TG_ID).orElseThrow().getId();
+        long userId = blockedUser();
 
         router.handle(callbackUpdate(ADMIN_TG_ID, "cb1", "aa:y:" + userId));
         api.reset();
@@ -185,6 +159,15 @@ class AccessFlowTest extends AbstractIntegrationTest {
                 .flatMap(r -> r.stream())
                 .map(b -> b.getText()))
                 .contains(msg.t("menu.admin"));
+    }
+
+    // Qarori yo'q, kutayotgan odam (eski oqim): yangi odamlar endi to'g'ridan-to'g'ri USER bo'ladi
+    private long blockedUser() {
+        router.handle(messageUpdate(USER_TG_ID, "/start"));
+        jdbc.sql("UPDATE app_user SET role = 'BLOCKED' WHERE telegram_id = ?").param(USER_TG_ID).update();
+        redis.delete(redis.keys("lifelog:*"));
+        api.reset();
+        return userRepository.findByTelegramId(USER_TG_ID).orElseThrow().getId();
     }
 
     private List<FakeTelegramApi.Sent> sentTo(long chatId) {

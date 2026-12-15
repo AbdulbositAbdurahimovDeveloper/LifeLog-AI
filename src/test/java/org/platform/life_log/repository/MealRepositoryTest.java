@@ -35,6 +35,9 @@ class MealRepositoryTest extends AbstractIntegrationTest {
     AppUserRepository users;
 
     @Autowired
+    org.platform.life_log.service.contract.PlanService plans;
+
+    @Autowired
     EntityManager em;
 
     @Autowired
@@ -63,6 +66,7 @@ class MealRepositoryTest extends AbstractIntegrationTest {
         Long mealId = tx.execute(status -> {
             AppUser user = new AppUser();
             user.setTelegramId(TELEGRAM_ID);
+            user.setPlan(plans.free());
             users.save(user);
 
             Meal meal = new Meal();

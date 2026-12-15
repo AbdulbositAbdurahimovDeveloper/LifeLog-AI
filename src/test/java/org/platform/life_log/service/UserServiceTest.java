@@ -47,11 +47,12 @@ class UserServiceTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void upsert_newUser_isBlocked_andCreated() {
+    void upsert_newUser_isUserOnFreePlan_andCreated() {
         UpsertResult result = userService.upsertFromTelegram(tg(USER_ID, "Ali"));
 
         assertThat(result.created()).isTrue();
-        assertThat(result.user().getRole()).isEqualTo(Role.BLOCKED);
+        assertThat(result.user().getRole()).isEqualTo(Role.USER);
+        assertThat(result.user().getPlan().getCode()).isEqualTo("FREE");
         assertThat(result.user().getAccessRequestedAt()).isNotNull();
         assertThat(result.user().getFirstName()).isEqualTo("Ali");
     }
@@ -82,6 +83,7 @@ class UserServiceTest extends AbstractIntegrationTest {
     @Test
     void approve_setsUser_andPublishesEvent() {
         AppUser user = userService.upsertFromTelegram(tg(USER_ID, "Ali")).user();
+        jdbc.sql("UPDATE app_user SET role = 'BLOCKED' WHERE id = :id").param("id", user.getId()).update();
         AppUser admin = admin();
 
         AppUser approved = userService.approve(user.getId(), admin);
@@ -89,7 +91,9 @@ class UserServiceTest extends AbstractIntegrationTest {
         assertThat(approved.getRole()).isEqualTo(Role.USER);
         assertThat(approved.getAccessDecidedAt()).isNotNull();
         assertThat(userRepository.findByIdOrThrow(user.getId()).getAccessDecidedBy().getId()).isEqualTo(admin.getId());
-        assertThat(events.stream(UserApprovedEvent.class)).containsExactly(new UserApprovedEvent(user.getId()));
+        // birinchisi yaratilganda (tasdiqlashsiz kirish), ikkinchisi approve() da
+        assertThat(events.stream(UserApprovedEvent.class))
+                .containsExactly(new UserApprovedEvent(user.getId()), new UserApprovedEvent(user.getId()));
     }
 
     @Test

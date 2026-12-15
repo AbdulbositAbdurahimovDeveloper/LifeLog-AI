@@ -179,6 +179,9 @@ class UpdateRouterTest extends AbstractIntegrationTest {
 
     @Test
     void blockedUser_onlyAccessGateCalled() {
+        userService.upsertFromTelegram(tgUser(USER_TG_ID));
+        jdbc.sql("UPDATE app_user SET role = 'BLOCKED'").update();
+        api.reset();
         router.handle(messageUpdate("hello"));
         router.handle(callbackUpdate("cb1", "t:1"));
 

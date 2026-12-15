@@ -70,6 +70,8 @@ public class AppProp {
         private String geminiKey = "";
         private String openrouterKey = "";
         private Duration timeout = Duration.ofSeconds(60);
+        // AI'ga yuboriladigan rasmning uzun tomoni (px): token tejash
+        private int imageMaxSide = 1024;
         private Map<String, String> baseUrls = new HashMap<>(Map.of(
                 "openai", "https://api.openai.com/v1",
                 "openrouter", "https://openrouter.ai/api/v1",

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Attachment;
 import org.platform.life_log.entity.Meal;
@@ -31,9 +32,11 @@ import org.platform.life_log.service.contract.AiUsageService;
 import org.platform.life_log.service.contract.AttachmentService;
 import org.platform.life_log.service.contract.MealIntakeService;
 import org.platform.life_log.service.contract.MealService;
+import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.meal.MealTypeResolver;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.mapper.MealCardRenderer;
+import org.platform.life_log.utils.ImageShrinker;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
@@ -57,6 +60,8 @@ public class MealIntakeServiceImpl implements MealIntakeService {
     private final MealCardRenderer cardRenderer;
     private final TelegramApi api;
     private final Msg msg;
+    private final PlanService planService;
+    private final AppProp appProp;
     private final Clock clock;
 
     @Override
@@ -66,13 +71,18 @@ public class MealIntakeServiceImpl implements MealIntakeService {
             String mediaGroupId,
             List<List<PhotoSize>> photos,
             String caption) {
+        int allowed = planService.maxPhotosPerMessage(u);
+        List<List<PhotoSize>> accepted = photos.size() > allowed ? photos.subList(0, allowed) : photos;
+        if (accepted.size() < photos.size()) {
+            api.sendMessage(chatId, msg.t("meal.photos_trimmed", String.valueOf(allowed)), null);
+        }
         long placeholderId = api.sendMessage(chatId, msg.t("meal.analyzing"), null);
         try {
-            List<StoredPhoto> stored = photos.stream()
+            List<StoredPhoto> stored = accepted.stream()
                     .map(sizes -> attachmentService.storeTelegramPhoto(u, sizes, mediaGroupId))
                     .toList();
             List<ImageInput> images = stored.stream()
-                    .map(photo -> new ImageInput(photo.bytes(), JPEG))
+                    .map(photo -> new ImageInput(ImageShrinker.shrink(photo.bytes(), appProp.getAi().getImageMaxSide()), JPEG))
                     .toList();
             List<Attachment> attachments = stored.stream()
                     .map(StoredPhoto::attachment)

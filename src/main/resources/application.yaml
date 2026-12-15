@@ -20,6 +20,7 @@ lifelog:
     anthropic-key: ${ANTHROPIC_API_KEY:}
     gemini-key: ${GEMINI_API_KEY:}
     openrouter-key: ${OPENROUTER_API_KEY:}
+    image-max-side: 1024
   meal:
     max-photos: 5
     album-wait: 2s

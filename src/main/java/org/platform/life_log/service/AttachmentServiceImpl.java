@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Attachment;
 import org.platform.life_log.entity.Meal;
@@ -18,6 +19,7 @@ import org.platform.life_log.repository.AttachmentRepository;
 import org.platform.life_log.service.contract.AttachmentService;
 import org.platform.life_log.service.storage.contract.AttachmentStorage;
 import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.utils.ImageShrinker;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
@@ -42,6 +44,7 @@ public class AttachmentServiceImpl implements AttachmentService {
     private final AttachmentStorage storage;
     private final TelegramApi telegramApi;
     private final Clock clock;
+    private final AppProp appProp;
 
     @Override
     @Transactional
@@ -89,7 +92,9 @@ public class AttachmentServiceImpl implements AttachmentService {
     public List<ImageInput> imagesForMeal(long mealId) {
         try {
             return attachmentRepository.findAllByMealId(mealId).stream()
-                    .map(a -> new ImageInput(storage.get(a.getS3Key()), a.getMimeType()))
+                    .map(a -> new ImageInput(
+                            ImageShrinker.shrink(storage.get(a.getS3Key()), appProp.getAi().getImageMaxSide()),
+                            a.getMimeType()))
                     .toList();
         } catch (RuntimeException e) {
             log.warn("Meal images not loaded. mealId={}, error={}", mealId, e.getClass().getSimpleName());

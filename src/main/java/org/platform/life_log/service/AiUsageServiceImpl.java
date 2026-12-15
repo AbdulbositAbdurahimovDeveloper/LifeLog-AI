@@ -6,12 +6,14 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AiUsageLog;
 import org.platform.life_log.payload.ai.AiCompletion;
 import org.platform.life_log.payload.records.UsageRecord;
 import org.platform.life_log.repository.AiUsageLogRepository;
 import org.platform.life_log.service.ai.pricing.CostCalculator;
 import org.platform.life_log.service.contract.AiUsageService;
+import org.platform.life_log.service.contract.DailyLimitService;
 import org.platform.life_log.service.contract.PriceService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Created by: Abdulbosit
  * DateTime: 12/6/26 21:00
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AiUsageServiceImpl implements AiUsageService {
@@ -29,6 +32,7 @@ public class AiUsageServiceImpl implements AiUsageService {
 
     private final AiUsageLogRepository repository;
     private final PriceService priceService;
+    private final DailyLimitService dailyLimit;
     private final Clock clock;
 
     @Override
@@ -50,13 +54,26 @@ public class AiUsageServiceImpl implements AiUsageService {
             entry.setLatencyMs(completion.latencyMs());
             entry.setCostUsd(costOf(r, completion));
         }
-        return repository.save(entry).getId();
+        long id = repository.save(entry).getId();
+        if (completion != null) {
+            countTokens(r, completion);
+        }
+        return id;
     }
 
     @Override
     public void linkToMeal(List<Long> usageIds, long mealId) {
         if (!usageIds.isEmpty()) {
             repository.linkToMeal(usageIds, mealId);
+        }
+    }
+
+    // Redis xatosi AI xarajati yozuvini yo'qotmasin
+    private void countTokens(UsageRecord r, AiCompletion completion) {
+        try {
+            dailyLimit.addUsage(r.user(), completion.inputTokens() + completion.outputTokens());
+        } catch (RuntimeException e) {
+            log.warn("Token usage not counted. userId={}, error={}", r.user().getId(), e.getClass().getSimpleName());
         }
     }
 

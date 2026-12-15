@@ -201,8 +201,10 @@ public class MealIntakeServiceImpl implements MealIntakeService {
     }
 
     private String errorKey(AppUser u, RuntimeException e) {
-        if (e instanceof DailyLimitExceededException) {
-            return "ai.limit_reached";
+        if (e instanceof DailyLimitExceededException limit) {
+            return limit.reason() == DailyLimitExceededException.Reason.FREE_POOL
+                    ? "ai.pool_reached"
+                    : "ai.limit_reached";
         }
         if (e instanceof AiNotConfiguredException) {
             return "ai.not_configured";

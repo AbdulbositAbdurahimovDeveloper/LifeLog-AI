@@ -63,8 +63,10 @@ public class MealCardRecovery {
 
     /** AI xatosini foydalanuvchi matniga aylantiradi; noma'lum xato faqat sinf nomi bilan logga yoziladi. */
     public String failure(long mealId, RuntimeException e) {
-        if (e instanceof DailyLimitExceededException) {
-            return msg.t("ai.limit_reached");
+        if (e instanceof DailyLimitExceededException limit) {
+            return msg.t(limit.reason() == DailyLimitExceededException.Reason.FREE_POOL
+                    ? "ai.pool_reached"
+                    : "ai.limit_reached");
         }
         if (e instanceof AiNotConfiguredException) {
             return msg.t("ai.not_configured");

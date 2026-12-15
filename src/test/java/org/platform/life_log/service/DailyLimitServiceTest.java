@@ -1,12 +1,18 @@
 package org.platform.life_log.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
+import org.platform.life_log.exception.DailyLimitExceededException;
+import org.platform.life_log.exception.DailyLimitExceededException.Reason;
+import org.platform.life_log.service.contract.AppSettingService;
 import org.platform.life_log.service.contract.DailyLimitService;
+import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.support.AbstractIntegrationTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -21,41 +27,57 @@ class DailyLimitServiceTest extends AbstractIntegrationTest {
     DailyLimitService limits;
 
     @Autowired
+    PlanService plans;
+
+    @Autowired
+    AppSettingService settings;
+
+    @Autowired
     StringRedisTemplate redis;
 
     @BeforeEach
     void reset() {
-        redis.delete(redis.keys("lifelog:ai-limit:*"));
+        redis.delete(redis.keys("lifelog:ai-*"));
     }
 
-    private static AppUser user(long id, Role role, Integer personalLimit) {
+    private AppUser user(long id, Role role, Integer personalLimit) {
         AppUser user = new AppUser();
         user.setId(id);
         user.setRole(role);
         user.setDailyAiLimit(personalLimit);
+        user.setPlan(plans.free());
         return user;
     }
 
     @Test
-    void user_blockedAfter50_adminUnlimited_personalLimitOverrides() {
+    void freeUser_blockedAtPlanLimit_adminUnlimited_personalLimitOverrides() {
         AppUser regular = user(100L, Role.USER, null);
-        for (int i = 0; i < 50; i++) {
-            assertThat(limits.tryConsume(regular)).isTrue();
-        }
-        assertThat(limits.remaining(regular)).isZero();
-        assertThat(limits.tryConsume(regular)).isFalse();
+        limits.addUsage(regular, plans.dailyTokenLimit(regular) - 1);
+        assertThatCode(() -> limits.requireBudget(regular)).doesNotThrowAnyException();
+        limits.addUsage(regular, 1);
+        assertThatThrownBy(() -> limits.requireBudget(regular))
+                .isInstanceOfSatisfying(DailyLimitExceededException.class, e -> assertThat(e.reason()).isEqualTo(Reason.USER));
 
         AppUser admin = user(1L, Role.ADMIN, null);
-        for (int i = 0; i < 60; i++) {
-            assertThat(limits.tryConsume(admin)).isTrue();
-        }
-        assertThat(limits.remaining(admin)).isEqualTo(Integer.MAX_VALUE);
+        limits.addUsage(admin, 1_000_000);
+        assertThatCode(() -> limits.requireBudget(admin)).doesNotThrowAnyException();
 
-        AppUser personal = user(101L, Role.USER, 2);
-        assertThat(limits.tryConsume(personal)).isTrue();
-        assertThat(limits.remaining(personal)).isEqualTo(1);
-        assertThat(limits.tryConsume(personal)).isTrue();
-        assertThat(limits.tryConsume(personal)).isFalse();
-        assertThat(redis.keys("lifelog:ai-limit:1:*")).isEmpty();
+        AppUser personal = user(101L, Role.USER, 5);
+        limits.addUsage(personal, 5);
+        assertThatThrownBy(() -> limits.requireBudget(personal)).isInstanceOf(DailyLimitExceededException.class);
+    }
+
+    @Test
+    void freePool_blocksFreeUsers_withPoolReason_adminNotCounted() {
+        long pool = settings.freePoolDailyTokens();
+        AppUser a = user(200L, Role.USER, 100_000_000);
+        limits.addUsage(a, (int) pool);
+        AppUser b = user(201L, Role.USER, 100_000_000);
+        assertThatThrownBy(() -> limits.requireBudget(b))
+                .isInstanceOfSatisfying(DailyLimitExceededException.class, e -> assertThat(e.reason()).isEqualTo(Reason.FREE_POOL));
+
+        redis.delete(redis.keys("lifelog:ai-pool:*"));
+        limits.addUsage(user(1L, Role.ADMIN, null), 5000);
+        assertThat(limits.poolUsedToday()).isZero();
     }
 }

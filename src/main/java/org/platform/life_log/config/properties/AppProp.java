@@ -69,7 +69,6 @@ public class AppProp {
         private String anthropicKey = "";
         private String geminiKey = "";
         private String openrouterKey = "";
-        private int dailyLimitPerUser = 50;
         private Duration timeout = Duration.ofSeconds(60);
         private Map<String, String> baseUrls = new HashMap<>(Map.of(
                 "openai", "https://api.openai.com/v1",

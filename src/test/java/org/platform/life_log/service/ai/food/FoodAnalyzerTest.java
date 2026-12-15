@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -68,7 +69,6 @@ class FoodAnalyzerTest {
     @BeforeEach
     void setUp() {
         when(settings.selectFor(user)).thenReturn(Optional.of(ACTIVE));
-        when(limits.tryConsume(user)).thenReturn(true);
     }
 
     private static AiCompletion completion(String text) {
@@ -87,12 +87,13 @@ class FoodAnalyzerTest {
 
         assertThatThrownBy(() -> analyzer.analyze(request)).isInstanceOf(AiNotConfiguredException.class);
         verify(client, never()).complete(any(), any());
-        verify(limits, never()).tryConsume(any());
+        verify(limits, never()).requireBudget(any());
     }
 
     @Test
     void limitExceeded_throws_noAiCall() {
-        when(limits.tryConsume(user)).thenReturn(false);
+        doThrow(new DailyLimitExceededException(1L, DailyLimitExceededException.Reason.USER))
+                .when(limits).requireBudget(user);
 
         assertThatThrownBy(() -> analyzer.analyze(request)).isInstanceOf(DailyLimitExceededException.class);
         verify(client, never()).complete(any(), any());
@@ -120,7 +121,7 @@ class FoodAnalyzerTest {
                 .containsExactly(
                         tuple(false, "invalid_json", 7L),
                         tuple(true, null, 7L));
-        verify(limits, times(1)).tryConsume(user);
+        verify(limits, times(1)).requireBudget(user);
     }
 
     @Test

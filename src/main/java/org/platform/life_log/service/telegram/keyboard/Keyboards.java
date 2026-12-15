@@ -40,7 +40,8 @@ public class Keyboards {
     private static final int MAX_MODEL_LABEL = 60;
     private static final List<String> MENU_KEYS = List.of(
             "menu.today", "menu.history", "menu.weight", "menu.profile", "menu.admin",
-            "admin.menu.provider", "admin.menu.model", "admin.menu.people", "admin.menu.stats", "admin.menu.back");
+            "admin.menu.provider", "admin.menu.model", "admin.menu.people", "admin.menu.stats", "admin.menu.limits",
+            "admin.menu.back");
 
     private final Msg msg;
     private final DateText dates;

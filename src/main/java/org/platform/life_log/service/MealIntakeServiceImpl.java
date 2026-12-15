@@ -31,6 +31,7 @@ import org.platform.life_log.service.ai.food.FoodAnalyzer;
 import org.platform.life_log.service.contract.AiUsageService;
 import org.platform.life_log.service.contract.AttachmentService;
 import org.platform.life_log.service.contract.MealIntakeService;
+import org.platform.life_log.service.contract.DailyLimitService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.meal.MealTypeResolver;
@@ -61,6 +62,7 @@ public class MealIntakeServiceImpl implements MealIntakeService {
     private final TelegramApi api;
     private final Msg msg;
     private final PlanService planService;
+    private final DailyLimitService dailyLimit;
     private final AppProp appProp;
     private final Clock clock;
 
@@ -78,6 +80,8 @@ public class MealIntakeServiceImpl implements MealIntakeService {
         }
         long placeholderId = api.sendMessage(chatId, msg.t("meal.analyzing"), null);
         try {
+            // Limit tugagan bo'lsa rasm R2'ga yuklanmaydi (FoodAnalyzer ham tekshiradi, lekin u saqlashdan keyin)
+            dailyLimit.requireBudget(u);
             List<StoredPhoto> stored = accepted.stream()
                     .map(sizes -> attachmentService.storeTelegramPhoto(u, sizes, mediaGroupId))
                     .toList();

@@ -51,7 +51,8 @@ public class PlanServiceImpl implements PlanService {
 
     @Override
     public int maxPhotosPerMessage(AppUser u) {
-        return effective(u).getMaxPhotosPerMessage();
+        // kamida 1 ta: 0 yozilgan tarif rasmsiz bo'sh tahlilga olib kelmasin
+        return Math.max(1, effective(u).getMaxPhotosPerMessage());
     }
 
     @Override

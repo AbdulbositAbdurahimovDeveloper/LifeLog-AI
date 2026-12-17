@@ -19,3 +19,5 @@ databaseChangeLog:
       file: 'db/changelog/changes/20261206_09.create_weight_log_table.yml'
   - include:
       file: 'db/changelog/changes/20261215_01.create_plan_and_settings.yml'
+  - include:
+      file: 'db/changelog/changes/20261217_01.web_auth.yml'

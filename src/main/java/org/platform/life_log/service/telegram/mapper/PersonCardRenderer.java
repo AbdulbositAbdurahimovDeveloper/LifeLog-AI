@@ -1,5 +1,6 @@
 package org.platform.life_log.service.telegram.mapper;
 
+import java.util.Objects;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -90,7 +91,7 @@ public class PersonCardRenderer {
                 "admin.person_card",
                 HtmlText.escape(name(u)),
                 u.getUsername() == null ? none : "@" + HtmlText.escape(u.getUsername()),
-                String.valueOf(u.getTelegramId()),
+                Objects.toString(u.getTelegramId(), "—"),
                 msg.t("admin.role." + u.getRole().name()),
                 date(u.getCreatedAt(), zone),
                 date(u.getLastSeenAt(), zone),
@@ -139,7 +140,7 @@ public class PersonCardRenderer {
         if (!full.isEmpty()) {
             return full;
         }
-        return u.getUsername() == null ? String.valueOf(u.getTelegramId()) : "@" + u.getUsername();
+        return u.getUsername() == null ? Objects.toString(u.getTelegramId(), "—") : "@" + u.getUsername();
     }
 
     // "6 dekabr 2026 yil, 14:30"

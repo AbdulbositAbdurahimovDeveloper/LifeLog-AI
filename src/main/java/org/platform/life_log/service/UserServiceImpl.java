@@ -79,7 +79,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean isEnvAdmin(AppUser user) {
-        return appProp.getTelegram().getAdminIds().contains(user.getTelegramId());
+        return user.getTelegramId() != null && appProp.getTelegram().getAdminIds().contains(user.getTelegramId());
     }
 
     @Override

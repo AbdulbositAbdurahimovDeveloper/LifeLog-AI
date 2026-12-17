@@ -38,8 +38,19 @@ import org.platform.life_log.enums.UserState;
 @FieldNameConstants
 public class AppUser extends AbsLongEntity {
 
-    @Column(nullable = false, unique = true)
+    // null — faqat web'dan ro'yxatdan o'tgan odam
+    @Column(unique = true)
     private Long telegramId;
+
+    // kichik harfda; null — faqat Telegram orqali kirgan odam
+    @Column(unique = true, length = 254)
+    private String email;
+
+    @Column(length = 100)
+    private String passwordHash;
+
+    @Column(nullable = false)
+    private boolean emailVerified;
 
     private String username;
 

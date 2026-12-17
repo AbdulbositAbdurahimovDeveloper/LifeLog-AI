@@ -1,0 +1,99 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261217-01-app-user-web-credentials
+      author: Abdulbosit
+      changes:
+        - dropNotNullConstraint:
+            tableName: app_user
+            columnName: telegram_id
+            columnDataType: bigint
+        - addColumn:
+            tableName: app_user
+            columns:
+              - column:
+                  name: email
+                  type: varchar(254)
+                  constraints:
+                    unique: true
+                    uniqueConstraintName: uk_app_user_email
+              - column:
+                  name: password_hash
+                  type: varchar(100)
+              - column:
+                  name: email_verified
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: 20261217-01-create-refresh-token-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: refresh_token
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_refresh_token
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: family_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_hash
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_refresh_token_token_hash
+              - column:
+                  name: expires_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: used_at
+                  type: timestamptz
+              - column:
+                  name: revoked_at
+                  type: timestamptz
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: refresh_token
+            baseColumnNames: user_id
+            constraintName: fk_refresh_token_user
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: refresh_token
+            indexName: idx_refresh_token_family_id
+            columns:
+              - column:
+                  name: family_id
+        - createIndex:
+            tableName: refresh_token
+            indexName: idx_refresh_token_user_id
+            columns:
+              - column:
+                  name: user_id

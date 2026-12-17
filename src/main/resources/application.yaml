@@ -9,6 +9,10 @@ spring:
   jpa: { open-in-view: false, hibernate.ddl-auto: validate }
   liquibase.change-log: classpath:db/changelog/db.changelog-master.yml
   data.redis: { host: "${REDIS_HOST:localhost}", port: "${REDIS_PORT:6379}", password: "${REDIS_PASSWORD:}", database: "${REDIS_DATABASE:1}" }
+server.forward-headers-strategy: framework
+springdoc:
+  api-docs: { path: /api/docs, enabled: "${WEB_SWAGGER_ENABLED:false}" }
+  swagger-ui: { path: /api/swagger-ui.html, enabled: "${WEB_SWAGGER_ENABLED:false}" }
 lifelog:
   telegram:
     bot-token: ${TELEGRAM_BOT_TOKEN:}
@@ -21,6 +25,10 @@ lifelog:
     gemini-key: ${GEMINI_API_KEY:}
     openrouter-key: ${OPENROUTER_API_KEY:}
     image-max-side: 1024
+  web:
+    jwt-secret: ${WEB_JWT_SECRET:}
+    cors-allowed-origins: ${WEB_ALLOWED_ORIGINS:}
+    swagger-enabled: ${WEB_SWAGGER_ENABLED:false}
   meal:
     max-photos: 5
     album-wait: 2s

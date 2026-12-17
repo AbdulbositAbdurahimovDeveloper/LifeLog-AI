@@ -29,6 +29,33 @@ public class AppProp {
     private Ai ai = new Ai();
     private Meal meal = new Meal();
     private Norm norm = new Norm();
+    private Web web = new Web();
+
+    @Getter
+    @Setter
+    public static class Web {
+
+        // HS256 kaliti, kamida 32 bayt; bo'sh bo'lsa ilova ishga tushmaydi
+        private String jwtSecret = "";
+        private Duration accessTtl = Duration.ofMinutes(15);
+        private Duration refreshTtl = Duration.ofDays(30);
+        private List<String> corsAllowedOrigins = List.of();
+        private boolean swaggerEnabled;
+        private RateLimit rateLimit = new RateLimit();
+
+        @Getter
+        @Setter
+        public static class RateLimit {
+
+            private int loginPerEmailIp = 5;
+            private int loginPerIp = 30;
+            private Duration loginWindow = Duration.ofMinutes(15);
+            private int registerPerIp = 5;
+            private Duration registerWindow = Duration.ofHours(1);
+            private int aiPerMinute = 10;
+            private int apiPerMinute = 120;
+        }
+    }
 
     @Getter
     @Setter

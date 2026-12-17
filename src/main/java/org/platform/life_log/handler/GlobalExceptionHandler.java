@@ -5,6 +5,9 @@ import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.orm.jpa.JpaObjectRetrievalFailureException;
+import org.platform.life_log.exception.AiHttpException;
 import org.platform.life_log.exception.AiNotConfiguredException;
 import org.platform.life_log.exception.AiUnavailableException;
 import org.platform.life_log.exception.DailyLimitExceededException;
@@ -180,6 +183,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(StorageException.class)
     public ResponseEntity<ResponseDTO<Void>> handleStorage(HttpServletRequest request) {
         return error(HttpStatus.BAD_GATEWAY, "STORAGE_ERROR", request, null);
+    }
+
+    @ExceptionHandler({EntityNotFoundException.class, JpaObjectRetrievalFailureException.class})
+    public ResponseEntity<ResponseDTO<Void>> handleEntityNotFound(HttpServletRequest request) {
+        return error(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", request, null);
+    }
+
+    // Servislar "hozir bajarib bo'lmaydi" holatini shunday bildiradi (nomzod yo'q, sinov o'tmagan va h.k.)
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ResponseDTO<Void>> handleIllegalState(IllegalStateException e, HttpServletRequest request) {
+        log.warn("Illegal state. path={}, error={}", request.getRequestURI(), e.getMessage());
+        return error(HttpStatus.CONFLICT, "ILLEGAL_STATE", request, null);
+    }
+
+    @ExceptionHandler(AiHttpException.class)
+    public ResponseEntity<ResponseDTO<Void>> handleAiHttp(AiHttpException e, HttpServletRequest request) {
+        log.warn("AI provider error. path={}, status={}", request.getRequestURI(), e.status());
+        return error(HttpStatus.BAD_GATEWAY, "AI_PROVIDER_ERROR", request, null);
     }
 
     @ExceptionHandler(Exception.class)

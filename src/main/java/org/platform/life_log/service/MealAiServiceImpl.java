@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.config.properties.AppProp;
@@ -24,6 +25,7 @@ import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.MealType;
 import org.platform.life_log.enums.QuestionType;
 import org.platform.life_log.exception.InvalidAnswerException;
+import org.platform.life_log.exception.NotFoodException;
 import org.platform.life_log.payload.ai.ImageInput;
 import org.platform.life_log.payload.ai.food.AiQuestion;
 import org.platform.life_log.payload.ai.food.AnalysisContext;
@@ -148,6 +150,25 @@ public class MealAiServiceImpl implements MealAiService {
                 mealId));
         boolean usable = outcome.result().isFood() && !outcome.result().items().isEmpty();
         return usable ? mealService.replaceItems(u, mealId, outcome) : mealService.advanceQuestion(u, mealId);
+    }
+
+    @Override
+    public Meal renameItem(AppUser u, long mealId, int pos, String name) {
+        return analyzeThen(u, mealId, name + ", 100 g", AiPurpose.RENAME, outcome -> mealService.renameItem(u, mealId, pos, outcome));
+    }
+
+    @Override
+    public Meal addItems(AppUser u, long mealId, String text) {
+        return analyzeThen(u, mealId, text, AiPurpose.ANALYZE, outcome -> mealService.addItems(u, mealId, outcome));
+    }
+
+    // AI chaqiruvi tranzaksiyadan tashqarida
+    private Meal analyzeThen(AppUser u, long mealId, String text, AiPurpose purpose, Function<AnalysisOutcome, Meal> apply) {
+        AnalysisOutcome outcome = foodAnalyzer.analyze(new AnalysisRequest(u, List.of(), text, null, purpose, mealId));
+        if (!outcome.result().isFood() || outcome.result().items().isEmpty()) {
+            throw new NotFoodException();
+        }
+        return apply.apply(outcome);
     }
 
     /**

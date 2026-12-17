@@ -38,4 +38,10 @@ public interface MealAiService {
      * {@link org.platform.life_log.exception.InvalidAnswerException}.
      */
     Meal answer(AppUser u, Meal meal, AiQuestion question, String answer);
+
+    /** Taom nomini AI orqali qayta baholaydi (name + ", 100 g"). Ovqat topilmasa NotFoodException. */
+    Meal renameItem(AppUser u, long mealId, int pos, String name);
+
+    /** Matndan yangi taomlarni qo'shadi. Ovqat topilmasa NotFoodException. */
+    Meal addItems(AppUser u, long mealId, String text);
 }

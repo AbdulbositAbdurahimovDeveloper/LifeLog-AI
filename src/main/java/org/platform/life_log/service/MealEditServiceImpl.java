@@ -6,22 +6,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Meal;
 import org.platform.life_log.entity.MealItem;
-import org.platform.life_log.enums.AiPurpose;
 import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.MealType;
 import org.platform.life_log.enums.UserState;
 import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
-import org.platform.life_log.payload.ai.food.AnalysisOutcome;
-import org.platform.life_log.payload.ai.food.AnalysisRequest;
+import org.platform.life_log.exception.NotFoodException;
 import org.platform.life_log.payload.telegram.RenderedCard;
-import org.platform.life_log.service.ai.food.FoodAnalyzer;
+import org.platform.life_log.service.contract.MealAiService;
 import org.platform.life_log.service.contract.MealEditService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.contract.UserStateService;
@@ -48,7 +45,7 @@ public class MealEditServiceImpl implements MealEditService {
     private static final String MSG_ID = "msgId";
 
     private final MealService mealService;
-    private final FoodAnalyzer foodAnalyzer;
+    private final MealAiService mealAi;
     private final MealCardRenderer cardRenderer;
     private final MealCardRecovery recovery;
     private final MealEditRenderer editRenderer;
@@ -297,9 +294,7 @@ public class MealEditServiceImpl implements MealEditService {
                 chatId,
                 messageId,
                 mealId,
-                name + ", 100 g",
-                AiPurpose.RENAME,
-                outcome -> mealService.renameItem(u, mealId, pos, outcome));
+                () -> mealAi.renameItem(u, mealId, pos, name));
     }
 
     private String typedAdd(
@@ -314,39 +309,26 @@ public class MealEditServiceImpl implements MealEditService {
                 chatId,
                 messageId,
                 mealId,
-                text,
-                AiPurpose.ANALYZE,
-                outcome -> mealService.addItems(u, mealId, outcome));
+                () -> mealAi.addItems(u, mealId, text));
     }
 
-    // AI chaqiruvi tranzaksiyadan tashqarida
     private String analyzeThen(
             AppUser u,
             long chatId,
             long messageId,
             long mealId,
-            String text,
-            AiPurpose purpose,
-            Function<AnalysisOutcome, Meal> apply) {
+            Supplier<Meal> ai) {
         show(chatId, messageId, new RenderedCard(msg.t("meal.analyzing"), null));
         try {
-            AnalysisOutcome outcome = foodAnalyzer.analyze(new AnalysisRequest(
-                    u,
-                    List.of(),
-                    text,
-                    null,
-                    purpose,
-                    mealId));
-            if (!outcome.result().isFood() || outcome.result().items().isEmpty()) {
-                recovery.restore(
+            show(chatId, messageId, cardRenderer.render(ai.get()));
+            return null;
+        } catch (NotFoodException e) {
+            recovery.restore(
                     u,
                     chatId,
                     messageId,
                     mealId);
-                return msg.t("meal.not_food");
-            }
-            show(chatId, messageId, cardRenderer.render(apply.apply(outcome)));
-            return null;
+            return msg.t("meal.not_food");
         } catch (MealNotActiveException | MealNotFoundException e) {
             recovery.restore(
                     u,

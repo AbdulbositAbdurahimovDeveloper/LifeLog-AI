@@ -1,12 +1,16 @@
 package org.platform.life_log.service;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.config.properties.AppProp;
@@ -16,8 +20,13 @@ import org.platform.life_log.entity.Meal;
 import org.platform.life_log.enums.AiPurpose;
 import org.platform.life_log.enums.InputKind;
 import org.platform.life_log.enums.MealInputType;
+import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.MealType;
+import org.platform.life_log.enums.QuestionType;
+import org.platform.life_log.exception.InvalidAnswerException;
 import org.platform.life_log.payload.ai.ImageInput;
+import org.platform.life_log.payload.ai.food.AiQuestion;
+import org.platform.life_log.payload.ai.food.AnalysisContext;
 import org.platform.life_log.payload.ai.food.AnalysisOutcome;
 import org.platform.life_log.payload.ai.food.AnalysisRequest;
 import org.platform.life_log.payload.ai.food.FoodItemEstimate;
@@ -30,6 +39,7 @@ import org.platform.life_log.service.contract.MealAiService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.meal.MealTypeResolver;
 import org.platform.life_log.utils.ImageShrinker;
+import org.platform.life_log.utils.NumberInput;
 import org.springframework.stereotype.Service;
 
 /**
@@ -42,6 +52,7 @@ import org.springframework.stereotype.Service;
 public class MealAiServiceImpl implements MealAiService {
 
     private static final String JPEG = "image/jpeg";
+    private static final Set<MealStatus> ACTIVE = EnumSet.of(MealStatus.DRAFT, MealStatus.SAVED);
 
     private final FoodAnalyzer foodAnalyzer;
     private final AnalysisParser parser;
@@ -85,6 +96,58 @@ public class MealAiServiceImpl implements MealAiService {
         attachmentService.linkToMeal(meals.get(0), attachments);
         linkUsage(outcome, meals.get(0));
         return meals;
+    }
+
+    @Override
+    public Optional<AiQuestion> currentQuestion(Meal meal) {
+        try {
+            List<AiQuestion> questions = parser.parse(meal.getAiRawResponse()).questions();
+            return meal.getQuestionIndex() < questions.size()
+                    ? Optional.of(questions.get(meal.getQuestionIndex()))
+                    : Optional.empty();
+        } catch (RuntimeException e) {
+            log.debug("Questions not parsed. mealId={}", meal.getId());
+            return Optional.empty();
+        }
+    }
+
+    // Eskirgan: ovqat faol emas, savol kaliti mos emas yoki savolning taomi topilmaydi
+    @Override
+    public Optional<AiQuestion> activeQuestion(Meal meal, int key) {
+        if (!ACTIVE.contains(meal.getStatus()) || MealAiService.questionKey(meal) != key) {
+            return Optional.empty();
+        }
+        return currentQuestion(meal)
+                .filter(q -> meal.getItems().stream().anyMatch(item -> item.getPosition() == q.itemIndex() + 1));
+    }
+
+    @Override
+    public boolean needsAi(Meal meal, AiQuestion question) {
+        return question.type() != QuestionType.GRAMS
+                && meal.getClarificationRound() < appProp.getMeal().getMaxClarificationRounds();
+    }
+
+    // AI chaqiruvi tranzaksiyadan tashqarida
+    @Override
+    public Meal answer(AppUser u, Meal meal, AiQuestion question, String answer) {
+        long mealId = meal.getId();
+        if (question.type() == QuestionType.GRAMS) {
+            BigDecimal grams = NumberInput.grams(answer).orElseThrow(InvalidAnswerException::new);
+            mealService.applyGrams(u, mealId, question.itemIndex() + 1, grams, false);
+            return mealService.advanceQuestion(u, mealId);
+        }
+        if (!needsAi(meal, question)) {
+            return mealService.advanceQuestion(u, mealId);
+        }
+        AnalysisOutcome outcome = foodAnalyzer.analyze(new AnalysisRequest(
+                u,
+                attachmentService.imagesForMeal(mealId),
+                meal.getNote(),
+                new AnalysisContext(meal.getAiRawResponse(), question.text() + ": " + answer),
+                AiPurpose.CLARIFY,
+                mealId));
+        boolean usable = outcome.result().isFood() && !outcome.result().items().isEmpty();
+        return usable ? mealService.replaceItems(u, mealId, outcome) : mealService.advanceQuestion(u, mealId);
     }
 
     /**

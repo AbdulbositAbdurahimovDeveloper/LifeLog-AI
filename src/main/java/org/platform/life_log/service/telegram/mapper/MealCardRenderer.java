@@ -13,7 +13,7 @@ import org.platform.life_log.enums.QuestionType;
 import org.platform.life_log.payload.ai.food.AiQuestion;
 import org.platform.life_log.payload.records.MealTotals;
 import org.platform.life_log.payload.telegram.RenderedCard;
-import org.platform.life_log.service.ai.food.AnalysisParser;
+import org.platform.life_log.service.contract.MealAiService;
 import org.platform.life_log.service.meal.NutritionCalculator;
 import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
@@ -35,11 +35,11 @@ public class MealCardRenderer {
     private static final int ROW_SIZE = 3;
     private static final String MEAL = "m";
 
-    private final AnalysisParser parser;
+    private final MealAiService mealAi;
     private final Msg msg;
 
     public RenderedCard render(Meal meal) {
-        Optional<AiQuestion> question = currentQuestion(meal);
+        Optional<AiQuestion> question = mealAi.currentQuestion(meal);
         List<String> lines = detailLines(meal);
         // Bir xabardan bir necha ovqat chiqishi mumkin: har karta qaysi ovqatligini aytadi
         if (meal.getMealType() != null) {
@@ -61,19 +61,6 @@ public class MealCardRenderer {
     /** Karta matni: taom qatorlari va jami (savol va tugmalarsiz). */
     public String details(Meal meal) {
         return String.join("\n", detailLines(meal));
-    }
-
-    /** Javob berilmagan joriy savol: savollar ai_raw_response'dan olinadi. */
-    public Optional<AiQuestion> currentQuestion(Meal meal) {
-        try {
-            List<AiQuestion> questions = parser.parse(meal.getAiRawResponse()).questions();
-            return meal.getQuestionIndex() < questions.size()
-                    ? Optional.of(questions.get(meal.getQuestionIndex()))
-                    : Optional.empty();
-        } catch (RuntimeException e) {
-            log.debug("Questions not parsed. mealId={}", meal.getId());
-            return Optional.empty();
-        }
     }
 
     public String itemLine(MealItem item) {
@@ -111,7 +98,7 @@ public class MealCardRenderer {
         List<InlineKeyboardRow> rows = new ArrayList<>();
         long id = meal.getId();
         // Tur raqami qIdx'ga kiradi: eski turdagi tugma yangi savolga tegmasin
-        int qIdx = meal.getClarificationRound() * 100 + meal.getQuestionIndex();
+        int qIdx = MealAiService.questionKey(meal);
         question.ifPresent(q -> rows.addAll(questionRows(q, id, qIdx)));
         rows.add(new InlineKeyboardRow(
                 ButtonStyle.success(button(msg.t("meal.btn.confirm"), CallbackData.of(MEAL, "y", id))),

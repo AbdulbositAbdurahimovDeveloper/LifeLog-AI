@@ -1,30 +1,21 @@
 package org.platform.life_log.service;
 
-import java.math.BigDecimal;
 import java.time.ZoneId;
-import java.util.EnumSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Meal;
-import org.platform.life_log.enums.AiPurpose;
-import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.QuestionType;
 import org.platform.life_log.enums.UserState;
+import org.platform.life_log.exception.InvalidAnswerException;
 import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
 import org.platform.life_log.payload.ai.food.AiQuestion;
-import org.platform.life_log.payload.ai.food.AnalysisContext;
-import org.platform.life_log.payload.ai.food.AnalysisOutcome;
-import org.platform.life_log.payload.ai.food.AnalysisRequest;
 import org.platform.life_log.payload.telegram.RenderedCard;
-import org.platform.life_log.service.ai.food.FoodAnalyzer;
-import org.platform.life_log.service.contract.AttachmentService;
 import org.platform.life_log.service.contract.DailySummaryService;
+import org.platform.life_log.service.contract.MealAiService;
 import org.platform.life_log.service.contract.MealAnswerService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.contract.UserStateService;
@@ -45,18 +36,14 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class MealAnswerServiceImpl implements MealAnswerService {
 
-    private static final Set<MealStatus> ACTIVE = EnumSet.of(MealStatus.DRAFT, MealStatus.SAVED);
-
     private final MealService mealService;
-    private final AttachmentService attachmentService;
-    private final FoodAnalyzer foodAnalyzer;
+    private final MealAiService mealAi;
     private final MealCardRenderer cardRenderer;
     private final MealCardRecovery recovery;
     private final MealChangeFormatter changes;
     private final DailySummaryService summaryService;
     private final UserStateService userStateService;
     private final TelegramApi api;
-    private final AppProp appProp;
     private final Msg msg;
 
     private record Active(Meal meal, AiQuestion question) {
@@ -195,57 +182,13 @@ public class MealAnswerServiceImpl implements MealAnswerService {
             long messageId,
             Active active,
             String text) {
+        if (!mealAi.needsAi(active.meal(), active.question())) {
+            return apply(u, chatId, messageId, active, text);
+        }
         long mealId = active.meal().getId();
-        if (active.question().type() == QuestionType.GRAMS) {
-            BigDecimal grams = NumberInput.grams(text).orElse(null);
-            if (grams == null) {
-                return msg.t("input.invalid_number");
-            }
-            int position = active.question().itemIndex() + 1;
-            mealService.applyGrams(
-                    u,
-                    mealId,
-                    position,
-                    grams,
-                    false);
-            show(chatId, messageId, mealService.advanceQuestion(u, mealId));
-            return null;
-        }
-        return clarify(
-                u,
-                chatId,
-                messageId,
-                active,
-                text);
-    }
-
-    // AI chaqiruvi tranzaksiyadan tashqarida
-    private String clarify(
-            AppUser u,
-            long chatId,
-            long messageId,
-            Active active,
-            String answer) {
-        Meal meal = active.meal();
-        long mealId = meal.getId();
-        if (meal.getClarificationRound() >= appProp.getMeal().getMaxClarificationRounds()) {
-            show(chatId, messageId, mealService.advanceQuestion(u, mealId));
-            return null;
-        }
         close(chatId, messageId, msg.t("meal.analyzing"));
         try {
-            AnalysisOutcome outcome = foodAnalyzer.analyze(new AnalysisRequest(
-                    u,
-                    attachmentService.imagesForMeal(mealId),
-                    meal.getNote(),
-                    new AnalysisContext(meal.getAiRawResponse(), active.question().text() + ": " + answer),
-                    AiPurpose.CLARIFY,
-                    mealId));
-            boolean usable = outcome.result().isFood() && !outcome.result().items().isEmpty();
-            show(chatId, messageId, usable
-                    ? mealService.replaceItems(u, mealId, outcome)
-                    : mealService.advanceQuestion(u, mealId));
-            return null;
+            return apply(u, chatId, messageId, active, text);
         } catch (MealNotActiveException | MealNotFoundException e) {
             recovery.restore(
                     u,
@@ -260,6 +203,20 @@ public class MealAnswerServiceImpl implements MealAnswerService {
                     messageId,
                     mealId);
             return recovery.failure(mealId, e);
+        }
+    }
+
+    private String apply(
+            AppUser u,
+            long chatId,
+            long messageId,
+            Active active,
+            String text) {
+        try {
+            show(chatId, messageId, mealAi.answer(u, active.meal(), active.question(), text));
+            return null;
+        } catch (InvalidAnswerException e) {
+            return msg.t("input.invalid_number");
         }
     }
 
@@ -281,15 +238,10 @@ public class MealAnswerServiceImpl implements MealAnswerService {
                 ZoneId.of(u.getTimezone()));
     }
 
-    // Eskirgan: meal yo'q, faol emas, savol indeksi mos emas yoki savolning ovqati topilmaydi
+    // Eskirgan: meal yo'q yoki mealAi.activeQuestion bo'sh
     private Active active(AppUser u, long mealId, int qIdx) {
         Meal meal = mealService.get(u, mealId);
-        int encoded = meal.getClarificationRound() * 100 + meal.getQuestionIndex();
-        if (!ACTIVE.contains(meal.getStatus()) || encoded != qIdx) {
-            return null;
-        }
-        return cardRenderer.currentQuestion(meal)
-                .filter(q -> meal.getItems().stream().anyMatch(item -> item.getPosition() == q.itemIndex() + 1))
+        return mealAi.activeQuestion(meal, qIdx)
                 .map(q -> new Active(meal, q))
                 .orElse(null);
     }

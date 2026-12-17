@@ -1,8 +1,10 @@
 package org.platform.life_log.service.contract;
 
 import java.util.List;
+import java.util.Optional;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Meal;
+import org.platform.life_log.payload.ai.food.AiQuestion;
 import org.platform.life_log.payload.records.StoredPhoto;
 
 /**
@@ -16,4 +18,24 @@ public interface MealAiService {
      * ro'yxat; bir xabarda bir necha ovqat vaqti aytilgan bo'lsa (rasmsiz) bir nechta ovqat.
      */
     List<Meal> draft(AppUser u, List<StoredPhoto> photos, String text);
+
+    /** Javob berilmagan joriy savol: savollar ai_raw_response'dan olinadi. */
+    Optional<AiQuestion> currentQuestion(Meal meal);
+
+    /** Savol kaliti: aniqlashtirish raundi * 100 + savol indeksi. Eskirgan javobni aniqlash uchun. */
+    static int questionKey(Meal meal) {
+        return meal.getClarificationRound() * 100 + meal.getQuestionIndex();
+    }
+
+    /** Faol ovqatning savoli, agar key hali joriy bo'lsa va savolning taomi mavjud bo'lsa; aks holda bo'sh. */
+    Optional<AiQuestion> activeQuestion(Meal meal, int key);
+
+    /** Javob AI chaqiruvini talab qiladimi (gramm javobi va tugagan raundlarda yo'q). */
+    boolean needsAi(Meal meal, AiQuestion question);
+
+    /**
+     * Savolga javobni qo'llaydi va keyingi savolga o'tadi. Gramm savoli uchun yaroqsiz raqamda
+     * {@link org.platform.life_log.exception.InvalidAnswerException}.
+     */
+    Meal answer(AppUser u, Meal meal, AiQuestion question, String answer);
 }

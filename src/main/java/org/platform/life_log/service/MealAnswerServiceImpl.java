@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.ZoneId;
 import java.util.EnumSet;
 import java.util.Map;
-import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -47,8 +46,6 @@ import org.springframework.stereotype.Service;
 public class MealAnswerServiceImpl implements MealAnswerService {
 
     private static final Set<MealStatus> ACTIVE = EnumSet.of(MealStatus.DRAFT, MealStatus.SAVED);
-    private static final double MIN_GRAMS = 1;
-    private static final double MAX_GRAMS = 5000;
 
     private final MealService mealService;
     private final AttachmentService attachmentService;
@@ -135,7 +132,7 @@ public class MealAnswerServiceImpl implements MealAnswerService {
                 return msg.t("meal.stale");
             }
             // Noto'g'ri raqamda holat saqlanadi: foydalanuvchi qayta yozadi
-            if (active.question().type() == QuestionType.GRAMS && grams(text) == null) {
+            if (active.question().type() == QuestionType.GRAMS && NumberInput.grams(text).isEmpty()) {
                 return msg.t("input.invalid_number");
             }
             userStateService.clear(u);
@@ -200,7 +197,7 @@ public class MealAnswerServiceImpl implements MealAnswerService {
             String text) {
         long mealId = active.meal().getId();
         if (active.question().type() == QuestionType.GRAMS) {
-            BigDecimal grams = grams(text);
+            BigDecimal grams = NumberInput.grams(text).orElse(null);
             if (grams == null) {
                 return msg.t("input.invalid_number");
             }
@@ -295,13 +292,6 @@ public class MealAnswerServiceImpl implements MealAnswerService {
                 .filter(q -> meal.getItems().stream().anyMatch(item -> item.getPosition() == q.itemIndex() + 1))
                 .map(q -> new Active(meal, q))
                 .orElse(null);
-    }
-
-    private BigDecimal grams(String text) {
-        OptionalDouble value = NumberInput.parse(text);
-        return value.isPresent() && value.getAsDouble() >= MIN_GRAMS && value.getAsDouble() <= MAX_GRAMS
-                ? BigDecimal.valueOf(value.getAsDouble())
-                : null;
     }
 
     private void show(long chatId, long messageId, Meal meal) {

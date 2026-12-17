@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalDouble;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -42,8 +42,6 @@ import org.springframework.stereotype.Service;
 public class MealEditServiceImpl implements MealEditService {
 
     private static final Set<MealStatus> ACTIVE = EnumSet.of(MealStatus.DRAFT, MealStatus.SAVED);
-    private static final double MIN_GRAMS = 1;
-    private static final double MAX_GRAMS = 5000;
     private static final int MAX_NAME_LENGTH = 100;
     private static final String MEAL_ID = "mealId";
     private static final String POS = "pos";
@@ -266,9 +264,9 @@ public class MealEditServiceImpl implements MealEditService {
             long mealId,
             int pos,
             String text) {
-        OptionalDouble value = NumberInput.parse(text);
+        Optional<BigDecimal> grams = NumberInput.grams(text);
         // Noto'g'ri raqamda holat saqlanadi: foydalanuvchi qayta yozadi
-        if (value.isEmpty() || !(value.getAsDouble() >= MIN_GRAMS && value.getAsDouble() <= MAX_GRAMS)) {
+        if (grams.isEmpty()) {
             return msg.t("input.invalid_number");
         }
         userStateService.clear(u);
@@ -276,7 +274,7 @@ public class MealEditServiceImpl implements MealEditService {
                 u,
                 mealId,
                 pos,
-                BigDecimal.valueOf(value.getAsDouble()),
+                grams.get(),
                 true);
         show(chatId, messageId, cardRenderer.render(meal));
         return null;

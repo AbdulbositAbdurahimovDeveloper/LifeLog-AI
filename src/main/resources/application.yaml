@@ -1,21 +1,52 @@
 spring:
-  application.name: LifeLogAi
-  config.import: optional:file:.env[.properties]
+  application:
+    name: LifeLogAi
+  config:
+    # .env properties sifatida o'qiladi; haqiqiy muhit o'zgaruvchilari ustun turadi
+    import: optional:file:.env[.properties]
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5433}/${POSTGRES_DB:lifelog}
     username: ${POSTGRES_USER:lifelog}
     password: ${POSTGRES_PASSWORD:}
-  task.scheduling.pool.size: 4
-  servlet.multipart: { max-file-size: 10MB, max-request-size: 50MB }
-  jpa: { open-in-view: false, hibernate.ddl-auto: validate }
-  liquibase.change-log: classpath:db/changelog/db.changelog-master.yml
-  data.redis: { host: "${REDIS_HOST:localhost}", port: "${REDIS_PORT:6379}", password: "${REDIS_PASSWORD:}", database: "${REDIS_DATABASE:1}" }
-server.forward-headers-strategy: framework
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      # lifelog:* kalitlari boshqa ilovalar bilan aralashmasligi uchun alohida baza
+      database: ${REDIS_DATABASE:1}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yml
+  servlet:
+    multipart:
+      # web orqali ovqat rasmi yuklash: har rasm <= 10MB, bitta so'rov <= 50MB
+      max-file-size: 10MB
+      max-request-size: 50MB
+  task:
+    scheduling:
+      pool:
+        size: 4
+
+server:
+  # reverse proxy orqasida haqiqiy mijoz IP'si (rate limit shu IP bo'yicha)
+  forward-headers-strategy: framework
+
+# Swagger UI: faqat WEB_SWAGGER_ENABLED=true bo'lsa ishlaydi (production'da o'chiq)
 springdoc:
-  api-docs: { path: /api/docs, enabled: "${WEB_SWAGGER_ENABLED:false}" }
-  swagger-ui: { path: /api/swagger-ui.html, enabled: "${WEB_SWAGGER_ENABLED:false}" }
+  api-docs:
+    path: /api/docs
+    enabled: ${WEB_SWAGGER_ENABLED:false}
+  swagger-ui:
+    path: /api/swagger-ui.html
+    enabled: ${WEB_SWAGGER_ENABLED:false}
+
 lifelog:
   telegram:
+    # BotFather tokeni (maxfiy). Web'dagi Telegram orqali kirish ham shu token bilan imzoni tekshiradi
     bot-token: ${TELEGRAM_BOT_TOKEN:}
     webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
     base-url: ${APP_BASE_URL:}
@@ -25,11 +56,15 @@ lifelog:
     anthropic-key: ${ANTHROPIC_API_KEY:}
     gemini-key: ${GEMINI_API_KEY:}
     openrouter-key: ${OPENROUTER_API_KEY:}
+    # AI'ga ketadigan rasmning uzun tomoni (px); token narxi piksel o'lchamiga bog'liq
     image-max-side: 1024
   web:
+    # JWT imzo kaliti (maxfiy, kamida 32 bayt); bo'sh bo'lsa ilova ishga tushmaydi
     jwt-secret: ${WEB_JWT_SECRET:}
+    # CORS ruxsat etilgan frontend manzillari, vergul bilan; bo'sh — hech qaysi sayt ruxsat etilmaydi
     cors-allowed-origins: ${WEB_ALLOWED_ORIGINS:}
     swagger-enabled: ${WEB_SWAGGER_ENABLED:false}
+    # access-ttl, refresh-ttl va rate-limit standart qiymatlari AppProp.Web da
   meal:
     max-photos: 5
     album-wait: 2s
@@ -37,9 +72,21 @@ lifelog:
     draft-ttl: 24h
   norm:
     min-age: 18
-    activity-factors: { SEDENTARY: 1.2, LIGHT: 1.375, MODERATE: 1.55, ACTIVE: 1.725, VERY_ACTIVE: 1.9 }
-    goal-factors: { LOSE: 0.80, MAINTAIN: 1.00, GAIN: 1.15 }
-    lose-floor: { FEMALE: 1200, MALE: 1500 }
+    activity-factors:
+      SEDENTARY: 1.2
+      LIGHT: 1.375
+      MODERATE: 1.55
+      ACTIVE: 1.725
+      VERY_ACTIVE: 1.9
+    goal-factors:
+      LOSE: 0.80
+      MAINTAIN: 1.00
+      GAIN: 1.15
+    # kaloriya normasining pastki chegarasi (kkal)
+    lose-floor:
+      FEMALE: 1200
+      MALE: 1500
+
 # Cloudflare R2: maxfiy qiymatlarning standarti yo'q, o'zgaruvchi berilmasa ilova ishga tushmaydi
 r2:
   endpoint: https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com

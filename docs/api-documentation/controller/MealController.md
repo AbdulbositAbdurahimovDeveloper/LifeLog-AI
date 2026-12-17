@@ -24,7 +24,7 @@ Botdagi ovqat oqimining web varianti: rasm/matn → AI tahlil → savollar → t
 
 Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato formati va umumiy qoidalar — `AuthController.md`.
 
-`MealDTO.ResponseDTO`: `id`, `status` (`DRAFT`/`SAVED`/`CANCELLED`/...), `mealType` (`BREAKFAST`/`LUNCH`/`DINNER`/`SNACK`), `inputType`, `eatenAt`, `localDate`, `items[]`, `totals {kcal, protein, fat, carbs}`, `currentQuestion` (yo'q bo'lsa `null`).
+`MealDTO.ResponseDTO`: `id`, `status` (`DRAFT`/`SAVED`/`CANCELLED`/`DELETED`), `mealType` (`BREAKFAST`/`LUNCH`/`DINNER`/`SNACK`), `inputType`, `eatenAt`, `localDate`, `items[]`, `totals {kcal, protein, fat, carbs}`, `currentQuestion` (yo'q bo'lsa `null`).
 `ItemDTO`: `position`, `name`, `grams`, `gramsSource`, `kcal`, `kcalPer100`, `proteinPer100`, `fatPer100`, `carbsPer100`, `confidence`, `userCorrected`. `QuestionDTO`: `key`, `itemIndex` (0 dan), `type` (`GRAMS`/`CHOICE`/`TEXT`), `text`, `options[]`.
 
 **AI endpointlar** (`create`, `answers`, `PATCH item`, `POST items`) daqiqada 10 ta; kunlik token limiti tugasa `429 AI_LIMIT_USER` (yoki bepul umumiy chegara — `AI_LIMIT_POOL`). Ovqat emas — `422 NOT_FOOD`. AI sozlanmagan — `503 AI_NOT_CONFIGURED`, AI ishlamayapti — `502 AI_UNAVAILABLE`. Qoralama muddati o'tsa yoki ovqat yakunlangan bo'lsa — `409 MEAL_NOT_ACTIVE`.
@@ -87,3 +87,34 @@ curl -X POST 'http://localhost:8080/api/v1/meals' -H 'Authorization: Bearer <acc
 ## 10. Photos
 
 `GET /api/v1/meals/{id}/photos` — `[{ "url": "https://...", "expiresAt": "..." }]`; havola 10 daqiqa amal qiladi, bucket ommaviy emas. `502 STORAGE_ERROR` — saqlash xatosi.
+
+## Namunalar
+
+**Javobda savol yo'q, ovqat tasdiqlangan** (`POST /meals/42/confirm`):
+
+```json
+{ "success": true, "data": { "id": 42, "status": "SAVED", "mealType": "LUNCH", "inputType": "TEXT", "eatenAt": "2026-12-17T09:00:00Z", "localDate": "2026-12-17",
+  "items": [{ "position": 1, "name": "banan", "grams": 250, "gramsSource": "USER", "kcal": 250, "kcalPer100": 100, "proteinPer100": 5, "fatPer100": 3, "carbsPer100": 20, "confidence": 80, "userCorrected": true }],
+  "totals": { "kcal": 250, "protein": 13, "fat": 8, "carbs": 50 }, "currentQuestion": null } }
+```
+
+**Rasm havolalari** (`GET /meals/42/photos`):
+
+```json
+{ "success": true, "data": [{ "url": "https://<bucket-host>/users-1-2026-12-17-1766000000000.jpg?X-Amz-Signature=...", "expiresAt": "2026-12-17T16:34:12Z" }] }
+```
+
+**AI limiti tugagan** (`429`):
+
+```json
+{ "success": false, "error": { "status": 429, "code": "AI_LIMIT_USER", "message": "Bugungi AI limitingiz tugadi.", "path": "/api/v1/meals" } }
+```
+
+## Frontend uchun tavsiya etilgan oqim
+
+1. `POST /meals` (rasm yoki matn) → qoralama(lar) qaytadi. Har bir qoralama uchun 2-6 bandlarni takrorlang.
+2. `currentQuestion` `null` bo'lmasa — foydalanuvchiga ko'rsating: `type=GRAMS|CHOICE` da `options` tugmalar, `TEXT` da erkin matn. Javobni `POST /answers` ga `questionKey` bilan yuboring. Javobda keyingi savol keladi.
+3. Savol qolmagach (`currentQuestion: null`) — taomlar ro'yxatini `items` dan chizing; foydalanuvchi grammni (`PATCH /items/{position}`), nomni, turini o'zgartirishi yoki taom qo'shishi/o'chirishi mumkin. Har amal javobida to'liq yangi ovqat qaytadi — holatni shu javob bilan almashtiring.
+4. `POST /confirm` — ovqat `SAVED` bo'ladi va kunga qo'shiladi. `DRAFT` ni 24 soat ichida tasdiqlamasangiz muddati o'tadi (`409 MEAL_NOT_ACTIVE`).
+5. `409 MEAL_NOT_ACTIVE` kelsa — ovqatni `GET /meals/{id}` bilan qayta yuklang.
+6. Bot va web bir xil ovqatlarni ko'radi: botda yozilgan ovqatning `id` si bilan ham `GET /meals/{id}` ishlaydi (Telegram orqali kirgan akkauntda).

@@ -34,3 +34,15 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 ## 4. Plan
 
 `PUT /api/v1/admin/users/{id}/plan` — `{ "planCode": "FREE", "expiresAt": null }`; `expiresAt` bo'sh — muddatsiz. Noma'lum yoki faol bo'lmagan tarif — `400 REQUEST_INVALID`. Yo'q odam — `404 RESOURCE_NOT_FOUND`.
+
+## Namuna
+
+`GET /api/v1/admin/users?page=0&size=20`:
+
+```json
+{ "success": true, "data": { "content": [
+  { "id": 2, "telegramId": 55, "email": "u@example.com", "username": null, "firstName": null, "lastName": null, "role": "USER", "plan": "FREE", "planExpiresAt": null, "dailyAiLimit": null, "createdAt": "2026-12-17T16:29:48Z", "lastSeenAt": null }
+], "page": 0, "size": 20, "totalElements": 1, "totalPages": 1 } }
+```
+
+Telegram'ga ulanmagan akkauntda `telegramId` `null`; email'siz (faqat Telegram) akkauntda `email` `null`.

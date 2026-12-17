@@ -21,3 +21,19 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 ## 2. History
 
 `GET /api/v1/weight?days=90` — `days` 1..365 (standart 90); `[{ "date": "2026-12-17", "kg": 79.5 }]`, eskisi birinchi.
+
+## Namuna
+
+`POST /api/v1/weight` `{ "kg": 79.5 }`:
+
+```json
+{ "success": true, "data": { "current": 79.5, "changeSinceFirst": -0.50, "changeSince7Days": null, "newTarget": 2200 } }
+```
+
+`GET /api/v1/weight?days=30`:
+
+```json
+{ "success": true, "data": [{ "date": "2026-12-17", "kg": 80.00 }, { "date": "2026-12-17", "kg": 79.50 }] }
+```
+
+Bir kunda bir nechta o'lchov bo'lishi mumkin; grafik uchun har kunning oxirgisini oling.

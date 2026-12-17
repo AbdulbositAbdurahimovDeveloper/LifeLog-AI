@@ -32,3 +32,23 @@ Holat javobi (`AiStatusDTO`): `{ "settings": { "active": { "provider", "model", 
 5. `POST /activate` — narx yo'q bo'lsa `409 PRICE_REQUIRED`, sinovdan o'tmagan bo'lsa `409 ILLEGAL_STATE`; muvaffaqiyatda nomzod hamma uchun faol model bo'ladi.
 
 `DELETE /candidate` — nomzod bekor qilinadi va sinov rejimi o'chadi.
+
+## Namunalar
+
+Holat (`GET /api/v1/admin/ai`), nomzod hali yo'q:
+
+```json
+{ "success": true, "data": { "settings": { "active": null, "candidate": null, "candidateTestOk": false } } }
+```
+
+Katalog (`GET /api/v1/admin/ai/providers/OPENAI/models?query=gpt&page=0`):
+
+```json
+{ "success": true, "data": { "provider": "OPENAI", "models": ["gpt-x", "gpt-x-mini"], "page": 0, "totalPages": 1 } }
+```
+
+Nomzod bo'lmaganda test yoki faollashtirish:
+
+```json
+{ "success": false, "error": { "status": 409, "code": "ILLEGAL_STATE", "message": "Amalni hozir bajarib bo'lmaydi.", "path": "/api/v1/admin/ai/activate" } }
+```

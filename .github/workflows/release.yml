@@ -27,8 +27,6 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: maven
-      - run: ./mvnw -B verify
-
       # Versiya: oxirgi v* tag'dan. Tag yo'q bo'lsa 1.0.0.
       # Merge commit/PR sarlavhasida [major] yoki [minor] bo'lsa shu ko'tariladi, aks holda patch.
       - name: Compute version
@@ -48,6 +46,13 @@ jobs:
           echo "Version: $next (previous: ${last:-none})"
           echo "version=$next" >> "$GITHUB_OUTPUT"
           echo "image=${IMAGE,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Set version, test and package jar
+        run: |
+          ./mvnw -B -ntp versions:set -DnewVersion="${{ steps.ver.outputs.version }}" -DgenerateBackupPoms=false
+          ./mvnw -B -ntp verify
+          JAR=$(ls target/*.jar | grep -v -- '-plain.jar' | head -n1)
+          cp "$JAR" "target/lifelog-ai-${{ steps.ver.outputs.version }}.jar"
 
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -105,4 +110,4 @@ jobs:
           v="v${{ steps.ver.outputs.version }}"
           git tag "$v"
           git push origin "$v"
-          gh release create "$v" --title "$v" --generate-notes
+          gh release create "$v" "target/lifelog-ai-${{ steps.ver.outputs.version }}.jar" --title "$v" --generate-notes

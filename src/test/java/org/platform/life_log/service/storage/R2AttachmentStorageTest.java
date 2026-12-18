@@ -17,6 +17,7 @@ import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
@@ -38,7 +39,7 @@ class R2AttachmentStorageTest {
     @BeforeEach
     void setUp() {
         s3 = mock(S3Client.class);
-        storage = new R2AttachmentStorage(s3, new R2Prop("http://localhost", "key", "secret", BUCKET));
+        storage = new R2AttachmentStorage(s3, mock(S3Presigner.class), new R2Prop("http://localhost", "key", "secret", BUCKET));
     }
 
     @Test

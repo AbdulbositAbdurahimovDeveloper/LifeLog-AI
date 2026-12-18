@@ -14,6 +14,7 @@ import org.platform.life_log.exception.IllegalRoleChangeException;
 import org.platform.life_log.payload.records.PeopleCounts;
 import org.platform.life_log.payload.records.UpsertResult;
 import org.platform.life_log.repository.AppUserRepository;
+import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.contract.UserService;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -34,6 +35,7 @@ public class UserServiceImpl implements UserService {
 
     private final AppUserRepository userRepository;
     private final AppProp appProp;
+    private final PlanService planService;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
@@ -45,18 +47,27 @@ public class UserServiceImpl implements UserService {
         if (created) {
             user = new AppUser();
             user.setTelegramId(tg.getId());
+            user.setPlan(planService.free());
             user.setAccessRequestedAt(now());
         }
         user.setUsername(tg.getUserName());
         user.setFirstName(tg.getFirstName());
         user.setLastName(tg.getLastName());
         user.setLanguageCode(tg.getLanguageCode());
-        if (isEnvAdmin(user)) {
+        boolean envAdmin = isEnvAdmin(user);
+        if (envAdmin) {
             user.setRole(Role.ADMIN);
+        } else if (created) {
+            // Tasdiqlash yo'q: yangi odam to'g'ridan-to'g'ri USER (tarifi FREE)
+            user.setRole(Role.USER);
         }
         user = userRepository.save(user);
         if (created) {
             log.info("User created. userId={}, role={}", user.getId(), user.getRole());
+            if (!envAdmin) {
+                // Xush kelibsiz xabari va profil onboarding'i (OnboardingListener)
+                events.publishEvent(new UserApprovedEvent(user.getId()));
+            }
         }
         return new UpsertResult(user, created);
     }
@@ -68,7 +79,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public boolean isEnvAdmin(AppUser user) {
-        return appProp.getTelegram().getAdminIds().contains(user.getTelegramId());
+        return user.getTelegramId() != null && appProp.getTelegram().getAdminIds().contains(user.getTelegramId());
     }
 
     @Override

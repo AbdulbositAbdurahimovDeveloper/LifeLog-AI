@@ -1,0 +1,35 @@
+package org.platform.life_log.service.contract;
+
+import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.payload.api.AuthDTO;
+import org.platform.life_log.payload.api.UserDTO;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/17/26 22:00
+ */
+public interface AuthService {
+
+    AuthDTO.TokenDTO register(AuthDTO.RegisterDTO dto, String ip);
+
+    AuthDTO.TokenDTO login(AuthDTO.LoginDTO dto, String ip);
+
+    AuthDTO.TokenDTO loginTelegram(AuthDTO.TelegramLoginDTO dto, String ip);
+
+    AuthDTO.TokenDTO refresh(AuthDTO.RefreshDTO dto);
+
+    void logout(AuthDTO.RefreshDTO dto);
+
+    void logoutAll(AppUser u);
+
+    /** Telegram hisobi hech kimda yo'q bo'lsa ulaydi; band bo'lsa TELEGRAM_ALREADY_REGISTERED (birlashtirish yo'q). */
+    void linkTelegram(AppUser u, AuthDTO.TelegramLoginDTO dto);
+
+    /** Telegram orqali kirgan odamga email+parol qo'shadi. */
+    void setCredentials(AppUser u, AuthDTO.CredentialsDTO dto);
+
+    /** Parol almashadi va barcha seanslarni (refresh tokenlarni) bekor qiladi. */
+    void changePassword(AppUser u, AuthDTO.PasswordDTO dto);
+
+    UserDTO.MeDTO me(AppUser u);
+}

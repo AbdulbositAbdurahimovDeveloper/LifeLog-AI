@@ -1,0 +1,26 @@
+package org.platform.life_log.service.contract;
+
+import org.platform.life_log.entity.AppUser;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/17/26 22:00
+ */
+public interface RefreshTokenService {
+
+    /** Yangi login seansi (yangi family) uchun refresh token; qiymat faqat shu yerda ochiq ko'rinadi. */
+    String issue(AppUser u);
+
+    /**
+     * Tokenni aylantiradi: eskisi ishlatilgan deb belgilanadi, shu familyda yangisi beriladi.
+     * Yaroqsiz yoki eskirgan bo'lsa UNAUTHORIZED; ishlatilgan/bekor token qayta kelsa butun family bekor.
+     */
+    Rotated rotate(String refreshToken);
+
+    void revoke(String refreshToken);
+
+    void revokeAll(long userId);
+
+    record Rotated(AppUser user, String refreshToken) {
+    }
+}

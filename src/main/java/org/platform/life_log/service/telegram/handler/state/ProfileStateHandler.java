@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DateTimeException;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.OptionalDouble;
@@ -21,6 +20,7 @@ import org.platform.life_log.service.telegram.handler.contract.StateHandler;
 import org.platform.life_log.service.telegram.session.ProfileFlow;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.NumberInput;
+import org.platform.life_log.utils.ProfileLimits;
 import org.springframework.stereotype.Component;
 
 /**
@@ -33,15 +33,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ProfileStateHandler implements StateHandler {
 
-    private static final int MIN_AGE = 5;
-    private static final int MAX_AGE = 100;
-    private static final int MIN_HEIGHT = 100;
-    private static final int MAX_HEIGHT = 250;
-    private static final int MIN_WEIGHT = 25;
-    private static final int MAX_WEIGHT = 300;
-    private static final int MIN_TARGET = 800;
-    private static final int MAX_TARGET = 6000;
-    private static final int MAX_ZONE_LENGTH = 64;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("H:mm");
 
     private final ProfileService profileService;
@@ -64,7 +55,7 @@ public class ProfileStateHandler implements StateHandler {
     public void handle(BotContext ctx) {
         AppUser u = ctx.user();
         switch (u.getState()) {
-            case PROFILE_AGE -> whole(ctx, MIN_AGE, MAX_AGE).ifPresent(v -> {
+            case PROFILE_AGE -> whole(ctx, ProfileLimits.MIN_AGE, ProfileLimits.MAX_AGE).ifPresent(v -> {
                 profileService.setAge(u, (int) v);
                 flow.saved(
                         u,
@@ -72,7 +63,7 @@ public class ProfileStateHandler implements StateHandler {
                         null,
                         ProfileField.AGE);
             });
-            case PROFILE_HEIGHT -> whole(ctx, MIN_HEIGHT, MAX_HEIGHT).ifPresent(v -> {
+            case PROFILE_HEIGHT -> whole(ctx, ProfileLimits.MIN_HEIGHT, ProfileLimits.MAX_HEIGHT).ifPresent(v -> {
                 profileService.setHeight(u, (int) v);
                 flow.saved(
                         u,
@@ -80,7 +71,7 @@ public class ProfileStateHandler implements StateHandler {
                         null,
                         ProfileField.HEIGHT);
             });
-            case PROFILE_WEIGHT -> decimal(ctx, MIN_WEIGHT, MAX_WEIGHT).ifPresent(v -> {
+            case PROFILE_WEIGHT -> decimal(ctx, ProfileLimits.MIN_WEIGHT, ProfileLimits.MAX_WEIGHT).ifPresent(v -> {
                 profileService.setWeight(u, BigDecimal.valueOf(v).setScale(2, RoundingMode.HALF_UP));
                 flow.saved(
                         u,
@@ -88,7 +79,7 @@ public class ProfileStateHandler implements StateHandler {
                         null,
                         ProfileField.WEIGHT);
             });
-            case PROFILE_MANUAL_TARGET -> whole(ctx, MIN_TARGET, MAX_TARGET)
+            case PROFILE_MANUAL_TARGET -> whole(ctx, ProfileLimits.MIN_TARGET, ProfileLimits.MAX_TARGET)
                     .ifPresent(v -> manual(ctx, (int) v));
             case PROFILE_TIMEZONE -> timezone(ctx);
             case PROFILE_REMINDER_TIME -> reminder(ctx);
@@ -110,12 +101,8 @@ public class ProfileStateHandler implements StateHandler {
     }
 
     private void timezone(BotContext ctx) {
-        String text = ctx.text().trim();
         try {
-            if (text.length() > MAX_ZONE_LENGTH) {
-                throw new DateTimeException("too long");
-            }
-            profileService.setTimezone(ctx.user(), ZoneId.of(text).getId());
+            profileService.setTimezone(ctx.user(), ProfileLimits.zone(ctx.text()));
         } catch (DateTimeException e) {
             api.sendMessage(ctx.chatId(), msg.t("profile.invalid_timezone"), null);
             return;

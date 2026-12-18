@@ -38,6 +38,9 @@ public class OnboardingListener {
     public void onApproved(UserApprovedEvent event) {
         try {
             AppUser user = userService.get(event.userId());
+            if (user.getTelegramId() == null) {
+                return;
+            }
             api.sendMessage(user.getTelegramId(), msg.t("access.granted"), keyboards.mainMenu(user));
             if (!profileService.getOrCreate(user).isOnboardingCompleted()) {
                 flow.start(user);

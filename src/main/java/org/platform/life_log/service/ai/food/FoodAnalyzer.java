@@ -11,7 +11,6 @@ import org.platform.life_log.exception.AiHttpException;
 import org.platform.life_log.exception.AiNotConfiguredException;
 import org.platform.life_log.exception.AiUnavailableException;
 import org.platform.life_log.exception.AnalysisParseException;
-import org.platform.life_log.exception.DailyLimitExceededException;
 import org.platform.life_log.payload.ai.AiCall;
 import org.platform.life_log.payload.ai.AiCompletion;
 import org.platform.life_log.payload.ai.food.AnalysisOutcome;
@@ -48,9 +47,7 @@ public class FoodAnalyzer {
     public AnalysisOutcome analyze(AnalysisRequest req) {
         AppUser user = req.user();
         ModelSelection model = settings.selectFor(user).orElseThrow(AiNotConfiguredException::new);
-        if (!dailyLimit.tryConsume(user)) {
-            throw new DailyLimitExceededException(user.getId());
-        }
+        dailyLimit.requireBudget(user);
         AiPurpose purpose = model.candidate() ? AiPurpose.TEST : req.purpose();
         AiCall call = prompts.analysis(model.model(), req);
 

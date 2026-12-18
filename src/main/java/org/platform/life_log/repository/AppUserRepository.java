@@ -25,6 +25,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByTelegramId(Long telegramId);
 
+    Optional<AppUser> findByEmail(String email);
+
     @Query("""
             select u from AppUser u
             where u.role = :role
@@ -90,6 +92,7 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
             select u from AppUser u
             where u.role in :roles
               and u.reminderEnabled = true
+              and u.telegramId is not null
             """)
     List<AppUser> findReminderCandidates(@Param("roles") Collection<Role> roles);
 

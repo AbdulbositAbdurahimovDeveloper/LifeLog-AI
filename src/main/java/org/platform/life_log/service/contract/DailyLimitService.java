@@ -8,9 +8,16 @@ import org.platform.life_log.entity.AppUser;
  */
 public interface DailyLimitService {
 
-    /** Bugungi hisobni bittaga oshiradi; limitdan oshsa false. Adminlar uchun doim true. */
-    boolean tryConsume(AppUser user);
+    /**
+     * AI chaqiruvidan oldin: ishlatilgan token limitdan oshgan bo'lsa DailyLimitExceededException.
+     * Adminlar uchun limit yo'q. Limit yumshoq: oxirgi so'rov uni biroz oshirishi mumkin.
+     */
+    void requireBudget(AppUser u);
 
-    /** Adminlar uchun Integer.MAX_VALUE. */
-    int remaining(AppUser user);
+    /** Chaqiruvdan keyin: odamning kunlik hisobiga, FREE bo'lsa (admin emas) umumiy hisobga ham qo'shadi. */
+    void addUsage(AppUser u, int tokens);
+
+    long usedToday(AppUser u);
+
+    long poolUsedToday();
 }

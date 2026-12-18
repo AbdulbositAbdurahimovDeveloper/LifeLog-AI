@@ -1,5 +1,6 @@
 package org.platform.life_log.service.telegram.mapper;
 
+import java.util.Objects;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -108,7 +109,7 @@ public class StatsFormatter {
         if (!full.isEmpty()) {
             return full;
         }
-        return u.getUsername() == null ? String.valueOf(u.getTelegramId()) : "@" + u.getUsername();
+        return u.getUsername() == null ? Objects.toString(u.getTelegramId(), "—") : "@" + u.getUsername();
     }
 
     // Telegram chegarani teglarsiz matn bo'yicha sanaydi (+1 qator oxiri)

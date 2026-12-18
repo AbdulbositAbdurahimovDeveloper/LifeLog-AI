@@ -29,6 +29,33 @@ public class AppProp {
     private Ai ai = new Ai();
     private Meal meal = new Meal();
     private Norm norm = new Norm();
+    private Web web = new Web();
+
+    @Getter
+    @Setter
+    public static class Web {
+
+        // HS256 kaliti, kamida 32 bayt; bo'sh bo'lsa ilova ishga tushmaydi
+        private String jwtSecret = "";
+        private Duration accessTtl = Duration.ofMinutes(15);
+        private Duration refreshTtl = Duration.ofDays(30);
+        private List<String> corsAllowedOrigins = List.of();
+        private boolean swaggerEnabled;
+        private RateLimit rateLimit = new RateLimit();
+
+        @Getter
+        @Setter
+        public static class RateLimit {
+
+            private int loginPerEmailIp = 5;
+            private int loginPerIp = 30;
+            private Duration loginWindow = Duration.ofMinutes(15);
+            private int registerPerIp = 5;
+            private Duration registerWindow = Duration.ofHours(1);
+            private int aiPerMinute = 10;
+            private int apiPerMinute = 120;
+        }
+    }
 
     @Getter
     @Setter
@@ -69,8 +96,9 @@ public class AppProp {
         private String anthropicKey = "";
         private String geminiKey = "";
         private String openrouterKey = "";
-        private int dailyLimitPerUser = 50;
         private Duration timeout = Duration.ofSeconds(60);
+        // AI'ga yuboriladigan rasmning uzun tomoni (px): token tejash
+        private int imageMaxSide = 1024;
         private Map<String, String> baseUrls = new HashMap<>(Map.of(
                 "openai", "https://api.openai.com/v1",
                 "openrouter", "https://openrouter.ai/api/v1",

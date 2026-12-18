@@ -1,5 +1,6 @@
 package org.platform.life_log.service.telegram.mapper;
 
+import java.util.Objects;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
@@ -100,7 +101,7 @@ public class PeopleImageRenderer {
                     u.getFirstName(),
                     u.getLastName(),
                     u.getUsername(),
-                    String.valueOf(u.getTelegramId()));
+                    Objects.toString(u.getTelegramId(), "—"));
             int top = 22;
             g.setColor(roleColor(u.getRole()));
             g.fill(new Ellipse2D.Double(PAD, top, AVATAR, AVATAR));

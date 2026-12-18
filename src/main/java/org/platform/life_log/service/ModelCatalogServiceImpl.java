@@ -113,13 +113,13 @@ public class ModelCatalogServiceImpl implements ModelCatalogService {
     }
 
     private Optional<Cache> read(AppUser admin) {
-        String raw = redis.opsForValue().get(KEY.formatted(admin.getTelegramId()));
+        String raw = redis.opsForValue().get(KEY.formatted(admin.getId()));
         return Optional.ofNullable(raw).map(r -> jsonMapper.readValue(r, Cache.class));
     }
 
     private void write(AppUser admin, Cache cache) {
         redis.opsForValue().set(
-                KEY.formatted(admin.getTelegramId()),
+                KEY.formatted(admin.getId()),
                 jsonMapper.writeValueAsString(cache),
                 TTL);
     }

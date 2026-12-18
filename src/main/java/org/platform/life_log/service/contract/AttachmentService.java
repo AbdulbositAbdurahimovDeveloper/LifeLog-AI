@@ -1,5 +1,6 @@
 package org.platform.life_log.service.contract;
 
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,12 @@ public interface AttachmentService {
     int MAX_SIDE = 1600;
 
     StoredPhoto storeTelegramPhoto(AppUser u, List<PhotoSize> sizes, String mediaGroupId);
+
+    /** Web yuklashi: rasm JPEG'ga o'tkaziladi va R2'ga yoziladi; yaroqsiz rasmda ErrorMessageException(REQUEST_INVALID). */
+    StoredPhoto storeUpload(AppUser u, byte[] image);
+
+    /** Ovqat rasmlarining vaqtinchalik o'qish havolalari (tartib bo'yicha). */
+    List<String> presignedUrls(long mealId, Duration ttl);
 
     void linkToMeal(Meal meal, List<Attachment> attachments);
 

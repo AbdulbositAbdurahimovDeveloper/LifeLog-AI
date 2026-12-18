@@ -11,6 +11,7 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q package -DskipTests \
 FROM eclipse-temurin:17-jre
 RUN useradd --system --uid 1001 app
 WORKDIR /app
+RUN mkdir -p /app/logs && chown app:app /app/logs
 COPY --from=build /workspace/app.jar app.jar
 USER app
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60"

@@ -38,8 +38,19 @@ import org.platform.life_log.enums.UserState;
 @FieldNameConstants
 public class AppUser extends AbsLongEntity {
 
-    @Column(nullable = false, unique = true)
+    // null — faqat web'dan ro'yxatdan o'tgan odam
+    @Column(unique = true)
     private Long telegramId;
+
+    // kichik harfda; null — faqat Telegram orqali kirgan odam
+    @Column(unique = true, length = 254)
+    private String email;
+
+    @Column(length = 100)
+    private String passwordHash;
+
+    @Column(nullable = false)
+    private boolean emailVerified;
 
     private String username;
 
@@ -84,6 +95,14 @@ public class AppUser extends AbsLongEntity {
     private Instant accessDecidedAt;
 
     private Integer dailyAiLimit;
+
+    // EAGER: open-in-view o'chiq, tarif tranzaksiyadan tashqarida ham o'qiladi
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "plan_id", nullable = false)
+    private Plan plan;
+
+    // null — muddatsiz; o'tib ketgan bo'lsa samarali tarif FREE
+    private Instant planExpiresAt;
 
     @Column(nullable = false)
     private boolean aiTestMode;

@@ -1,0 +1,16 @@
+# Serverda ~/lifelog/ papkasida ishlaydi. Maxfiy qiymatlar ~/lifelog/.env da.
+services:
+  app:
+    image: ${IMAGE}
+    container_name: lifelog-api
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8002:8080"   # nginx: api.calorie.abdulbosit.uz -> 8002
+    volumes:
+      - ./logs:/app/logs
+    networks: [app-network]
+
+networks:
+  app-network:
+    external: true

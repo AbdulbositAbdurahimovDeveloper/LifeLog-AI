@@ -6,7 +6,16 @@ package org.platform.life_log.exception;
  */
 public class DailyLimitExceededException extends RuntimeException {
 
-    public DailyLimitExceededException(Long userId) {
-        super("Daily AI limit exceeded. userId=" + userId);
+    public enum Reason { USER, FREE_POOL }
+
+    private final Reason reason;
+
+    public DailyLimitExceededException(Long userId, Reason reason) {
+        super("Daily AI token limit exceeded. userId=" + userId + ", reason=" + reason);
+        this.reason = reason;
+    }
+
+    public Reason reason() {
+        return reason;
     }
 }

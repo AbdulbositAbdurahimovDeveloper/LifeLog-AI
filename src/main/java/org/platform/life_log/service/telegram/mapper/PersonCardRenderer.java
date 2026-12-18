@@ -1,5 +1,6 @@
 package org.platform.life_log.service.telegram.mapper;
 
+import java.util.Objects;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -14,6 +15,7 @@ import org.platform.life_log.service.telegram.util.ButtonStyle;
 import org.platform.life_log.service.telegram.util.CallbackData;
 import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.HtmlText;
+import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.data.domain.Page;
@@ -46,6 +48,7 @@ public class PersonCardRenderer {
 
     private final DateText dates;
     private final Msg msg;
+    private final PlanService planService;
 
     /** Ro'yxat izohi (HTML) va tugmalari; sahifa tugmalari faqat izohni almashtiradi (rasm joyida qoladi). */
     public RenderedCard list(Page<AppUser> page, ZoneId zone) {
@@ -88,7 +91,7 @@ public class PersonCardRenderer {
                 "admin.person_card",
                 HtmlText.escape(name(u)),
                 u.getUsername() == null ? none : "@" + HtmlText.escape(u.getUsername()),
-                String.valueOf(u.getTelegramId()),
+                Objects.toString(u.getTelegramId(), "—"),
                 msg.t("admin.role." + u.getRole().name()),
                 date(u.getCreatedAt(), zone),
                 date(u.getLastSeenAt(), zone),
@@ -119,11 +122,16 @@ public class PersonCardRenderer {
                 code);
     }
 
-    /** Kunlik AI limiti matni (rasm va izoh uchun bir xil). */
+    /** Kunlik AI limiti matni (rasm va izoh uchun bir xil): tarif va token limiti. */
     public String limit(AppUser u) {
-        return u.getDailyAiLimit() == null
-                ? msg.t("admin.limit_default")
-                : msg.t("admin.limit_value", String.valueOf(u.getDailyAiLimit()));
+        if (u.getDailyAiLimit() != null) {
+            return msg.t("admin.limit_personal", Numbers.group(u.getDailyAiLimit()));
+        }
+        String plan = planService.effective(u).getCode();
+        String tokens = Numbers.group(planService.dailyTokenLimit(u));
+        return u.getPlanExpiresAt() == null || !plan.equals(u.getPlan().getCode())
+                ? msg.t("admin.limit_plan", plan, tokens)
+                : msg.t("admin.limit_plan_until", plan, tokens, date(u.getPlanExpiresAt(), ZoneId.of(u.getTimezone())));
     }
 
     private String name(AppUser u) {
@@ -132,7 +140,7 @@ public class PersonCardRenderer {
         if (!full.isEmpty()) {
             return full;
         }
-        return u.getUsername() == null ? String.valueOf(u.getTelegramId()) : "@" + u.getUsername();
+        return u.getUsername() == null ? Objects.toString(u.getTelegramId(), "—") : "@" + u.getUsername();
     }
 
     // "6 dekabr 2026 yil, 14:30"

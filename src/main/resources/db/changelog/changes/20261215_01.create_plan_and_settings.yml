@@ -1,0 +1,147 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261215-01-create-plan-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: plan
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_plan
+              - column:
+                  name: code
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_plan_code
+              - column:
+                  name: daily_token_limit
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: max_photos_per_message
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - sql:
+            dbms: postgresql
+            sql: |
+              INSERT INTO plan (code, daily_token_limit, max_photos_per_message, active, created_at, updated_at)
+              VALUES ('FREE', 10000, 1, true, NOW(), NOW()),
+                     ('PRO', 200000, 5, true, NOW(), NOW())
+      rollback:
+        - dropTable:
+            tableName: plan
+
+  - changeSet:
+      id: 20261215-02-create-app-setting-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: app_setting
+            columns:
+              - column:
+                  name: setting_key
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_app_setting
+              - column:
+                  name: value
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - sql:
+            dbms: postgresql
+            sql: |
+              INSERT INTO app_setting (setting_key, value, updated_at)
+              VALUES ('free_pool_daily_tokens', '100000', NOW())
+      rollback:
+        - dropTable:
+            tableName: app_setting
+
+  - changeSet:
+      id: 20261215-03-add-app-user-plan
+      author: Abdulbosit
+      changes:
+        - addColumn:
+            tableName: app_user
+            columns:
+              - column:
+                  name: plan_id
+                  type: bigint
+              - column:
+                  name: plan_expires_at
+                  type: timestamptz
+        - sql:
+            dbms: postgresql
+            sql: UPDATE app_user SET plan_id = (SELECT id FROM plan WHERE code = 'FREE')
+        - addNotNullConstraint:
+            tableName: app_user
+            columnName: plan_id
+            columnDataType: bigint
+        - addForeignKeyConstraint:
+            baseTableName: app_user
+            baseColumnNames: plan_id
+            constraintName: fk_app_user_plan
+            referencedTableName: plan
+            referencedColumnNames: id
+      rollback:
+        - dropColumn:
+            tableName: app_user
+            columnName: plan_expires_at
+        - dropColumn:
+            tableName: app_user
+            columnName: plan_id
+
+  - changeSet:
+      id: 20261215-04-reset-daily-ai-limit
+      author: Abdulbosit
+      comment: eski qiymatlar chaqiruv sonida edi, endi token
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: UPDATE app_user SET daily_ai_limit = NULL
+      rollback:
+        - empty
+
+  - changeSet:
+      id: 20261215-05-open-pending-users
+      author: Abdulbosit
+      comment: qarori yo'q kutayotganlar kiradi; rad etilganlarda access_decided_at bor
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: UPDATE app_user SET role = 'USER' WHERE role = 'BLOCKED' AND access_decided_at IS NULL
+      rollback:
+        - empty

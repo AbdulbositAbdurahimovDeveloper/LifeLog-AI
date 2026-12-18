@@ -1,6 +1,7 @@
 package org.platform.life_log.service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -8,9 +9,11 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Attachment;
 import org.platform.life_log.entity.Meal;
+import org.platform.life_log.exception.ErrorMessageException;
 import org.platform.life_log.enums.AttachmentKind;
 import org.platform.life_log.payload.ai.ImageInput;
 import org.platform.life_log.payload.records.StoredPhoto;
@@ -18,6 +21,8 @@ import org.platform.life_log.repository.AttachmentRepository;
 import org.platform.life_log.service.contract.AttachmentService;
 import org.platform.life_log.service.storage.contract.AttachmentStorage;
 import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.utils.ImageShrinker;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
@@ -42,6 +47,7 @@ public class AttachmentServiceImpl implements AttachmentService {
     private final AttachmentStorage storage;
     private final TelegramApi telegramApi;
     private final Clock clock;
+    private final AppProp appProp;
 
     @Override
     @Transactional
@@ -49,13 +55,34 @@ public class AttachmentServiceImpl implements AttachmentService {
         PhotoSize size = AttachmentService.choose(sizes);
         byte[] bytes = telegramApi.downloadFile(size.getFileId());
 
+        Attachment attachment = save(u, bytes, size.getFileId(), size.getFileUniqueId(), mediaGroupId);
+        return new StoredPhoto(attachment, bytes);
+    }
+
+    @Override
+    @Transactional
+    public StoredPhoto storeUpload(AppUser u, byte[] image) {
+        byte[] jpeg = ImageShrinker.toJpeg(image)
+                .orElseThrow(() -> new ErrorMessageException("REQUEST_INVALID", HttpStatus.BAD_REQUEST));
+        return new StoredPhoto(save(u, jpeg, null, null, null), jpeg);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> presignedUrls(long mealId, Duration ttl) {
+        return attachmentRepository.findAllByMealId(mealId).stream()
+                .map(a -> storage.presignedGetUrl(a.getS3Key(), ttl))
+                .toList();
+    }
+
+    private Attachment save(AppUser u, byte[] bytes, String fileId, String fileUniqueId, String mediaGroupId) {
         Attachment attachment = new Attachment();
         attachment.setKind(AttachmentKind.PHOTO);
         attachment.setS3Key(PENDING_KEY);
         attachment.setMimeType(JPEG);
         attachment.setSizeBytes((long) bytes.length);
-        attachment.setTelegramFileId(size.getFileId());
-        attachment.setTelegramFileUniqueId(size.getFileUniqueId());
+        attachment.setTelegramFileId(fileId);
+        attachment.setTelegramFileUniqueId(fileUniqueId);
         attachment.setMediaGroupId(mediaGroupId);
         attachment.setUploadedBy(u);
         attachment = attachmentRepository.saveAndFlush(attachment);
@@ -63,7 +90,7 @@ public class AttachmentServiceImpl implements AttachmentService {
         attachment.setS3Key(keyOf(u.getId()));
         storage.put(attachment.getS3Key(), bytes, JPEG);
         log.info("Photo stored. attachmentId={}, userId={}, size={}", attachment.getId(), u.getId(), bytes.length);
-        return new StoredPhoto(attachment, bytes);
+        return attachment;
     }
 
     @Override
@@ -89,7 +116,9 @@ public class AttachmentServiceImpl implements AttachmentService {
     public List<ImageInput> imagesForMeal(long mealId) {
         try {
             return attachmentRepository.findAllByMealId(mealId).stream()
-                    .map(a -> new ImageInput(storage.get(a.getS3Key()), a.getMimeType()))
+                    .map(a -> new ImageInput(
+                            ImageShrinker.shrink(storage.get(a.getS3Key()), appProp.getAi().getImageMaxSide()),
+                            a.getMimeType()))
                     .toList();
         } catch (RuntimeException e) {
             log.warn("Meal images not loaded. mealId={}, error={}", mealId, e.getClass().getSimpleName());

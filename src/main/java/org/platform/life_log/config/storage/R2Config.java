@@ -12,6 +12,7 @@ import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 /**
  * Created by: Abdulbosit
@@ -26,14 +27,30 @@ public class R2Config {
         return S3Client.builder()
                 .endpointOverride(URI.create(r2.endpoint()))
                 .region(Region.of("auto"))
-                .credentialsProvider(StaticCredentialsProvider.create(
-                        AwsBasicCredentials.create(r2.accessKeyId(), r2.secretAccessKey())))
-                .serviceConfiguration(S3Configuration.builder()
-                        .pathStyleAccessEnabled(true)
-                        .build())
+                .credentialsProvider(credentials(r2))
+                .serviceConfiguration(pathStyle())
                 // R2 yangi SDK'ning standart checksum'larini qabul qilmaydi
                 .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
                 .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
                 .build();
+    }
+
+    // Vaqtinchalik (presigned) o'qish havolalari uchun
+    @Bean
+    public S3Presigner s3Presigner(R2Prop r2) {
+        return S3Presigner.builder()
+                .endpointOverride(URI.create(r2.endpoint()))
+                .region(Region.of("auto"))
+                .credentialsProvider(credentials(r2))
+                .serviceConfiguration(pathStyle())
+                .build();
+    }
+
+    private static StaticCredentialsProvider credentials(R2Prop r2) {
+        return StaticCredentialsProvider.create(AwsBasicCredentials.create(r2.accessKeyId(), r2.secretAccessKey()));
+    }
+
+    private static S3Configuration pathStyle() {
+        return S3Configuration.builder().pathStyleAccessEnabled(true).build();
     }
 }

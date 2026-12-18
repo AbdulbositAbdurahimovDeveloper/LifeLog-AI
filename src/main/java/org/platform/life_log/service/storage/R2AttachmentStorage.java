@@ -1,5 +1,6 @@
 package org.platform.life_log.service.storage;
 
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.config.properties.R2Prop;
@@ -15,6 +16,8 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 /**
  * Created by: Abdulbosit
@@ -26,6 +29,7 @@ import software.amazon.awssdk.services.s3.model.S3Exception;
 public class R2AttachmentStorage implements AttachmentStorage {
 
     private final S3Client s3;
+    private final S3Presigner presigner;
     private final R2Prop r2;
 
     @Override
@@ -52,6 +56,19 @@ public class R2AttachmentStorage implements AttachmentStorage {
             return s3.getObjectAsBytes(request).asByteArray();
         } catch (SdkException e) {
             throw failure("get", key, e);
+        }
+    }
+
+    @Override
+    public String presignedGetUrl(String key, Duration ttl) {
+        GetObjectRequest request = GetObjectRequest.builder().bucket(r2.bucket()).key(key).build();
+        try {
+            return presigner.presignGetObject(GetObjectPresignRequest.builder()
+                    .signatureDuration(ttl)
+                    .getObjectRequest(request)
+                    .build()).url().toString();
+        } catch (SdkException e) {
+            throw failure("presign", key, e);
         }
     }
 

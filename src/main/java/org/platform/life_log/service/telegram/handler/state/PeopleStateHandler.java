@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PeopleStateHandler implements StateHandler {
 
-    private static final int MAX_LIMIT = 1000;
+    private static final int MAX_LIMIT = 10_000_000;
 
     private final UserService userService;
     private final UserStateService stateService;
@@ -49,7 +49,7 @@ public class PeopleStateHandler implements StateHandler {
         String text = ctx.text() == null ? "" : ctx.text().trim();
         Integer limit = null;
         if (!"-".equals(text)) {
-            if (!text.matches("\\d{1,4}") || Integer.parseInt(text) > MAX_LIMIT) {
+            if (!text.matches("\\d{1,8}") || Integer.parseInt(text) > MAX_LIMIT) {
                 api.sendMessage(ctx.chatId(), msg.t("admin.limit_invalid"), null);
                 return;
             }

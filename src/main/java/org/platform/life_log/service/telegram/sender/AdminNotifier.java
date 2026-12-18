@@ -31,6 +31,9 @@ public class AdminNotifier {
 
     public void notifyAdmins(String text, InlineKeyboardMarkup kb) {
         for (AppUser admin : userService.admins()) {
+            if (admin.getTelegramId() == null) {
+                continue;
+            }
             try {
                 api.sendMessage(admin.getTelegramId(), text, kb);
             } catch (TelegramCallException e) {

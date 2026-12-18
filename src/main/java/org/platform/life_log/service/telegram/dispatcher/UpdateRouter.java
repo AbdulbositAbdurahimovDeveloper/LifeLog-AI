@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.enums.UserState;
+import org.platform.life_log.payload.records.UpsertResult;
 import org.platform.life_log.payload.telegram.BotContext;
 import org.platform.life_log.service.contract.UserService;
 import org.platform.life_log.service.contract.UserStateService;
@@ -85,9 +86,12 @@ public class UpdateRouter implements UpdateSink {
         boolean failed = false;
         AppUser current = null;
         try {
-            current = userService.upsertFromTelegram(from).user();
+            UpsertResult upsert = userService.upsertFromTelegram(from);
+            current = upsert.user();
             userService.touch(current);
-            toast = route(new BotContext(current, chatId, update));
+            BotContext ctx = new BotContext(current, chatId, update);
+            // Yangi odamga xush kelibsiz xabari va onboarding'ni OnboardingListener allaqachon yuborgan
+            toast = upsert.created() && current.getRole() == Role.USER && ctx.isCommand("start") ? null : route(ctx);
         } catch (RuntimeException e) {
             log.error(
                     "Update handling failed. updateId={}, telegramId={}, userId={}, role={}, state={}, "

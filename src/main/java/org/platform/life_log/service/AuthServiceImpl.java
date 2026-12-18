@@ -1,0 +1,203 @@
+package org.platform.life_log.service;
+
+import lombok.RequiredArgsConstructor;
+import org.platform.life_log.config.properties.AppProp;
+import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.enums.Role;
+import org.platform.life_log.exception.ErrorMessageException;
+import org.platform.life_log.mapper.AuthMapper;
+import org.platform.life_log.mapper.UserMapper;
+import org.platform.life_log.payload.api.AuthDTO;
+import org.platform.life_log.payload.api.UserDTO;
+import org.platform.life_log.repository.AppUserRepository;
+import org.platform.life_log.service.auth.RateLimiter;
+import org.platform.life_log.service.auth.TelegramLoginVerifier;
+import org.platform.life_log.service.contract.AuthService;
+import org.platform.life_log.service.contract.DailyLimitService;
+import org.platform.life_log.service.contract.JwtService;
+import org.platform.life_log.service.contract.PlanService;
+import org.platform.life_log.service.contract.RefreshTokenService;
+import org.platform.life_log.service.contract.UserService;
+import org.platform.life_log.utils.Emails;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.telegram.telegrambots.meta.api.objects.User;
+
+import java.time.Clock;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/17/26 22:00
+ */
+@Service
+@RequiredArgsConstructor
+public class AuthServiceImpl implements AuthService {
+
+    // email topilmaganda ham parol solishtiriladi: javob vaqti bo'yicha email mavjudligi bilinmasin
+    private static final String DUMMY_HASH = new BCryptPasswordEncoder(12).encode("lifelog-dummy");
+
+    private final AppUserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final RefreshTokenService refreshTokens;
+    private final TelegramLoginVerifier telegramVerifier;
+    private final UserService userService;
+    private final PlanService planService;
+    private final DailyLimitService dailyLimit;
+    private final RateLimiter rateLimiter;
+    private final AuthMapper authMapper;
+    private final UserMapper userMapper;
+    private final AppProp appProp;
+    private final Clock clock;
+
+    @Override
+    @Transactional
+    public AuthDTO.TokenDTO register(AuthDTO.RegisterDTO dto, String ip) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("register:ip:" + ip, limits.getRegisterPerIp(), limits.getRegisterWindow());
+        if (userRepository.findByEmail(Emails.normalize(dto.getEmail())).isPresent()) {
+            throw emailTaken();
+        }
+        AppUser user = authMapper.toEntity(dto, passwordEncoder);
+        user.setPlan(planService.free());
+        user.setAccessRequestedAt(clock.instant());
+        try {
+            user = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw emailTaken();
+        }
+        return tokens(user);
+    }
+
+    @Override
+    public AuthDTO.TokenDTO login(AuthDTO.LoginDTO dto, String ip) {
+        String email = Emails.normalize(dto.getEmail());
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("login:ip:" + ip, limits.getLoginPerIp(), limits.getLoginWindow());
+        rateLimiter.hit("login:" + email + ":" + ip, limits.getLoginPerEmailIp(), limits.getLoginWindow());
+        AppUser user = userRepository.findByEmail(email).orElse(null);
+        String hash = user == null || user.getPasswordHash() == null ? DUMMY_HASH : user.getPasswordHash();
+        boolean matches = passwordEncoder.matches(dto.getPassword(), hash);
+        if (user == null || user.getPasswordHash() == null || !matches) {
+            throw new ErrorMessageException("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED);
+        }
+        return tokens(requireNotBlocked(user));
+    }
+
+    @Override
+    public AuthDTO.TokenDTO loginTelegram(AuthDTO.TelegramLoginDTO dto, String ip) {
+        rateLimiter.hit("telegram:ip:" + ip, appProp.getWeb().getRateLimit().getLoginPerIp(),
+                appProp.getWeb().getRateLimit().getLoginWindow());
+        long telegramId = telegramVerifier.verify(dto);
+        AppUser user = userService.upsertFromTelegram(toTelegramUser(telegramId, dto)).user();
+        return tokens(requireNotBlocked(user));
+    }
+
+    @Override
+    public AuthDTO.TokenDTO refresh(AuthDTO.RefreshDTO dto) {
+        RefreshTokenService.Rotated rotated = refreshTokens.rotate(dto.getRefreshToken());
+        AppUser user = requireNotBlocked(rotated.user());
+        return authMapper.toDTO(
+                jwtService.accessToken(user), rotated.refreshToken(), appProp.getWeb().getAccessTtl().toSeconds());
+    }
+
+    @Override
+    public void logout(AuthDTO.RefreshDTO dto) {
+        refreshTokens.revoke(dto.getRefreshToken());
+    }
+
+    @Override
+    public void logoutAll(AppUser u) {
+        refreshTokens.revokeAll(u.getId());
+    }
+
+    @Override
+    @Transactional
+    public void linkTelegram(AppUser u, AuthDTO.TelegramLoginDTO dto) {
+        long telegramId = telegramVerifier.verify(dto);
+        AppUser user = userRepository.findByIdOrThrow(u.getId());
+        if (user.getTelegramId() != null) {
+            throw new ErrorMessageException("TELEGRAM_ALREADY_LINKED", HttpStatus.CONFLICT);
+        }
+        if (userRepository.findByTelegramId(telegramId).isPresent()) {
+            throw new ErrorMessageException("TELEGRAM_ALREADY_REGISTERED", HttpStatus.CONFLICT);
+        }
+        user.setTelegramId(telegramId);
+        user.setUsername(dto.getUsername());
+        if (user.getFirstName() == null) {
+            user.setFirstName(dto.getFirstName());
+        }
+        if (user.getLastName() == null) {
+            user.setLastName(dto.getLastName());
+        }
+        userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void setCredentials(AppUser u, AuthDTO.CredentialsDTO dto) {
+        AppUser user = userRepository.findByIdOrThrow(u.getId());
+        if (user.getEmail() != null) {
+            throw new ErrorMessageException("CREDENTIALS_ALREADY_SET", HttpStatus.CONFLICT);
+        }
+        String email = Emails.normalize(dto.getEmail());
+        if (userRepository.findByEmail(email).isPresent()) {
+            throw emailTaken();
+        }
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw emailTaken();
+        }
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(AppUser u, AuthDTO.PasswordDTO dto) {
+        AppUser user = userRepository.findByIdOrThrow(u.getId());
+        if (user.getPasswordHash() == null || !passwordEncoder.matches(dto.getCurrentPassword(), user.getPasswordHash())) {
+            throw new ErrorMessageException("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED);
+        }
+        user.setPasswordHash(passwordEncoder.encode(dto.getNewPassword()));
+        userRepository.save(user);
+        refreshTokens.revokeAll(user.getId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserDTO.MeDTO me(AppUser u) {
+        return userMapper.toDTO(u, planService.effective(u).getCode(), planService.dailyTokenLimit(u), dailyLimit.usedToday(u));
+    }
+
+    private AuthDTO.TokenDTO tokens(AppUser user) {
+        return authMapper.toDTO(
+                jwtService.accessToken(user), refreshTokens.issue(user), appProp.getWeb().getAccessTtl().toSeconds());
+    }
+
+    private AppUser requireNotBlocked(AppUser user) {
+        if (user.getRole() == Role.BLOCKED) {
+            throw new ErrorMessageException("ACCOUNT_BLOCKED", HttpStatus.FORBIDDEN);
+        }
+        return user;
+    }
+
+    private static User toTelegramUser(long telegramId, AuthDTO.TelegramLoginDTO dto) {
+        return User.builder()
+                .id(telegramId)
+                .isBot(false)
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .userName(dto.getUsername())
+                .build();
+    }
+
+    private static ErrorMessageException emailTaken() {
+        return new ErrorMessageException("EMAIL_TAKEN", HttpStatus.CONFLICT);
+    }
+}

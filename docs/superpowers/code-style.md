@@ -22,6 +22,10 @@ config/properties/                   AppProp — barcha `lifelog.*` sozlamalar b
 config/security/                     SecurityConfig
 config/storage/                      R2Config
 controller/                          TelegramWebhookController
+controller/api/                      web REST controller'lar (/api/v1)
+filter/                              JwtFilter
+handler/                             GlobalExceptionHandler (faqat controller/api)
+mapper/                              MapStruct entity -> DTO
 component/                           ishga tushganda bir marta ishlaydiganlar (WebhookRegistrar)
 entity/                              JPA entity'lar
 entity/base/                         umumiy ota klass (AbsLongEntity)
@@ -33,6 +37,9 @@ payload/telegram/                    BotContext, RenderedCard (Telegram DTO'lari
 payload/ai/                          AI kontrakt record'lari
 payload/ai/food/                     ovqat tahlili record'lari
 payload/records/                     qolgan ichki record'lar (natija, sahifa, xulosa)
+payload/api/                         web DTO'lar (modulga bitta XDTO, ichida static klasslar)
+payload/response/                    ResponseDTO, PageDTO
+payload/errors/                      ErrorDTO, FieldErrorDTO
 repository/                          barcha repository'lar
 service/contract/                    biznes servis interfeyslari (XService)
 service/                             ularning implementatsiyasi (XServiceImpl)

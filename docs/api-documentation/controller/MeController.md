@@ -15,14 +15,14 @@ Joriy odam ma'lumoti va kirish usullarini boshqarish. Token kerak.
 
 Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato formati va umumiy qoidalar — `AuthController.md`.
 
-`UserDTO.MeDTO`: `id`, `role` (`USER`/`ADMIN`), `firstName`, `email` (yo'q bo'lsa `null`), `telegramLinked`, `plan`, `planExpiresAt`, `dailyTokenLimit`, `usedToday`.
+`UserDTO.MeDTO`: `id`, `role` (`USER`/`ADMIN`), `firstName`, `email` (yo'q bo'lsa `null`), `telegramLinked`, `googleLinked`, `plan`, `planExpiresAt`, `dailyTokenLimit`, `usedToday`.
 
 ## 1. Me
 
 `GET /api/v1/me`
 
 ```json
-{ "success": true, "data": { "id": 1, "role": "USER", "firstName": "Ali", "email": "ali@example.com", "telegramLinked": false, "plan": "FREE", "planExpiresAt": null, "dailyTokenLimit": 10000, "usedToday": 0 } }
+{ "success": true, "data": { "id": 1, "role": "USER", "firstName": "Ali", "email": "ali@example.com", "telegramLinked": false, "googleLinked": false, "plan": "FREE", "planExpiresAt": null, "dailyTokenLimit": 10000, "usedToday": 0 } }
 ```
 
 ## 2. Credentials

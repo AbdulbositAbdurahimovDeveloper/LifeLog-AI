@@ -26,6 +26,7 @@ import org.springframework.context.annotation.Configuration;
 public class AppProp {
 
     private Telegram telegram = new Telegram();
+    private Google google = new Google();
     private Ai ai = new Ai();
     private Meal meal = new Meal();
     private Norm norm = new Norm();
@@ -86,6 +87,14 @@ public class AppProp {
         private String baseUrl;
         private String apiUrl = "https://api.telegram.org";
         private List<Long> adminIds = List.of();
+    }
+
+    @Getter
+    @Setter
+    public static class Google {
+
+        // OAuth client ID (maxfiy emas); ID token'ning aud qiymati shunga teng bo'lishi shart
+        private String clientId = "";
     }
 
     @Getter

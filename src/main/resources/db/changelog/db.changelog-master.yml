@@ -21,3 +21,5 @@ databaseChangeLog:
       file: 'db/changelog/changes/20261215_01.create_plan_and_settings.yml'
   - include:
       file: 'db/changelog/changes/20261217_01.web_auth.yml'
+  - include:
+      file: 'db/changelog/changes/20261219_01.google_login.yml'

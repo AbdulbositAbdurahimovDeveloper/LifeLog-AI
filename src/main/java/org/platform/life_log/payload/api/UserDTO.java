@@ -26,6 +26,7 @@ public final class UserDTO {
         private String firstName;
         private String email;
         private boolean telegramLinked;
+        private boolean googleLinked;
         private String plan;
         private Instant planExpiresAt;
         private int dailyTokenLimit;

@@ -12,10 +12,13 @@ Ro'yxatdan o'tish, kirish (email+parol yoki Telegram Login Widget), token yangil
 | POST | `/api/v1/auth/register` | hamma | Email+parol bilan akkaunt ochish (FREE tarif, USER roli) |
 | POST | `/api/v1/auth/login` | hamma | Email+parol bilan kirish |
 | POST | `/api/v1/auth/telegram` | hamma | Telegram Login Widget orqali kirish (birinchi marta akkaunt ochiladi) |
+| POST | `/api/v1/auth/telegram-webapp` | hamma | Telegram Mini App (`initData`) orqali kirish |
+| POST | `/api/v1/auth/google` | hamma | Google ID token orqali kirish (birinchi marta akkaunt ochiladi) |
 | POST | `/api/v1/auth/refresh` | hamma | Refresh tokenni yangisiga almashtirish |
 | POST | `/api/v1/auth/logout` | hamma | Berilgan refresh token seansini bekor qilish |
 | POST | `/api/v1/auth/logout-all` | token | Barcha seanslarni bekor qilish |
 | POST | `/api/v1/auth/link-telegram` | token | Email akkauntga Telegram ulash |
+| POST | `/api/v1/auth/link-google` | token | Akkauntga Google ulash |
 
 Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato formati va umumiy qoidalar — `AuthController.md`.
 
@@ -33,7 +36,7 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 **Cheklovlar (Redis).** Ro'yxatdan o'tish — IP bo'yicha 1 soatda 5; login — email+IP bo'yicha 15 daqiqada 5 va IP bo'yicha 30; AI endpointlar — odam bo'yicha daqiqada 10; boshqa API — daqiqada 120. Oshsa `429 RATE_LIMITED` va `Retry-After`.
 
-**Sozlash (`.env`).** `WEB_JWT_SECRET` (kamida 32 bayt, majburiy), `WEB_ALLOWED_ORIGINS` (vergul bilan, CORS ruxsat etilgan frontend manzillari), `WEB_SWAGGER_ENABLED` (`true` bo'lsa `/api/swagger-ui.html`, `/api/docs`), `TELEGRAM_BOT_TOKEN` (Telegram kirish uchun).
+**Sozlash (`.env`).** `WEB_JWT_SECRET` (kamida 32 bayt, majburiy), `WEB_ALLOWED_ORIGINS` (vergul bilan, CORS ruxsat etilgan frontend manzillari), `WEB_SWAGGER_ENABLED` (`true` bo'lsa `/api/swagger-ui.html`, `/api/docs`), `TELEGRAM_BOT_TOKEN` (Telegram kirish uchun), `GOOGLE_CLIENT_ID` (Google kirish uchun).
 
 ## 1. Register
 
@@ -95,3 +98,38 @@ Botda bor odam shu `id` bilan kirsa **o'sha akkaunt** ochiladi (bot ovqatlari ko
 | 401 | `INVALID_TELEGRAM_LOGIN` | Imzo yaroqsiz |
 | 409 | `TELEGRAM_ALREADY_LINKED` | Akkauntga Telegram allaqachon ulangan |
 | 409 | `TELEGRAM_ALREADY_REGISTERED` | Bu Telegram'ning o'z akkaunti bor — akkauntlar **birlashtirilmaydi** |
+
+## 7. Google login
+
+`POST /api/v1/auth/google` — `{ "idToken": "<Google ID token>" }`. Javob register bilan bir xil. Server imzo, `aud`, `iss`, `exp` va `email_verified` ni tekshiradi. Tartib: `google_id` bo'yicha → tasdiqlangan email bo'yicha (Google ulanadi; akkaunt emaili tasdiqlanmagan bo'lsa eski **parol o'chiriladi** va barcha seanslar bekor qilinadi) → yangi USER/FREE akkaunt (parolsiz).
+
+| HTTP | `code` | Qachon |
+|------|--------|--------|
+| 401 | `INVALID_GOOGLE_LOGIN` | Token yaroqsiz, eskirgan, `aud`/`iss` noto'g'ri yoki email tasdiqlanmagan |
+| 403 | `ACCOUNT_BLOCKED` | Akkaunt bloklangan |
+| 409 | `GOOGLE_ALREADY_REGISTERED` | Parallel so'rov tufayli akkaunt to'qnashuvi |
+| 429 | `RATE_LIMITED` | Limit |
+| 503 | `GOOGLE_NOT_CONFIGURED` | Serverda `GOOGLE_CLIENT_ID` yo'q |
+
+## 8. Link Google
+
+`POST /api/v1/auth/link-google` (token kerak) — `{ "idToken": "..." }`. Muvaffaqiyatda `200`, `data: null`.
+
+| HTTP | `code` | Qachon |
+|------|--------|--------|
+| 401 | `INVALID_GOOGLE_LOGIN` | Token yaroqsiz |
+| 409 | `GOOGLE_ALREADY_LINKED` | Akkauntga Google allaqachon ulangan |
+| 409 | `GOOGLE_ALREADY_REGISTERED` | Bu Google'ning o'z akkaunti bor — birlashtirilmaydi |
+
+## 9. Telegram Mini App login
+
+`POST /api/v1/auth/telegram-webapp` — `{ "initData": "<window.Telegram.WebApp.initData, xom qator>" }`. Javob register bilan bir xil. Imzo Login Widget'dan farqli (kalit `HMAC("WebAppData", botToken)`), `signature` maydoni hisobga olinmaydi, `auth_date` 24 soatgacha amal qiladi. `user.id` bo'yicha akkaunt topiladi yoki yangi USER/FREE akkaunt ochiladi.
+
+| HTTP | `code` | Qachon |
+|------|--------|--------|
+| 401 | `INVALID_TELEGRAM_LOGIN` | Imzo noto'g'ri, `auth_date` eskirgan yoki `user` yo'q |
+| 403 | `ACCOUNT_BLOCKED` | Akkaunt bloklangan |
+| 429 | `RATE_LIMITED` | Limit |
+| 503 | `TELEGRAM_NOT_CONFIGURED` | Serverda bot tokeni yo'q |
+
+`TELEGRAM_BOT_TOKEN` Mini App ochilgan bot tokeni bo'lishi shart.

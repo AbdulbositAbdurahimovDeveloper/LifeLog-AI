@@ -1,6 +1,7 @@
 package org.platform.life_log.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
@@ -10,8 +11,10 @@ import org.platform.life_log.mapper.UserMapper;
 import org.platform.life_log.payload.api.AuthDTO;
 import org.platform.life_log.payload.api.UserDTO;
 import org.platform.life_log.repository.AppUserRepository;
+import org.platform.life_log.service.auth.GoogleIdTokenVerifier;
 import org.platform.life_log.service.auth.RateLimiter;
 import org.platform.life_log.service.auth.TelegramLoginVerifier;
+import org.platform.life_log.service.auth.TelegramWebAppVerifier;
 import org.platform.life_log.service.contract.AuthService;
 import org.platform.life_log.service.contract.DailyLimitService;
 import org.platform.life_log.service.contract.JwtService;
@@ -33,6 +36,7 @@ import java.time.Clock;
  * Created by: Abdulbosit
  * DateTime: 12/17/26 22:00
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
@@ -45,6 +49,8 @@ public class AuthServiceImpl implements AuthService {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokens;
     private final TelegramLoginVerifier telegramVerifier;
+    private final TelegramWebAppVerifier webAppVerifier;
+    private final GoogleIdTokenVerifier googleVerifier;
     private final UserService userService;
     private final PlanService planService;
     private final DailyLimitService dailyLimit;
@@ -82,6 +88,10 @@ public class AuthServiceImpl implements AuthService {
         AppUser user = userRepository.findByEmail(email).orElse(null);
         String hash = user == null || user.getPasswordHash() == null ? DUMMY_HASH : user.getPasswordHash();
         boolean matches = passwordEncoder.matches(dto.getPassword(), hash);
+        if (user != null && user.getPasswordHash() == null) {
+            // javobda sabab ko'rsatilmaydi (enumeration), faqat logda
+            log.info("Password login rejected: account has no password. userId={}", user.getId());
+        }
         if (user == null || user.getPasswordHash() == null || !matches) {
             throw new ErrorMessageException("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED);
         }
@@ -94,6 +104,44 @@ public class AuthServiceImpl implements AuthService {
                 appProp.getWeb().getRateLimit().getLoginWindow());
         long telegramId = telegramVerifier.verify(dto);
         AppUser user = userService.upsertFromTelegram(toTelegramUser(telegramId, dto)).user();
+        return tokens(requireNotBlocked(user));
+    }
+
+    @Override
+    public AuthDTO.TokenDTO loginTelegramWebApp(AuthDTO.TelegramWebAppDTO dto, String ip) {
+        rateLimiter.hit("telegram:ip:" + ip, appProp.getWeb().getRateLimit().getLoginPerIp(),
+                appProp.getWeb().getRateLimit().getLoginWindow());
+        TelegramWebAppVerifier.WebAppUser w = webAppVerifier.verify(dto.getInitData());
+        User tg = User.builder().id(w.id()).isBot(false).firstName(w.firstName()).lastName(w.lastName())
+                .userName(w.username()).languageCode(w.languageCode()).build();
+        return tokens(requireNotBlocked(userService.upsertFromTelegram(tg).user()));
+    }
+
+    @Override
+    @Transactional
+    public AuthDTO.TokenDTO loginGoogle(AuthDTO.GoogleLoginDTO dto, String ip) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("google:ip:" + ip, limits.getLoginPerIp(), limits.getLoginWindow());
+        GoogleIdTokenVerifier.GoogleIdentity g = googleVerifier.verify(dto.getIdToken());
+        AppUser user = userRepository.findByGoogleId(g.sub()).orElse(null);
+        if (user == null) {
+            // email_verified tekshirilgan, shuning uchun email bo'yicha ulash xavfsiz
+            user = userRepository.findByEmail(g.email()).orElse(null);
+            if (user != null) {
+                if (!user.isEmailVerified()) {
+                    // Email tasdiqlanmagan: parolni egasi qo'ygani noma'lum (oldindan egallash hujumi)
+                    if (user.getPasswordHash() != null) {
+                        log.info("Unverified password cleared on Google link. userId={}", user.getId());
+                    }
+                    user.setPasswordHash(null);
+                    user.setEmailVerified(true);
+                    refreshTokens.revokeAll(user.getId());
+                }
+                attachGoogle(user, g);
+            } else {
+                user = createGoogleUser(g);
+            }
+        }
         return tokens(requireNotBlocked(user));
     }
 
@@ -139,6 +187,20 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
+    public void linkGoogle(AppUser u, AuthDTO.GoogleLoginDTO dto) {
+        GoogleIdTokenVerifier.GoogleIdentity g = googleVerifier.verify(dto.getIdToken());
+        AppUser user = userRepository.findByIdOrThrow(u.getId());
+        if (user.getGoogleId() != null) {
+            throw new ErrorMessageException("GOOGLE_ALREADY_LINKED", HttpStatus.CONFLICT);
+        }
+        if (userRepository.findByGoogleId(g.sub()).isPresent()) {
+            throw new ErrorMessageException("GOOGLE_ALREADY_REGISTERED", HttpStatus.CONFLICT);
+        }
+        attachGoogle(user, g);
+    }
+
+    @Override
+    @Transactional
     public void setCredentials(AppUser u, AuthDTO.CredentialsDTO dto) {
         AppUser user = userRepository.findByIdOrThrow(u.getId());
         if (user.getEmail() != null) {
@@ -178,6 +240,39 @@ public class AuthServiceImpl implements AuthService {
     private AuthDTO.TokenDTO tokens(AppUser user) {
         return authMapper.toDTO(
                 jwtService.accessToken(user), refreshTokens.issue(user), appProp.getWeb().getAccessTtl().toSeconds());
+    }
+
+    private void attachGoogle(AppUser user, GoogleIdTokenVerifier.GoogleIdentity g) {
+        user.setGoogleId(g.sub());
+        if (user.getAvatarUrl() == null) {
+            user.setAvatarUrl(g.picture());
+        }
+        if (user.getFirstName() == null) {
+            user.setFirstName(g.givenName());
+        }
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new ErrorMessageException("GOOGLE_ALREADY_REGISTERED", HttpStatus.CONFLICT);
+        }
+    }
+
+    private AppUser createGoogleUser(GoogleIdTokenVerifier.GoogleIdentity g) {
+        AppUser user = new AppUser();
+        user.setEmail(g.email());
+        user.setEmailVerified(true);
+        user.setGoogleId(g.sub());
+        user.setFirstName(g.givenName());
+        user.setAvatarUrl(g.picture());
+        user.setRole(Role.USER);
+        user.setPlan(planService.free());
+        user.setAccessRequestedAt(clock.instant());
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // parallel so'rov xuddi shu akkauntni yaratib ulgurdi
+            throw new ErrorMessageException("GOOGLE_ALREADY_REGISTERED", HttpStatus.CONFLICT);
+        }
     }
 
     private AppUser requireNotBlocked(AppUser user) {

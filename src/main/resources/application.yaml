@@ -51,6 +51,9 @@ lifelog:
     webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
     base-url: ${APP_BASE_URL:}
     admin-ids: ${ADMIN_TELEGRAM_IDS:}
+  google:
+    # Google OAuth client ID; bo'sh bo'lsa Google orqali kirish o'chiq (503)
+    client-id: ${GOOGLE_CLIENT_ID:}
   ai:
     openai-key: ${OPENAI_API_KEY:}
     anthropic-key: ${ANTHROPIC_API_KEY:}

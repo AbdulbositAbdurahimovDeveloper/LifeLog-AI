@@ -44,7 +44,8 @@ import static org.springframework.security.config.Customizer.withDefaults;
 public class ApiSecurityConfig {
 
     private static final String[] PUBLIC_POST = {
-            "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/telegram", "/api/v1/auth/refresh",
+            "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/telegram", "/api/v1/auth/google", "/api/v1/auth/telegram-webapp",
+            "/api/v1/auth/refresh",
             "/api/v1/auth/logout"
     };
     private static final String[] SWAGGER = {"/api/docs/**", "/api/swagger-ui/**", "/api/swagger-ui.html"};

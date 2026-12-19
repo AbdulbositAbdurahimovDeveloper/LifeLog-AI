@@ -16,6 +16,10 @@ public interface AuthService {
 
     AuthDTO.TokenDTO loginTelegram(AuthDTO.TelegramLoginDTO dto, String ip);
 
+    AuthDTO.TokenDTO loginTelegramWebApp(AuthDTO.TelegramWebAppDTO dto, String ip);
+
+    AuthDTO.TokenDTO loginGoogle(AuthDTO.GoogleLoginDTO dto, String ip);
+
     AuthDTO.TokenDTO refresh(AuthDTO.RefreshDTO dto);
 
     void logout(AuthDTO.RefreshDTO dto);
@@ -24,6 +28,9 @@ public interface AuthService {
 
     /** Telegram hisobi hech kimda yo'q bo'lsa ulaydi; band bo'lsa TELEGRAM_ALREADY_REGISTERED (birlashtirish yo'q). */
     void linkTelegram(AppUser u, AuthDTO.TelegramLoginDTO dto);
+
+    /** Google hisobi hech kimda yo'q bo'lsa ulaydi; band bo'lsa GOOGLE_ALREADY_REGISTERED (birlashtirish yo'q). */
+    void linkGoogle(AppUser u, AuthDTO.GoogleLoginDTO dto);
 
     /** Telegram orqali kirgan odamga email+parol qo'shadi. */
     void setCredentials(AppUser u, AuthDTO.CredentialsDTO dto);

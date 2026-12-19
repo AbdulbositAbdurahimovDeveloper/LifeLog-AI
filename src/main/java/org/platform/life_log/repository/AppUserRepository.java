@@ -27,6 +27,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByEmail(String email);
 
+    Optional<AppUser> findByGoogleId(String googleId);
+
     @Query("""
             select u from AppUser u
             where u.role = :role

@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261219-01-app-user-google-login
+      author: Abdulbosit
+      changes:
+        - addColumn:
+            tableName: app_user
+            columns:
+              - column:
+                  name: google_id
+                  type: varchar(64)
+                  constraints:
+                    unique: true
+                    uniqueConstraintName: uk_app_user_google_id
+              - column:
+                  name: avatar_url
+                  type: varchar(512)

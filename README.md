@@ -105,6 +105,7 @@ Hammasi `.env` faylidan o'qiladi (namunasi: [.env.example](.env.example)). `.env
 | `TELEGRAM_WEBHOOK_SECRET`   | Webhook so'rovlarini tekshiruvchi maxfiy qator                    |
 | `APP_BASE_URL`              | Botga tashqaridan kiriladigan HTTPS manzil                        |
 | `ADMIN_TELEGRAM_IDS`        | Adminlarning Telegram ID'lari, vergul bilan                       |
+| `GOOGLE_CLIENT_ID`          | Google OAuth client ID (Google orqali kirish); bo'sh — o'chiq     |
 | `OPENAI_API_KEY`            | OpenAI kaliti                                                     |
 | `ANTHROPIC_API_KEY`         | Anthropic kaliti                                                  |
 | `GEMINI_API_KEY`            | Gemini kaliti                                                     |

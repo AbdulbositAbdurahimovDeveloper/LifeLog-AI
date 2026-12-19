@@ -90,6 +90,28 @@ public final class AuthDTO {
     @Getter
     @Setter
     @NoArgsConstructor
+    public static class TelegramWebAppDTO {
+
+        // window.Telegram.WebApp.initData: xom query-string
+        @NotBlank
+        @Size(max = 8192)
+        private String initData;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class GoogleLoginDTO {
+
+        // Google ID token (JWT)
+        @NotBlank
+        @Size(max = 4096)
+        private String idToken;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
     public static class RefreshDTO {
 
         @NotBlank

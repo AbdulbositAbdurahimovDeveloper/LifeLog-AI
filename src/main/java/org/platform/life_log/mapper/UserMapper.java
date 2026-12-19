@@ -14,6 +14,7 @@ import org.platform.life_log.payload.api.UserDTO;
 public interface UserMapper {
 
     @Mapping(target = "telegramLinked", expression = "java(user.getTelegramId() != null)")
+    @Mapping(target = "googleLinked", expression = "java(user.getGoogleId() != null)")
     @Mapping(target = "plan", source = "planCode")
     UserDTO.MeDTO toDTO(AppUser user, String planCode, int dailyTokenLimit, long usedToday);
 }

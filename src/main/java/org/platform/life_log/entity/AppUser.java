@@ -52,6 +52,13 @@ public class AppUser extends AbsLongEntity {
     @Column(nullable = false)
     private boolean emailVerified;
 
+    // Google "sub"; null — Google ulanmagan
+    @Column(unique = true, length = 64)
+    private String googleId;
+
+    @Column(length = 512)
+    private String avatarUrl;
+
     private String username;
 
     private String firstName;

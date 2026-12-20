@@ -48,17 +48,20 @@ public class TelegramWebAppVerifier {
         }
         Map<String, String> fields = parse(initData);
         String given = fields.remove("hash");
-        fields.remove("signature");
         if (given == null) {
             throw invalid();
         }
-        StringBuilder check = new StringBuilder();
-        fields.forEach((k, v) -> check.append(check.isEmpty() ? "" : "\n").append(k).append('=').append(v));
-
         byte[] secret = hmac("WebAppData".getBytes(StandardCharsets.UTF_8), botToken.getBytes(StandardCharsets.UTF_8));
-        String expected = hex(hmac(secret, check.toString().getBytes(StandardCharsets.UTF_8)));
-        if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
-                given.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8))) {
+        // Telegram hujjati: hash'dan boshqa hamma maydon (signature ham) data_check_string'ga kiradi.
+        // Eski/boshqa kutubxonalar signature'ni chiqarib hisoblaydi, shuning uchun ikkalasi ham qabul qilinadi
+        // (har ikkisi uchun bot tokeni kerak, xavfsizlik pasaymaydi).
+        boolean ok = matches(secret, fields, given);
+        if (!ok && fields.containsKey("signature")) {
+            Map<String, String> withoutSignature = new TreeMap<>(fields);
+            withoutSignature.remove("signature");
+            ok = matches(secret, withoutSignature, given);
+        }
+        if (!ok) {
             throw invalid();
         }
         long authDate;
@@ -72,6 +75,14 @@ public class TelegramWebAppVerifier {
             throw invalid();
         }
         return user(fields.get("user"));
+    }
+
+    private static boolean matches(byte[] secret, Map<String, String> fields, String given) {
+        StringBuilder check = new StringBuilder();
+        fields.forEach((k, v) -> check.append(check.isEmpty() ? "" : "\n").append(k).append('=').append(v));
+        String expected = hex(hmac(secret, check.toString().getBytes(StandardCharsets.UTF_8)));
+        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                given.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
     }
 
     private WebAppUser user(String json) {

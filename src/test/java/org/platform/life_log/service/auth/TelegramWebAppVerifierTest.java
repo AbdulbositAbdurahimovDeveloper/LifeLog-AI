@@ -42,7 +42,13 @@ class TelegramWebAppVerifierTest {
     }
 
     @Test
-    void signatureFieldIsIgnored() {
+    void signatureIncludedInHashIsAccepted() {
+        // Telegram hujjati: signature ham data_check_string'ga kiradi
+        assertThat(verifier.verify(signedWithSignature(NOW.getEpochSecond())).id()).isEqualTo(42L);
+    }
+
+    @Test
+    void signatureExcludedFromHashIsAccepted() {
         assertThat(verifier.verify(signed(NOW.getEpochSecond(), USER, true) + "&signature=abc").id()).isEqualTo(42L);
     }
 
@@ -87,6 +93,17 @@ class TelegramWebAppVerifierTest {
                     : java.security.MessageDigest.getInstance("SHA-256").digest(BOT_TOKEN.getBytes(StandardCharsets.UTF_8));
             String hash = HexFormat.of().formatHex(hmac(key, check.getBytes(StandardCharsets.UTF_8)));
             return "auth_date=" + authDate + "&user=" + enc(user) + "&hash=" + hash;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String signedWithSignature(long authDate) {
+        String check = "auth_date=" + authDate + "\nsignature=abc_DEF-123\nuser=" + USER;
+        try {
+            byte[] key = hmac("WebAppData".getBytes(StandardCharsets.UTF_8), BOT_TOKEN.getBytes(StandardCharsets.UTF_8));
+            String hash = HexFormat.of().formatHex(hmac(key, check.getBytes(StandardCharsets.UTF_8)));
+            return "auth_date=" + authDate + "&signature=abc_DEF-123&user=" + enc(USER) + "&hash=" + hash;
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

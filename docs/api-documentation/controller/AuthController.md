@@ -123,7 +123,7 @@ Botda bor odam shu `id` bilan kirsa **o'sha akkaunt** ochiladi (bot ovqatlari ko
 
 ## 9. Telegram Mini App login
 
-`POST /api/v1/auth/telegram-webapp` — `{ "initData": "<window.Telegram.WebApp.initData, xom qator>" }`. Javob register bilan bir xil. Imzo Login Widget'dan farqli (kalit `HMAC("WebAppData", botToken)`), `signature` maydoni hisobga olinmaydi, `auth_date` 24 soatgacha amal qiladi. `user.id` bo'yicha akkaunt topiladi yoki yangi USER/FREE akkaunt ochiladi.
+`POST /api/v1/auth/telegram-webapp` — `{ "initData": "<window.Telegram.WebApp.initData, xom qator>" }`. Javob register bilan bir xil. Imzo Login Widget'dan farqli (kalit `HMAC("WebAppData", botToken)`), `auth_date` 24 soatgacha amal qiladi. `user.id` bo'yicha akkaunt topiladi yoki yangi USER/FREE akkaunt ochiladi.
 
 | HTTP | `code` | Qachon |
 |------|--------|--------|

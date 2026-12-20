@@ -12,6 +12,7 @@ import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.enums.UserState;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,13 +22,17 @@ import org.springframework.transaction.annotation.Transactional;
  * Created by: Abdulbosit
  * DateTime: 12/6/26 18:20
  */
-public interface AppUserRepository extends JpaRepository<AppUser, Long> {
+public interface AppUserRepository extends JpaRepository<AppUser, Long>, JpaSpecificationExecutor<AppUser> {
 
     Optional<AppUser> findByTelegramId(Long telegramId);
 
     Optional<AppUser> findByEmail(String email);
 
     Optional<AppUser> findByGoogleId(String googleId);
+
+    boolean existsByEmailAndIdNot(String email, Long id);
+
+    boolean existsByUsernameIgnoreCaseAndIdNot(String username, Long id);
 
     @Query("""
             select u from AppUser u

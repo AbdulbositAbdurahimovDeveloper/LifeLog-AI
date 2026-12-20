@@ -41,6 +41,8 @@ public interface MealRepository extends JpaRepository<Meal, Long> {
             @Param("status") MealStatus status,
             @Param("date") LocalDate date);
 
+    long countByUserIdAndStatus(Long userId, MealStatus status);
+
     List<Meal> findByUserIdAndStatusAndLocalDate(Long userId, MealStatus status, LocalDate localDate);
 
     @EntityGraph(attributePaths = "items")

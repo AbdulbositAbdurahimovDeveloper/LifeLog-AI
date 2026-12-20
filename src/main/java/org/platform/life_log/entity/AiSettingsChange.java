@@ -36,8 +36,9 @@ public class AiSettingsChange {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "changed_by", nullable = false)
+    // null — o'zgartirgan admin keyin o'chirilgan
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "changed_by")
     private AppUser changedBy;
 
     @Enumerated(EnumType.STRING)

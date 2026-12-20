@@ -2,6 +2,7 @@ package org.platform.life_log.repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.platform.life_log.entity.AiUsageLog;
 import org.platform.life_log.payload.records.UsageSummary;
 import org.springframework.data.domain.Pageable;
@@ -37,7 +38,7 @@ public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, Long> {
 
     // Qator: [userId, UsageSummary], oylik xarajat kamayish tartibida
     @Query("select l.user.id, " + SUMMARY + " from AiUsageLog l"
-            + " where l.createdAt >= :from and l.createdAt < :to"
+            + " where l.createdAt >= :from and l.createdAt < :to and l.user.id is not null"
             + " group by l.user.id order by coalesce(sum(l.costUsd), 0) desc, count(l) desc")
     List<Object[]> topUsers(
             @Param("from") Instant from,
@@ -49,6 +50,9 @@ public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, Long> {
             + " where l.createdAt >= :from and l.createdAt < :to"
             + " group by l.provider, l.model")
     List<Object[]> perModel(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("select max(l.createdAt) from AiUsageLog l where l.user.id = :userId")
+    Optional<Instant> lastRequestAt(@Param("userId") long userId);
 
     // Bog'langan qatorga tegilmaydi
     @Transactional

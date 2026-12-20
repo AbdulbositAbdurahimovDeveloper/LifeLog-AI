@@ -12,6 +12,9 @@ public interface AttachmentStorage {
 
     byte[] get(String key);
 
+    /** Fayl yo'q bo'lsa ham xato bermaydi (S3 DELETE idempotent); boshqa xatoda StorageException. */
+    void delete(String key);
+
     /** Vaqtinchalik o'qish havolasi: ommaviy bucket kerak emas. */
     String presignedGetUrl(String key, Duration ttl);
 }

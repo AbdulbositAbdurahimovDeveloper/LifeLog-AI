@@ -121,6 +121,14 @@ public class UserServiceImpl implements UserService {
             throw new IllegalRoleChangeException(IllegalRoleChangeException.LAST_ADMIN);
         }
         boolean unblocked = user.getRole() == Role.BLOCKED && role != Role.BLOCKED;
+        if (role == Role.BLOCKED && user.getRole() != Role.BLOCKED) {
+            user.setRoleBeforeBlock(user.getRole());
+            user.setBlockedAt(now());
+        } else if (unblocked) {
+            user.setRoleBeforeBlock(null);
+            user.setBlockedAt(null);
+            user.setBlockedReason(null);
+        }
         user.setRole(role);
         if (unblocked) {
             decide(user, admin);

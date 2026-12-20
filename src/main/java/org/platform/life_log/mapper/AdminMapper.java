@@ -1,6 +1,5 @@
 package org.platform.life_log.mapper;
 
-import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
@@ -16,9 +15,24 @@ import org.platform.life_log.payload.records.UsageSummary;
 public interface AdminMapper {
 
     @Mapping(target = "plan", source = "plan.code")
+    @Mapping(target = "blocked", expression = "java(user.getRole() == org.platform.life_log.enums.Role.BLOCKED)")
+    @Mapping(target = "linked", expression = "java(linked(user))")
+    @Mapping(target = "usedToday", ignore = true)
     AdminDTO.UserDTO toDTO(AppUser user);
 
-    List<AdminDTO.UserDTO> toDTO(List<AppUser> users);
+    @Mapping(target = "plan", source = "plan.code")
+    @Mapping(target = "blocked", expression = "java(user.getRole() == org.platform.life_log.enums.Role.BLOCKED)")
+    @Mapping(target = "linked", expression = "java(linked(user))")
+    @Mapping(target = "usedToday", ignore = true)
+    @Mapping(target = "profile", ignore = true)
+    @Mapping(target = "usage", ignore = true)
+    @Mapping(target = "counts", ignore = true)
+    AdminDTO.UserDetailDTO toDetailDTO(AppUser user);
+
+    default AdminDTO.LinkedDTO linked(AppUser user) {
+        return new AdminDTO.LinkedDTO(
+                user.getTelegramId() != null, user.getTelegramId(), user.getGoogleId() != null, user.getPasswordHash() != null);
+    }
 
     @Mapping(target = "userId", source = "user.id")
     @Mapping(target = "firstName", source = "user.firstName")

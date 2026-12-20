@@ -1,6 +1,7 @@
 package org.platform.life_log.payload.api;
 
 import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -14,6 +15,7 @@ import java.util.Map;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.platform.life_log.enums.AdminAction;
 import org.platform.life_log.enums.AiProvider;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.payload.records.AiSettingsView;
@@ -53,6 +55,73 @@ public final class AdminDTO {
         private Integer dailyAiLimit;
         private Instant createdAt;
         private Instant lastSeenAt;
+        private boolean blocked;
+        private LinkedDTO linked;
+        // bugun ishlatilgan token
+        private long usedToday;
+    }
+
+    public record LinkedDTO(boolean telegram, Long telegramId, boolean google, boolean hasPassword) {
+    }
+
+    public record UsageDTO(
+            long usedToday,
+            int effectiveDailyLimit,
+            long monthTokens,
+            long totalRequests,
+            BigDecimal totalCostUsd,
+            Instant lastRequestAt) {
+    }
+
+    public record CountsDTO(long meals, long weightEntries) {
+    }
+
+    // GET /admin/users/{id}: ro'yxat maydonlari + profil, sarf va hisoblagichlar
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class UserDetailDTO extends UserDTO {
+
+        private Instant blockedAt;
+        private String blockedReason;
+        private ProfileDTO.ResponseDTO profile;
+        private UsageDTO usage;
+        private CountsDTO counts;
+    }
+
+    // Faqat berilgan maydonlar o'zgaradi; bo'sh lastName/username qiymatni olib tashlaydi
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class UpdateUserDTO {
+
+        @Size(max = 100)
+        private String firstName;
+
+        @Size(max = 100)
+        private String lastName;
+
+        @Size(max = 100)
+        private String username;
+
+        @Email
+        @Size(max = 254)
+        private String email;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class BlockDTO {
+
+        @NotNull
+        private Boolean blocked;
+
+        @Size(max = 500)
+        private String reason;
+    }
+
+    public record AuditDTO(Long id, Long adminId, AdminAction action, Map<String, Object> details, Instant createdAt) {
     }
 
     @Getter

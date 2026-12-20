@@ -4,7 +4,6 @@ import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.AiProvider;
 import org.platform.life_log.payload.api.AdminDTO;
 import org.platform.life_log.payload.records.PeopleCounts;
-import org.platform.life_log.payload.response.PageDTO;
 
 /**
  * Admin amallari: Telegramdagi "Odamlar", "Statistika" va "Model" menyulari bilan bir xil servislar va tekshiruvlar.
@@ -14,17 +13,13 @@ import org.platform.life_log.payload.response.PageDTO;
  */
 public interface AdminApiService {
 
-    PageDTO<AdminDTO.UserDTO> users(int page, int size);
-
-    AdminDTO.UserDTO user(long id);
-
-    /** Env-admin va oxirgi adminni o'zgartirib bo'lmaydi (IllegalRoleChangeException). */
+    /** Env-admin, oxirgi admin va adminning o'z roli pasaytirilmaydi (IllegalRoleChangeException). BLOCKED seanslarni bekor qiladi. */
     AdminDTO.UserDTO changeRole(AppUser admin, long id, AdminDTO.RoleDTO dto);
 
-    AdminDTO.UserDTO setLimit(long id, AdminDTO.LimitDTO dto);
+    AdminDTO.UserDTO setLimit(AppUser admin, long id, AdminDTO.LimitDTO dto);
 
     /** Noma'lum yoki faol bo'lmagan tarifda IllegalArgumentException. */
-    AdminDTO.UserDTO assignPlan(long id, AdminDTO.PlanDTO dto);
+    AdminDTO.UserDTO assignPlan(AppUser admin, long id, AdminDTO.PlanDTO dto);
 
     AdminDTO.StatsDTO stats(AppUser admin);
 

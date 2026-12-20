@@ -124,7 +124,10 @@ public class AuthServiceImpl implements AuthService {
         rateLimiter.hit("google:ip:" + ip, limits.getLoginPerIp(), limits.getLoginWindow());
         GoogleIdTokenVerifier.GoogleIdentity g = googleVerifier.verify(dto.getIdToken());
         AppUser user = userRepository.findByGoogleId(g.sub()).orElse(null);
-        if (user == null) {
+        if (user != null) {
+            // eski ulangan akkauntlar: email bo'sh qolgan bo'lsa shu kirishda to'ldiriladi
+            fillEmailFromGoogle(user, g);
+        } else {
             // email_verified tekshirilgan, shuning uchun email bo'yicha ulash xavfsiz
             user = userRepository.findByEmail(g.email()).orElse(null);
             if (user != null) {
@@ -203,11 +206,12 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void setCredentials(AppUser u, AuthDTO.CredentialsDTO dto) {
         AppUser user = userRepository.findByIdOrThrow(u.getId());
-        if (user.getEmail() != null) {
+        String email = Emails.normalize(dto.getEmail());
+        // Google'dan email olgan, lekin paroli yo'q akkaunt shu email bilan parol qo'ya oladi
+        if (user.getPasswordHash() != null || (user.getEmail() != null && !user.getEmail().equals(email))) {
             throw new ErrorMessageException("CREDENTIALS_ALREADY_SET", HttpStatus.CONFLICT);
         }
-        String email = Emails.normalize(dto.getEmail());
-        if (userRepository.findByEmail(email).isPresent()) {
+        if (user.getEmail() == null && userRepository.findByEmail(email).isPresent()) {
             throw emailTaken();
         }
         user.setEmail(email);
@@ -250,11 +254,25 @@ public class AuthServiceImpl implements AuthService {
         if (user.getFirstName() == null) {
             user.setFirstName(g.givenName());
         }
+        fillEmailFromGoogle(user, g);
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             throw new ErrorMessageException("GOOGLE_ALREADY_REGISTERED", HttpStatus.CONFLICT);
         }
+    }
+
+    /** Email bo'sh bo'lsa Google'ning tasdiqlangan emailini yozadi; boshqa userda band bo'lsa jim o'tkazib yuboradi. */
+    private void fillEmailFromGoogle(AppUser user, GoogleIdTokenVerifier.GoogleIdentity g) {
+        if (user.getEmail() != null) {
+            return;
+        }
+        if (userRepository.existsByEmailAndIdNot(g.email(), user.getId())) {
+            log.info("Google email already taken, skipped. userId={}", user.getId());
+            return;
+        }
+        user.setEmail(g.email());
+        user.setEmailVerified(true);
     }
 
     private AppUser createGoogleUser(GoogleIdTokenVerifier.GoogleIdentity g) {

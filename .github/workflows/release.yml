@@ -96,6 +96,8 @@ jobs:
             set -e
             cd ~/lifelog
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            # .env dagi eski IMAGE=... qo'lda ishga tushirilganda versiyasiz image'ga qaytarmasin
+            if [ -f .env ]; then sed -i '/^IMAGE=/d' .env; fi
             export IMAGE="$IMAGE_REF"
             docker compose pull
             docker compose up -d

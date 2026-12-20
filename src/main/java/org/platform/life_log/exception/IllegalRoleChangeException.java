@@ -8,6 +8,7 @@ public class IllegalRoleChangeException extends RuntimeException {
 
     public static final String ENV_ADMIN = "env_admin";
     public static final String LAST_ADMIN = "last_admin";
+    public static final String SELF = "self";
 
     private final String reason;
 

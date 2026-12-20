@@ -3,10 +3,15 @@ package org.platform.life_log.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.enums.AdminAction;
 import org.platform.life_log.enums.AiProvider;
+import org.platform.life_log.enums.Role;
+import org.platform.life_log.exception.IllegalRoleChangeException;
 import org.platform.life_log.exception.ErrorMessageException;
 import org.platform.life_log.mapper.AdminMapper;
 import org.platform.life_log.payload.api.AdminDTO;
@@ -14,8 +19,9 @@ import org.platform.life_log.payload.records.AiSettingsView;
 import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.payload.records.ModelSelection;
 import org.platform.life_log.payload.records.PeopleCounts;
-import org.platform.life_log.payload.response.PageDTO;
 import org.platform.life_log.service.contract.AdminApiService;
+import org.platform.life_log.service.contract.AdminAuditService;
+import org.platform.life_log.service.contract.RefreshTokenService;
 import org.platform.life_log.service.contract.AiSettingsService;
 import org.platform.life_log.service.contract.AppSettingService;
 import org.platform.life_log.service.contract.DailyLimitService;
@@ -24,9 +30,9 @@ import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.contract.PriceService;
 import org.platform.life_log.service.contract.StatsService;
 import org.platform.life_log.service.contract.UserService;
-import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Created by: Abdulbosit
@@ -50,34 +56,49 @@ public class AdminApiServiceImpl implements AdminApiService {
     private final ModelCatalogService catalog;
     private final PriceService priceService;
     private final AdminMapper mapper;
+    private final AdminAuditService auditLog;
+    private final RefreshTokenService refreshTokens;
     private final Clock clock;
 
     @Override
-    public PageDTO<AdminDTO.UserDTO> users(int page, int size) {
-        Page<AppUser> users = userService.list(page, size);
-        return new PageDTO<>(mapper.toDTO(users.getContent()), users);
-    }
-
-    @Override
-    public AdminDTO.UserDTO user(long id) {
-        return mapper.toDTO(userService.get(id));
-    }
-
-    @Override
+    @Transactional
     public AdminDTO.UserDTO changeRole(AppUser admin, long id, AdminDTO.RoleDTO dto) {
-        return mapper.toDTO(userService.changeRole(id, dto.getRole(), admin));
+        // o'z rolini pasaytira olmaydi (aks holda admin o'zini panelsiz qoldiradi)
+        if (admin.getId().equals(id) && dto.getRole() != Role.ADMIN) {
+            throw new IllegalRoleChangeException(IllegalRoleChangeException.SELF);
+        }
+        Role from = userService.get(id).getRole();
+        AppUser user = userService.changeRole(id, dto.getRole(), admin);
+        if (user.getRole() == Role.BLOCKED && from != Role.BLOCKED) {
+            refreshTokens.revokeAll(id);
+        }
+        auditLog.record(admin, id, AdminAction.ROLE_CHANGED, Map.of("from", from.name(), "to", user.getRole().name()));
+        return summary(user);
     }
 
     @Override
-    public AdminDTO.UserDTO setLimit(long id, AdminDTO.LimitDTO dto) {
+    @Transactional
+    public AdminDTO.UserDTO setLimit(AppUser admin, long id, AdminDTO.LimitDTO dto) {
+        Integer from = userService.get(id).getDailyAiLimit();
         userService.setDailyLimit(id, dto.getLimit());
-        return user(id);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("from", from);
+        details.put("to", dto.getLimit());
+        auditLog.record(admin, id, AdminAction.LIMIT_CHANGED, details);
+        return summary(userService.get(id));
     }
 
     @Override
-    public AdminDTO.UserDTO assignPlan(long id, AdminDTO.PlanDTO dto) {
+    @Transactional
+    public AdminDTO.UserDTO assignPlan(AppUser admin, long id, AdminDTO.PlanDTO dto) {
+        String from = userService.get(id).getPlan().getCode();
         planService.assign(id, dto.getPlanCode(), dto.getExpiresAt());
-        return user(id);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("from", from);
+        details.put("to", dto.getPlanCode());
+        details.put("expiresAt", dto.getExpiresAt() == null ? null : dto.getExpiresAt().toString());
+        auditLog.record(admin, id, AdminAction.PLAN_CHANGED, details);
+        return summary(userService.get(id));
     }
 
     @Override
@@ -181,6 +202,12 @@ public class AdminApiServiceImpl implements AdminApiService {
                 view.candidate().provider(), view.candidate().model(),
                 dto.getInputPerMillion(), dto.getOutputPerMillion(), today(admin));
         return aiStatus();
+    }
+
+    private AdminDTO.UserDTO summary(AppUser user) {
+        AdminDTO.UserDTO dto = mapper.toDTO(user);
+        dto.setUsedToday(dailyLimit.usedToday(user));
+        return dto;
     }
 
     private ZoneId zone(AppUser admin) {

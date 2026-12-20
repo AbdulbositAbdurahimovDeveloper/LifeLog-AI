@@ -1,8 +1,11 @@
 package org.platform.life_log.service.contract;
 
+import java.time.LocalDate;
+import java.util.List;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.AiProvider;
 import org.platform.life_log.payload.api.AdminDTO;
+import org.platform.life_log.payload.records.DailyStat;
 import org.platform.life_log.payload.records.PeopleCounts;
 
 /**
@@ -22,6 +25,9 @@ public interface AdminApiService {
     AdminDTO.UserDTO assignPlan(AppUser admin, long id, AdminDTO.PlanDTO dto);
 
     AdminDTO.StatsDTO stats(AppUser admin);
+
+    /** from/to bo'lmasa oxirgi 7 kun (bugun bilan). from > to yoki 366 kundan katta oraliqda VALIDATION_FAILED. */
+    List<DailyStat> dailyStats(AppUser admin, LocalDate from, LocalDate to);
 
     PeopleCounts peopleCounts(AppUser admin);
 

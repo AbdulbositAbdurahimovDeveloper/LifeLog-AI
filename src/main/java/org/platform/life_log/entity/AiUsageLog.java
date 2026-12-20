@@ -29,7 +29,8 @@ import org.platform.life_log.enums.AiPurpose;
 @AllArgsConstructor
 @Entity
 @Table(name = "ai_usage_log", indexes = {
-        @Index(name = "idx_ai_usage_log_user_created_at", columnList = "user_id, created_at")
+        @Index(name = "idx_ai_usage_log_user_created_at", columnList = "user_id, created_at"),
+        @Index(name = "idx_ai_usage_log_created_at", columnList = "created_at")
 })
 @FieldNameConstants
 public class AiUsageLog extends AbsLongEntity {

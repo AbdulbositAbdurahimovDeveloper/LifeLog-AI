@@ -1,18 +1,22 @@
 package org.platform.life_log.controller.api;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.payload.api.AdminDTO;
 import org.platform.life_log.payload.response.ResponseDTO;
 import org.platform.life_log.service.contract.AdminApiService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -27,9 +31,18 @@ public class AdminStatsController {
     private final AdminApiService adminService;
 
     @GetMapping("/stats")
-    @Operation(summary = "AI usage statistics", description = "Admin only. Requests, tokens and cost for today, this month and all time (in the admin's time zone), the top users and a per-model breakdown.")
+    @Operation(summary = "AI usage statistics", description = "Admin only. Requests, tokens and cost for today, yesterday, this month, last month (and last month up to the same day), and all time (in the admin's time zone), the top users and a per-model breakdown.")
     public ResponseEntity<ResponseDTO<?>> stats(@AuthenticationPrincipal AppUser admin) {
         return ResponseEntity.ok(ResponseDTO.success(adminService.stats(admin)));
+    }
+
+    @GetMapping("/stats/daily")
+    @Operation(summary = "Daily AI usage", description = "Admin only. One item per day in the admin's time zone, empty days are zero. Defaults to the last 7 days (today included); at most 366 days, otherwise 400 VALIDATION_FAILED.")
+    public ResponseEntity<ResponseDTO<?>> dailyStats(
+            @AuthenticationPrincipal AppUser admin,
+            @Parameter(description = "First day (inclusive), default: 6 days before 'to'", example = "2026-12-14") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last day (inclusive), default: today", example = "2026-12-20") @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ResponseDTO.success(adminService.dailyStats(admin, from, to)));
     }
 
     @GetMapping("/people-counts")

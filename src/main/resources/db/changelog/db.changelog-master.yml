@@ -25,3 +25,5 @@ databaseChangeLog:
       file: 'db/changelog/changes/20261219_01.google_login.yml'
   - include:
       file: 'db/changelog/changes/20261220_01.admin_user_management.yml'
+  - include:
+      file: 'db/changelog/changes/20261220_02.ai_usage_log_created_at_index.yml'

@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261220-02-ai-usage-log-created-at-index
+      author: Abdulbosit
+      changes:
+        - createIndex:
+            tableName: ai_usage_log
+            indexName: idx_ai_usage_log_created_at
+            columns:
+              - column:
+                  name: created_at

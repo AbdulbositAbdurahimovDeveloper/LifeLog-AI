@@ -119,6 +119,15 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>, JpaSpec
 
     long countByCreatedAtGreaterThanEqual(Instant since);
 
+    // Qator: [sana (zona bo'yicha), ro'yxatdan o'tganlar soni]
+    @Query(value = """
+            select cast(timezone(:zone, created_at) as date), count(*)
+            from app_user
+            where created_at >= :from and created_at < :to
+            group by 1
+            """, nativeQuery = true)
+    List<Object[]> signupsPerDay(@Param("zone") String zone, @Param("from") Instant from, @Param("to") Instant to);
+
     default AppUser findByIdOrThrow(Long id) {
         return findById(id).orElseThrow(() -> new EntityNotFoundException("User not found. id=" + id));
     }

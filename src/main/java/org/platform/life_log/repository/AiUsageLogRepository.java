@@ -51,6 +51,17 @@ public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, Long> {
             + " group by l.provider, l.model")
     List<Object[]> perModel(@Param("from") Instant from, @Param("to") Instant to);
 
+    // Qator: [sana (zona bo'yicha), so'rovlar, input, output, xarajat, faol odamlar]
+    @Query(value = """
+            select cast(timezone(:zone, created_at) as date), count(*),
+                   coalesce(sum(input_tokens), 0), coalesce(sum(output_tokens), 0),
+                   sum(cost_usd), count(distinct user_id)
+            from ai_usage_log
+            where created_at >= :from and created_at < :to
+            group by 1
+            """, nativeQuery = true)
+    List<Object[]> daily(@Param("zone") String zone, @Param("from") Instant from, @Param("to") Instant to);
+
     @Query("select max(l.createdAt) from AiUsageLog l where l.user.id = :userId")
     Optional<Instant> lastRequestAt(@Param("userId") long userId);
 

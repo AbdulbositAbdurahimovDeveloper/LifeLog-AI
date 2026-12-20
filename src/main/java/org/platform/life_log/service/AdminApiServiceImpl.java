@@ -3,6 +3,7 @@ package org.platform.life_log.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,7 @@ import org.platform.life_log.mapper.AdminMapper;
 import org.platform.life_log.payload.api.AdminDTO;
 import org.platform.life_log.payload.records.AiSettingsView;
 import org.platform.life_log.payload.records.CatalogPage;
+import org.platform.life_log.payload.records.DailyStat;
 import org.platform.life_log.payload.records.ModelSelection;
 import org.platform.life_log.payload.records.PeopleCounts;
 import org.platform.life_log.service.contract.AdminApiService;
@@ -46,6 +48,8 @@ public class AdminApiServiceImpl implements AdminApiService {
     private static final LocalDate EPOCH = LocalDate.of(2000, 1, 1);
     private static final int TOP_USERS = 20;
     private static final int NEW_DAYS = 7;
+    private static final int DEFAULT_DAYS = 7;
+    private static final int MAX_DAYS = 366;
 
     private final UserService userService;
     private final PlanService planService;
@@ -106,15 +110,30 @@ public class AdminApiServiceImpl implements AdminApiService {
         ZoneId zone = zone(admin);
         LocalDate today = today(admin);
         LocalDate monthStart = today.withDayOfMonth(1);
+        LocalDate lastMonthStart = monthStart.minusMonths(1);
         List<AdminDTO.UserUsageDTO> top = statsService.topUsers(monthStart, today, zone, TOP_USERS).entrySet().stream()
                 .map(e -> mapper.toDTO(e.getKey(), e.getValue()))
                 .toList();
         return new AdminDTO.StatsDTO(
                 statsService.overall(today, today, zone),
+                statsService.overall(today.minusDays(1), today.minusDays(1), zone),
                 statsService.overall(monthStart, today, zone),
+                statsService.overall(lastMonthStart, monthStart.minusDays(1), zone),
+                statsService.overall(lastMonthStart,
+                        lastMonthStart.plusDays(Math.min(today.getDayOfMonth(), lastMonthStart.lengthOfMonth()) - 1L), zone),
                 statsService.overall(EPOCH, today, zone),
                 top,
                 statsService.perModel(monthStart, today, zone));
+    }
+
+    @Override
+    public List<DailyStat> dailyStats(AppUser admin, LocalDate from, LocalDate to) {
+        LocalDate end = to != null ? to : today(admin);
+        LocalDate start = from != null ? from : end.minusDays(DEFAULT_DAYS - 1L);
+        if (start.isAfter(end) || ChronoUnit.DAYS.between(start, end) + 1 > MAX_DAYS) {
+            throw new ErrorMessageException("VALIDATION_FAILED", HttpStatus.BAD_REQUEST);
+        }
+        return statsService.daily(start, end, zone(admin));
     }
 
     @Override

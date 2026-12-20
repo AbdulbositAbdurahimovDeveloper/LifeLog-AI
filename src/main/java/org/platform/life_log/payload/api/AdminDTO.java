@@ -176,7 +176,11 @@ public final class AdminDTO {
 
     public record StatsDTO(
             UsageSummary today,
+            UsageSummary yesterday,
             UsageSummary month,
+            UsageSummary lastMonth,
+            // o'tgan oyning shu kungacha bo'lgan qismi (oyning 1-kunidan bugungi kun raqamigacha)
+            UsageSummary lastMonthToDate,
             UsageSummary total,
             List<UserUsageDTO> topUsers,
             Map<String, UsageSummary> perModel) {

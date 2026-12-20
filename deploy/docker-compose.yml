@@ -1,7 +1,8 @@
 # Serverda ~/lifelog/ papkasida ishlaydi. Maxfiy qiymatlar ~/lifelog/.env da.
 services:
   app:
-    image: ${IMAGE}
+    # IMAGE har doim versiyali bo'lishi shart (ghcr.io/...:1.1.0); bo'sh bo'lsa compose xato beradi, eski image'ga qaytmaydi
+    image: ${IMAGE:?IMAGE must be set, e.g. ghcr.io/owner/lifelog-api:1.1.0}
     container_name: lifelog-api
     restart: unless-stopped
     env_file: .env

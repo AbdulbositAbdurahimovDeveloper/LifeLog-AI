@@ -67,6 +67,8 @@ lifelog:
     # CORS ruxsat etilgan frontend manzillari, vergul bilan; bo'sh — hech qaysi sayt ruxsat etilmaydi
     cors-allowed-origins: ${WEB_ALLOWED_ORIGINS:}
     swagger-enabled: ${WEB_SWAGGER_ENABLED:false}
+    # Sayt manzili (botdagi Mini App va brauzer tugmalari)
+    app-url: ${WEB_APP_URL:https://calorie.abdulbosit.uz}
     # access-ttl, refresh-ttl va rate-limit standart qiymatlari AppProp.Web da
   meal:
     max-photos: 5

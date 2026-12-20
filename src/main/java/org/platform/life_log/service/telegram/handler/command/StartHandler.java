@@ -27,6 +27,8 @@ public class StartHandler implements MessageHandler {
 
     @Override
     public void handle(BotContext ctx) {
-        api.sendMessage(ctx.chatId(), msg.t("start.welcome"), keyboards.mainMenu(ctx.user()));
+        // bitta xabarda inline va reply klaviatura bo'lmaydi: tugmalar alohida xabarda
+        api.sendHtml(ctx.chatId(), msg.t("start.welcome"), keyboards.openApp());
+        api.sendMessage(ctx.chatId(), msg.t("start.menu"), keyboards.mainMenu(ctx.user()));
     }
 }

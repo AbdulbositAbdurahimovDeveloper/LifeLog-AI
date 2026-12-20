@@ -57,6 +57,11 @@ public class FakeTelegramApi implements TelegramApi {
     }
 
     @Override
+    public long sendHtml(long chatId, String html, ReplyKeyboard markup) {
+        return sendMessage(chatId, html, markup);
+    }
+
+    @Override
     public void editMessageText(long chatId, long messageId, String text, InlineKeyboardMarkup markup) {
         edited.add(new Edited(chatId, messageId, text, markup));
     }

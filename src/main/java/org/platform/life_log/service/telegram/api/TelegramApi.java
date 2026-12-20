@@ -13,6 +13,9 @@ public interface TelegramApi {
     /** markup bo'sh bo'lishi mumkin; message_id qaytaradi. */
     long sendMessage(long chatId, String text, ReplyKeyboard markup);
 
+    /** Xabarni Telegram HTML bilan yuboradi (tashqi matn chaqiruvchida escape qilingan); message_id qaytaradi. */
+    long sendHtml(long chatId, String html, ReplyKeyboard markup);
+
     void editMessageText(long chatId, long messageId, String text, InlineKeyboardMarkup markup);
 
     /** Matnli xabarni Telegram HTML bilan tahrirlaydi (tashqi matn chaqiruvchida escape qilingan). */

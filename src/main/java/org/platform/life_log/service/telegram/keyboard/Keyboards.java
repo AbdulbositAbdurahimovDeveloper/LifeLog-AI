@@ -19,10 +19,12 @@ import org.platform.life_log.utils.DateText;
 import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.stereotype.Component;
+import org.platform.life_log.config.properties.AppProp;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardRow;
+import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
 
 /**
@@ -45,6 +47,7 @@ public class Keyboards {
 
     private final Msg msg;
     private final DateText dates;
+    private final AppProp appProp;
 
     public ReplyKeyboardMarkup mainMenu(AppUser u) {
         List<KeyboardRow> rows = new ArrayList<>(List.of(
@@ -54,6 +57,17 @@ public class Keyboards {
             rows.add(row("menu.admin"));
         }
         return markup(rows);
+    }
+
+    // /start: Mini App (Telegram ichida) va tashqi brauzerda sayt
+    public InlineKeyboardMarkup openApp() {
+        String url = appProp.getWeb().getAppUrl();
+        return InlineKeyboardMarkup.builder()
+                .keyboardRow(new InlineKeyboardRow(InlineKeyboardButton.builder()
+                        .text(msg.t("start.btn.app")).webApp(new WebAppInfo(url)).build()))
+                .keyboardRow(new InlineKeyboardRow(InlineKeyboardButton.builder()
+                        .text(msg.t("start.btn.browser")).url(url).build()))
+                .build();
     }
 
     public ReplyKeyboardMarkup adminMenu() {

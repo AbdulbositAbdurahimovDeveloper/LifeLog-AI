@@ -68,6 +68,17 @@ public class TelegramApiImpl implements TelegramApi {
     }
 
     @Override
+    public long sendHtml(long chatId, String html, ReplyKeyboard markup) {
+        SendMessage method = SendMessage.builder()
+                .chatId(chatId)
+                .text(html)
+                .parseMode("HTML")
+                .replyMarkup(markup)
+                .build();
+        return call("sendHtml", () -> client.execute(method).getMessageId());
+    }
+
+    @Override
     public void editHtml(long chatId, long messageId, String html, InlineKeyboardMarkup markup) {
         EditMessageText method = EditMessageText.builder()
                 .chatId(chatId)

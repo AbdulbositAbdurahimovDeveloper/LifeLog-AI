@@ -152,9 +152,9 @@ class AccessFlowTest extends AbstractIntegrationTest {
     void envAdmin_start_getsWelcome_withAdminMenuButton() {
         router.handle(messageUpdate(ADMIN_TG_ID, "/start"));
 
-        assertThat(api.sent).hasSize(1);
+        assertThat(api.sent).hasSize(2);
         assertThat(api.sent.get(0).text()).isEqualTo(msg.t("start.welcome"));
-        ReplyKeyboardMarkup menu = (ReplyKeyboardMarkup) api.sent.get(0).markup();
+        ReplyKeyboardMarkup menu = (ReplyKeyboardMarkup) api.sent.get(1).markup();
         assertThat(menu.getKeyboard().stream()
                 .flatMap(r -> r.stream())
                 .map(b -> b.getText()))

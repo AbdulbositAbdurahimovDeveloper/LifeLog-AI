@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -56,6 +57,15 @@ public class R2AttachmentStorage implements AttachmentStorage {
             return s3.getObjectAsBytes(request).asByteArray();
         } catch (SdkException e) {
             throw failure("get", key, e);
+        }
+    }
+
+    @Override
+    public void delete(String key) {
+        try {
+            s3.deleteObject(DeleteObjectRequest.builder().bucket(r2.bucket()).key(key).build());
+        } catch (SdkException e) {
+            throw failure("delete", key, e);
         }
     }
 

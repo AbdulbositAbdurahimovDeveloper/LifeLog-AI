@@ -14,6 +14,8 @@ public interface WeightLogRepository extends JpaRepository<WeightLog, Long> {
 
     boolean existsByUserId(Long userId);
 
+    long countByUserId(Long userId);
+
     List<WeightLog> findByUserIdAndLoggedAtGreaterThanEqualOrderByLoggedAtAsc(
             Long userId,
             Instant from);

@@ -1,0 +1,129 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261220-01-app-user-block-info
+      author: Abdulbosit
+      changes:
+        - addColumn:
+            tableName: app_user
+            columns:
+              - column:
+                  name: blocked_at
+                  type: timestamptz
+              - column:
+                  name: blocked_reason
+                  type: varchar(500)
+              # bloklashdan oldingi rol: blokdan chiqarilganda tiklanadi
+              - column:
+                  name: role_before_block
+                  type: varchar(16)
+  - changeSet:
+      id: 20261220-01-admin-audit-log
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: admin_audit_log
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_admin_audit_log
+                    nullable: false
+              - column:
+                  name: admin_id
+                  type: bigint
+              - column:
+                  name: target_user_id
+                  type: bigint
+              - column:
+                  name: action
+                  type: varchar(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: details
+                  type: jsonb
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        # admin yoki nishon odam o'chirilsa jurnal qoladi, havola NULL bo'ladi
+        - addForeignKeyConstraint:
+            baseTableName: admin_audit_log
+            baseColumnNames: admin_id
+            constraintName: fk_admin_audit_log_admin
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - addForeignKeyConstraint:
+            baseTableName: admin_audit_log
+            baseColumnNames: target_user_id
+            constraintName: fk_admin_audit_log_target
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - createIndex:
+            tableName: admin_audit_log
+            indexName: idx_admin_audit_log_target_created_at
+            columns:
+              - column:
+                  name: target_user_id
+              - column:
+                  name: created_at
+  - changeSet:
+      id: 20261220-01-user-delete-anonymize-usage
+      author: Abdulbosit
+      changes:
+        # AI hisob-kitob loglari saqlanadi, odam o'chirilganda user_id NULL bo'ladi
+        - dropNotNullConstraint:
+            tableName: ai_usage_log
+            columnName: user_id
+            columnDataType: bigint
+        - dropForeignKeyConstraint:
+            baseTableName: ai_usage_log
+            constraintName: fk_ai_usage_log_user_id
+        - addForeignKeyConstraint:
+            baseTableName: ai_usage_log
+            baseColumnNames: user_id
+            constraintName: fk_ai_usage_log_user_id
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: SET NULL
+        # o'chirilgan adminning izlari boshqa odamlarni o'chirishga to'sqinlik qilmasin
+        - dropNotNullConstraint:
+            tableName: ai_settings_change
+            columnName: changed_by
+            columnDataType: bigint
+        - dropForeignKeyConstraint:
+            baseTableName: ai_settings_change
+            constraintName: fk_ai_settings_change_changed_by
+        - addForeignKeyConstraint:
+            baseTableName: ai_settings_change
+            baseColumnNames: changed_by
+            constraintName: fk_ai_settings_change_changed_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - dropForeignKeyConstraint:
+            baseTableName: ai_settings
+            constraintName: fk_ai_settings_updated_by
+        - addForeignKeyConstraint:
+            baseTableName: ai_settings
+            baseColumnNames: updated_by
+            constraintName: fk_ai_settings_updated_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: SET NULL
+        - dropForeignKeyConstraint:
+            baseTableName: app_user
+            constraintName: fk_app_user_decided_by
+        - addForeignKeyConstraint:
+            baseTableName: app_user
+            baseColumnNames: access_decided_by
+            constraintName: fk_app_user_decided_by
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: SET NULL

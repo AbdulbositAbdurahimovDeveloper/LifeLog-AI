@@ -34,8 +34,9 @@ import org.platform.life_log.enums.AiPurpose;
 @FieldNameConstants
 public class AiUsageLog extends AbsLongEntity {
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    // null — odam o'chirilgan (anonimlashtirilgan hisob-kitob yozuvi)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
     private AppUser user;
 
     @Enumerated(EnumType.STRING)

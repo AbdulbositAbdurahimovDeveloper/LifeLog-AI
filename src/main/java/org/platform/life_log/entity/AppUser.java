@@ -115,4 +115,15 @@ public class AppUser extends AbsLongEntity {
     private boolean aiTestMode;
 
     private Instant lastSeenAt;
+
+    // faqat role == BLOCKED bo'lganda to'ldirilgan
+    private Instant blockedAt;
+
+    @Column(length = 500)
+    private String blockedReason;
+
+    // blokdan chiqarilganda shu rol tiklanadi; null — USER
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private Role roleBeforeBlock;
 }

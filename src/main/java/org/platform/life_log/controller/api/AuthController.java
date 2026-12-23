@@ -27,13 +27,32 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    @Operation(summary = "Register", description = "Creates a USER account with email and password (FREE plan) and returns an access and refresh token.")
+    @Operation(summary = "Register", description = "Creates a USER account with email and password (FREE plan) and emails a verification code and link. Tokens are issued only after verification.")
     public ResponseEntity<ResponseDTO<?>> register(@Valid @RequestBody AuthDTO.RegisterDTO dto, HttpServletRequest request) {
         return ResponseEntity.ok(ResponseDTO.success(authService.register(dto, request.getRemoteAddr())));
     }
 
+    @PostMapping("/verify-email")
+    @Operation(summary = "Verify email by code", description = "Confirms the email with the code from the message and returns an access and refresh token. The code is valid for 5 minutes and 5 attempts.")
+    public ResponseEntity<ResponseDTO<?>> verifyEmail(@Valid @RequestBody AuthDTO.VerifyEmailDTO dto, HttpServletRequest request) {
+        return ResponseEntity.ok(ResponseDTO.success(authService.verifyEmail(dto, request.getRemoteAddr())));
+    }
+
+    @PostMapping("/verify-email/link")
+    @Operation(summary = "Verify email by link", description = "Confirms the email with the token from the link in the message and returns an access and refresh token.")
+    public ResponseEntity<ResponseDTO<?>> verifyEmailLink(@Valid @RequestBody AuthDTO.VerifyLinkDTO dto, HttpServletRequest request) {
+        return ResponseEntity.ok(ResponseDTO.success(authService.verifyEmailLink(dto, request.getRemoteAddr())));
+    }
+
+    @PostMapping("/verify-email/resend")
+    @Operation(summary = "Resend the code", description = "Sends a new code and link; the previous ones stop working. The response is the same when the email is unknown or already verified.")
+    public ResponseEntity<ResponseDTO<?>> resendCode(@Valid @RequestBody AuthDTO.ResendCodeDTO dto, HttpServletRequest request) {
+        authService.resendCode(dto, request.getRemoteAddr());
+        return ResponseEntity.ok(ResponseDTO.success(null));
+    }
+
     @PostMapping("/login")
-    @Operation(summary = "Login", description = "Checks email and password and returns an access and refresh token.")
+    @Operation(summary = "Login", description = "Checks email and password and returns an access and refresh token. 403 EMAIL_NOT_VERIFIED until the email is confirmed.")
     public ResponseEntity<ResponseDTO<?>> login(@Valid @RequestBody AuthDTO.LoginDTO dto, HttpServletRequest request) {
         return ResponseEntity.ok(ResponseDTO.success(authService.login(dto, request.getRemoteAddr())));
     }
@@ -51,7 +70,7 @@ public class AuthController {
     }
 
     @PostMapping("/google")
-    @Operation(summary = "Login with Google", description = "Verifies a Google ID token (signature, aud, iss, exp, email_verified) and signs in. A user with the same verified email gets the Google account linked; otherwise a USER account with the FREE plan is created.")
+    @Operation(summary = "Login with Google", description = "Verifies a Google ID token (signature, aud, iss, exp, email_verified) and signs in. A user with the same email gets the Google account linked (an unverified account that already has Telegram linked is never merged); otherwise a USER account with the FREE plan is created.")
     public ResponseEntity<ResponseDTO<?>> google(@Valid @RequestBody AuthDTO.GoogleLoginDTO dto, HttpServletRequest request) {
         return ResponseEntity.ok(ResponseDTO.success(authService.loginGoogle(dto, request.getRemoteAddr())));
     }

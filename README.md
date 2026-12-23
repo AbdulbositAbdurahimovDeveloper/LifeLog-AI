@@ -106,6 +106,8 @@ Hammasi `.env` faylidan o'qiladi (namunasi: [.env.example](.env.example)). `.env
 | `APP_BASE_URL`              | Botga tashqaridan kiriladigan HTTPS manzil                        |
 | `ADMIN_TELEGRAM_IDS`        | Adminlarning Telegram ID'lari, vergul bilan                       |
 | `GOOGLE_CLIENT_ID`          | Google OAuth client ID (Google orqali kirish); bo'sh — o'chiq     |
+| `SMTP_*`                    | Email tasdiqlash xati: `HOST`, `PORT` (587, STARTTLS), `USERNAME`, `PASSWORD`, `FROM` |
+| `WEB_APP_URL`               | Sayt manzili: xatdagi havola va botdagi tugmalar                  |
 | `OPENAI_API_KEY`            | OpenAI kaliti                                                     |
 | `ANTHROPIC_API_KEY`         | Anthropic kaliti                                                  |
 | `GEMINI_API_KEY`            | Gemini kaliti                                                     |

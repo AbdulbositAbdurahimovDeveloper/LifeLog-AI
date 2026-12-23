@@ -33,9 +33,15 @@ public class MeController {
     }
 
     @PostMapping("/credentials")
-    @Operation(summary = "Add email and password", description = "For accounts created through Telegram: sets email and password so the user can also sign in with them.")
+    @Operation(summary = "Add email and password", description = "For accounts created through Telegram: emails a verification code; email and password are saved after it is confirmed. If the email is already verified, the password is set at once.")
     public ResponseEntity<ResponseDTO<?>> credentials(@AuthenticationPrincipal AppUser user, @Valid @RequestBody AuthDTO.CredentialsDTO dto) {
-        authService.setCredentials(user, dto);
+        return ResponseEntity.ok(ResponseDTO.success(authService.setCredentials(user, dto)));
+    }
+
+    @PostMapping("/credentials/verify")
+    @Operation(summary = "Confirm email", description = "Confirms the email from POST /credentials with the code and saves the email and password.")
+    public ResponseEntity<ResponseDTO<?>> verifyCredentials(@AuthenticationPrincipal AppUser user, @Valid @RequestBody AuthDTO.CodeDTO dto) {
+        authService.confirmCredentials(user, dto);
         return ResponseEntity.ok(ResponseDTO.success(null));
     }
 

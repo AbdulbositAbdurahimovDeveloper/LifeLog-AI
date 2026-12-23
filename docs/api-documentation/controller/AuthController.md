@@ -9,7 +9,10 @@ Ro'yxatdan o'tish, kirish (email+parol yoki Telegram Login Widget), token yangil
 
 | Metod | Yo'l | Kim uchun | Vazifasi |
 |-------|------|-----------|----------|
-| POST | `/api/v1/auth/register` | hamma | Email+parol bilan akkaunt ochish (FREE tarif, USER roli) |
+| POST | `/api/v1/auth/register` | hamma | Email+parol bilan akkaunt ochish (FREE tarif, USER roli), emailga kod yuborish |
+| POST | `/api/v1/auth/verify-email` | hamma | Emailni kod bilan tasdiqlash, token olish |
+| POST | `/api/v1/auth/verify-email/link` | hamma | Emailni xatdagi havola tokeni bilan tasdiqlash |
+| POST | `/api/v1/auth/verify-email/resend` | hamma | Yangi kod yuborish |
 | POST | `/api/v1/auth/login` | hamma | Email+parol bilan kirish |
 | POST | `/api/v1/auth/telegram` | hamma | Telegram Login Widget orqali kirish (birinchi marta akkaunt ochiladi) |
 | POST | `/api/v1/auth/telegram-webapp` | hamma | Telegram Mini App (`initData`) orqali kirish |
@@ -34,9 +37,9 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 **Telegram Login Widget maydonlari.** Vidjet qaytargan obyektni o'zgartirmay yuboring: `id`, `first_name`, `last_name`, `username`, `photo_url`, `auth_date`, `hash` (camelCase nomlar ham qabul qilinadi). Server `hash` ni bot tokeni bilan tekshiradi; `auth_date` 10 daqiqadan eski bo'lmasligi kerak; bir xil `hash` ikki marta ishlamaydi (`INVALID_TELEGRAM_LOGIN` 401).
 
-**Cheklovlar (Redis).** Ro'yxatdan o'tish — IP bo'yicha 1 soatda 5; login — email+IP bo'yicha 15 daqiqada 5 va IP bo'yicha 30; AI endpointlar — odam bo'yicha daqiqada 10; boshqa API — daqiqada 120. Oshsa `429 RATE_LIMITED` va `Retry-After`.
+**Cheklovlar (Redis).** Ro'yxatdan o'tish — IP bo'yicha 1 soatda 5; login — email+IP bo'yicha 15 daqiqada 5 va IP bo'yicha 30; AI endpointlar — odam bo'yicha daqiqada 10; boshqa API — daqiqada 120. Tasdiqlash xati — bitta emailga 1 soatda 5, qayta yuborish IP bo'yicha 1 soatda 20; kod kiritish — IP bo'yicha 15 daqiqada 30. Oshsa `429 RATE_LIMITED` va `Retry-After`.
 
-**Sozlash (`.env`).** `WEB_JWT_SECRET` (kamida 32 bayt, majburiy), `WEB_ALLOWED_ORIGINS` (vergul bilan, CORS ruxsat etilgan frontend manzillari), `WEB_SWAGGER_ENABLED` (`true` bo'lsa `/api/swagger-ui.html`, `/api/docs`), `TELEGRAM_BOT_TOKEN` (Telegram kirish uchun), `GOOGLE_CLIENT_ID` (Google kirish uchun).
+**Sozlash (`.env`).** `WEB_JWT_SECRET` (kamida 32 bayt, majburiy), `WEB_ALLOWED_ORIGINS` (vergul bilan, CORS ruxsat etilgan frontend manzillari), `WEB_SWAGGER_ENABLED` (`true` bo'lsa `/api/swagger-ui.html`, `/api/docs`), `TELEGRAM_BOT_TOKEN` (Telegram kirish uchun), `GOOGLE_CLIENT_ID` (Google kirish uchun), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` (tasdiqlash xati), `WEB_APP_URL` (xatdagi havola shu saytga olib boradi).
 
 ## 1. Register
 
@@ -54,24 +57,44 @@ curl -X POST 'http://localhost:8080/api/v1/auth/register' -H 'Content-Type: appl
 ```
 
 ```json
-{ "success": true, "data": { "accessToken": "<jwt>", "refreshToken": "<token>", "expiresIn": 900 } }
+{ "success": true, "data": { "verificationRequired": true, "expiresIn": 300 } }
 ```
+
+**Token qaytmaydi.** Emailga bitta xat ketadi: 6 xonali kod va havola. Ikkalasi 5 daqiqa amal qiladi, bir marta ishlaydi. Email hali tasdiqlanmagan bo'lsa qayta register qilish mumkin: yangi kod ketadi, yangi parol faqat kod kiritilgandan keyin kuchga kiradi.
 
 | HTTP | `code` | Qachon |
 |------|--------|--------|
 | 400 | `VALIDATION_FAILED` | Email/parol noto'g'ri |
-| 409 | `EMAIL_TAKEN` | Email band (katta-kichik harfga qaramaydi) |
-| 429 | `RATE_LIMITED` | IP bo'yicha limit |
+| 409 | `EMAIL_TAKEN` | Email tasdiqlangan akkauntniki yoki Telegram/Google ulangan akkauntda turibdi |
+| 429 | `RATE_LIMITED` | IP yoki email bo'yicha limit |
+| 502 | `MAIL_SEND_FAILED` | SMTP xatni qabul qilmadi; akkaunt ochilgan, `resend` yoki qayta register yetarli |
+| 503 | `MAIL_NOT_CONFIGURED` | Serverda `SMTP_HOST` yoki `SMTP_FROM` yo'q |
+
+### Emailni tasdiqlash
+
+`POST /api/v1/auth/verify-email` — `{ "email": "ali@example.com", "code": "123456" }`.
+
+`POST /api/v1/auth/verify-email/link` — `{ "token": "<havoladagi token>" }`. Havola: `<WEB_APP_URL>/verify-email?token=...`. Bu frontend sahifasi: tokenni o'qib shu endpointga POST yuboradi. GET endpoint ataylab yo'q, chunki pochta skanerlari havolani o'zi ochib tasdiqlab yuborishi mumkin.
+
+Ikkalasining javobi — `AuthDTO.TokenDTO` (`accessToken`, `refreshToken`, `expiresIn`).
+
+`POST /api/v1/auth/verify-email/resend` — `{ "email": "ali@example.com" }`. Eski kod va havola ishlamay qoladi. Email topilmasa yoki allaqachon tasdiqlangan bo'lsa ham `200`.
+
+| HTTP | `code` | Qachon |
+|------|--------|--------|
+| 400 | `VERIFICATION_CODE_INVALID` | Kod/havola noto'g'ri, eskirgan, ishlatilgan yoki 5 ta urinish tugagan |
+| 403 | `ACCOUNT_BLOCKED` | Akkaunt bloklangan |
+| 429 | `RATE_LIMITED` | Limit |
 
 ## 2. Login
 
-`POST /api/v1/auth/login` — `email`, `password`. Javob register bilan bir xil.
+`POST /api/v1/auth/login` — `email`, `password`. Javob — `AuthDTO.TokenDTO`.
 
-Email yo'q yoki parol noto'g'ri bo'lsa **bir xil** javob: `401 INVALID_CREDENTIALS`. Bloklangan akkaunt — `403 ACCOUNT_BLOCKED`. Limit — `429 RATE_LIMITED`.
+Email yo'q yoki parol noto'g'ri bo'lsa **bir xil** javob: `401 INVALID_CREDENTIALS`. Bloklangan akkaunt — `403 ACCOUNT_BLOCKED`. Email tasdiqlanmagan — `403 EMAIL_NOT_VERIFIED`: `resend` ni chaqirib, kod sahifasini oching. Limit — `429 RATE_LIMITED`.
 
 ## 3. Telegram login
 
-`POST /api/v1/auth/telegram` — vidjet obyekti. Javob register bilan bir xil.
+`POST /api/v1/auth/telegram` — vidjet obyekti. Javob — `AuthDTO.TokenDTO`.
 
 | HTTP | `code` | Qachon |
 |------|--------|--------|
@@ -101,7 +124,7 @@ Botda bor odam shu `id` bilan kirsa **o'sha akkaunt** ochiladi (bot ovqatlari ko
 
 ## 7. Google login
 
-`POST /api/v1/auth/google` — `{ "idToken": "<Google ID token>" }`. Javob register bilan bir xil. Server imzo, `aud`, `iss`, `exp` va `email_verified` ni tekshiradi. Tartib: `google_id` bo'yicha → tasdiqlangan email bo'yicha (Google ulanadi; akkaunt emaili tasdiqlanmagan bo'lsa eski **parol o'chiriladi** va barcha seanslar bekor qilinadi) → yangi USER/FREE akkaunt (parolsiz).
+`POST /api/v1/auth/google` — `{ "idToken": "<Google ID token>" }`. Javob — `AuthDTO.TokenDTO`. Server imzo, `aud`, `iss`, `exp` va `email_verified` ni tekshiradi. Tartib: `google_id` bo'yicha → tasdiqlangan email bo'yicha (Google ulanadi; akkaunt emaili tasdiqlanmagan bo'lsa eski **parol o'chiriladi** va barcha seanslar bekor qilinadi; bunday akkauntga Telegram yoki boshqa Google ulangan bo'lsa u **birlashtirilmaydi**: undan email va parol olinadi) → yangi USER/FREE akkaunt (parolsiz).
 
 | HTTP | `code` | Qachon |
 |------|--------|--------|
@@ -123,7 +146,7 @@ Botda bor odam shu `id` bilan kirsa **o'sha akkaunt** ochiladi (bot ovqatlari ko
 
 ## 9. Telegram Mini App login
 
-`POST /api/v1/auth/telegram-webapp` — `{ "initData": "<window.Telegram.WebApp.initData, xom qator>" }`. Javob register bilan bir xil. Imzo Login Widget'dan farqli (kalit `HMAC("WebAppData", botToken)`), `auth_date` 24 soatgacha amal qiladi. `user.id` bo'yicha akkaunt topiladi yoki yangi USER/FREE akkaunt ochiladi.
+`POST /api/v1/auth/telegram-webapp` — `{ "initData": "<window.Telegram.WebApp.initData, xom qator>" }`. Javob — `AuthDTO.TokenDTO`. Imzo Login Widget'dan farqli (kalit `HMAC("WebAppData", botToken)`), `auth_date` 24 soatgacha amal qiladi. `user.id` bo'yicha akkaunt topiladi yoki yangi USER/FREE akkaunt ochiladi.
 
 | HTTP | `code` | Qachon |
 |------|--------|--------|

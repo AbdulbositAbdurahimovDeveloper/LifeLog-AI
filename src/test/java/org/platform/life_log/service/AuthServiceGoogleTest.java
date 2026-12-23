@@ -54,7 +54,7 @@ class AuthServiceGoogleTest {
         when(users.findByGoogleId(any())).thenReturn(Optional.empty());
         when(users.findByEmail(any())).thenReturn(Optional.empty());
         service = new AuthServiceImpl(users, null, jwt, refresh, null, null, google, null, plans, null,
-                mock(RateLimiter.class), mapper, null, new AppProp(), Clock.systemUTC());
+                null, mock(RateLimiter.class), mapper, null, new AppProp(), Clock.systemUTC());
     }
 
     @Test

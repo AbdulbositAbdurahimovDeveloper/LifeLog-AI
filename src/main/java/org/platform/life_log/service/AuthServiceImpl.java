@@ -17,6 +17,7 @@ import org.platform.life_log.service.auth.TelegramLoginVerifier;
 import org.platform.life_log.service.auth.TelegramWebAppVerifier;
 import org.platform.life_log.service.contract.AuthService;
 import org.platform.life_log.service.contract.DailyLimitService;
+import org.platform.life_log.service.contract.EmailVerificationService;
 import org.platform.life_log.service.contract.JwtService;
 import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.contract.RefreshTokenService;
@@ -54,29 +55,66 @@ public class AuthServiceImpl implements AuthService {
     private final UserService userService;
     private final PlanService planService;
     private final DailyLimitService dailyLimit;
+    private final EmailVerificationService verification;
     private final RateLimiter rateLimiter;
     private final AuthMapper authMapper;
     private final UserMapper userMapper;
     private final AppProp appProp;
     private final Clock clock;
 
+    // tranzaksiyasiz: SMTP kutilayotganda DB ulanishi band bo'lmasin
     @Override
-    @Transactional
-    public AuthDTO.TokenDTO register(AuthDTO.RegisterDTO dto, String ip) {
+    public AuthDTO.VerificationDTO register(AuthDTO.RegisterDTO dto, String ip) {
         AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
         rateLimiter.hit("register:ip:" + ip, limits.getRegisterPerIp(), limits.getRegisterWindow());
-        if (userRepository.findByEmail(Emails.normalize(dto.getEmail())).isPresent()) {
+        verification.requireConfigured();
+        String email = Emails.normalize(dto.getEmail());
+        limitVerificationEmail(email);
+        AppUser user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            user = authMapper.toEntity(dto, passwordEncoder);
+            user.setPlan(planService.free());
+            user.setAccessRequestedAt(clock.instant());
+            try {
+                user = userRepository.saveAndFlush(user);
+            } catch (DataIntegrityViolationException e) {
+                throw emailTaken();
+            }
+            verification.send(user, email, user.getPasswordHash());
+        } else if (user.isEmailVerified() || hasExternalLogin(user)) {
             throw emailTaken();
+        } else {
+            // tasdiqlanmagan emailni birov band qilib qo'ya olmaydi: yangi parol faqat koddan keyin yoziladi
+            verification.send(user, email, passwordEncoder.encode(dto.getPassword()));
         }
-        AppUser user = authMapper.toEntity(dto, passwordEncoder);
-        user.setPlan(planService.free());
-        user.setAccessRequestedAt(clock.instant());
-        try {
-            user = userRepository.saveAndFlush(user);
-        } catch (DataIntegrityViolationException e) {
-            throw emailTaken();
-        }
-        return tokens(user);
+        return codeSent();
+    }
+
+    @Override
+    public AuthDTO.TokenDTO verifyEmail(AuthDTO.VerifyEmailDTO dto, String ip) {
+        limitVerifyAttempts(ip);
+        AppUser user = userRepository.findByEmail(Emails.normalize(dto.getEmail()))
+                .orElseThrow(() -> new ErrorMessageException("VERIFICATION_CODE_INVALID", HttpStatus.BAD_REQUEST));
+        return tokens(requireNotBlocked(verification.confirmCode(user.getId(), dto.getCode())));
+    }
+
+    @Override
+    public AuthDTO.TokenDTO verifyEmailLink(AuthDTO.VerifyLinkDTO dto, String ip) {
+        limitVerifyAttempts(ip);
+        return tokens(requireNotBlocked(verification.confirmLink(dto.getToken())));
+    }
+
+    @Override
+    public void resendCode(AuthDTO.ResendCodeDTO dto, String ip) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("verify-send:ip:" + ip, limits.getVerifySendPerIp(), limits.getVerifySendWindow());
+        verification.requireConfigured();
+        String email = Emails.normalize(dto.getEmail());
+        limitVerificationEmail(email);
+        // email topilmasa yoki allaqachon tasdiqlangan bo'lsa ham javob bir xil (enumeration)
+        userRepository.findByEmail(email)
+                .filter(u -> !u.isEmailVerified())
+                .ifPresent(verification::resend);
     }
 
     @Override
@@ -95,7 +133,11 @@ public class AuthServiceImpl implements AuthService {
         if (user == null || user.getPasswordHash() == null || !matches) {
             throw new ErrorMessageException("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED);
         }
-        return tokens(requireNotBlocked(user));
+        requireNotBlocked(user);
+        if (!user.isEmailVerified()) {
+            throw new ErrorMessageException("EMAIL_NOT_VERIFIED", HttpStatus.FORBIDDEN);
+        }
+        return tokens(user);
     }
 
     @Override
@@ -130,16 +172,10 @@ public class AuthServiceImpl implements AuthService {
         } else {
             // email_verified tekshirilgan, shuning uchun email bo'yicha ulash xavfsiz
             user = userRepository.findByEmail(g.email()).orElse(null);
+            if (user != null && !user.isEmailVerified()) {
+                user = claimUnverified(user);
+            }
             if (user != null) {
-                if (!user.isEmailVerified()) {
-                    // Email tasdiqlanmagan: parolni egasi qo'ygani noma'lum (oldindan egallash hujumi)
-                    if (user.getPasswordHash() != null) {
-                        log.info("Unverified password cleared on Google link. userId={}", user.getId());
-                    }
-                    user.setPasswordHash(null);
-                    user.setEmailVerified(true);
-                    refreshTokens.revokeAll(user.getId());
-                }
                 attachGoogle(user, g);
             } else {
                 user = createGoogleUser(g);
@@ -202,25 +238,32 @@ public class AuthServiceImpl implements AuthService {
         attachGoogle(user, g);
     }
 
+    // tranzaksiyasiz: SMTP kutilayotganda DB ulanishi band bo'lmasin
     @Override
-    @Transactional
-    public void setCredentials(AppUser u, AuthDTO.CredentialsDTO dto) {
+    public AuthDTO.VerificationDTO setCredentials(AppUser u, AuthDTO.CredentialsDTO dto) {
         AppUser user = userRepository.findByIdOrThrow(u.getId());
         String email = Emails.normalize(dto.getEmail());
         // Google'dan email olgan, lekin paroli yo'q akkaunt shu email bilan parol qo'ya oladi
         if (user.getPasswordHash() != null || (user.getEmail() != null && !user.getEmail().equals(email))) {
             throw new ErrorMessageException("CREDENTIALS_ALREADY_SET", HttpStatus.CONFLICT);
         }
+        if (user.isEmailVerified()) {
+            user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
+            userRepository.save(user);
+            return new AuthDTO.VerificationDTO(false, 0);
+        }
         if (user.getEmail() == null && userRepository.findByEmail(email).isPresent()) {
             throw emailTaken();
         }
-        user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
-        try {
-            userRepository.saveAndFlush(user);
-        } catch (DataIntegrityViolationException e) {
-            throw emailTaken();
-        }
+        verification.requireConfigured();
+        limitVerificationEmail(email);
+        verification.send(user, email, passwordEncoder.encode(dto.getPassword()));
+        return codeSent();
+    }
+
+    @Override
+    public void confirmCredentials(AppUser u, AuthDTO.CodeDTO dto) {
+        verification.confirmCode(u.getId(), dto.getCode());
     }
 
     @Override
@@ -244,6 +287,41 @@ public class AuthServiceImpl implements AuthService {
     private AuthDTO.TokenDTO tokens(AppUser user) {
         return authMapper.toDTO(
                 jwtService.accessToken(user), refreshTokens.issue(user), appProp.getWeb().getAccessTtl().toSeconds());
+    }
+
+    /**
+     * Email tasdiqlanmagan akkaunt: parolni egasi qo'ygani noma'lum (oldindan egallash hujumi), shuning uchun o'chiriladi.
+     * Telegram yoki boshqa Google ulangan bo'lsa akkaunt begonaniki bo'lishi mumkin: undan email olinadi va null qaytadi.
+     */
+    private AppUser claimUnverified(AppUser user) {
+        log.info("Unverified email claimed by Google owner. userId={}, detached={}", user.getId(), hasExternalLogin(user));
+        refreshTokens.revokeAll(user.getId());
+        user.setPasswordHash(null);
+        if (hasExternalLogin(user)) {
+            user.setEmail(null);
+            userRepository.saveAndFlush(user);
+            return null;
+        }
+        user.setEmailVerified(true);
+        return user;
+    }
+
+    private static boolean hasExternalLogin(AppUser user) {
+        return user.getTelegramId() != null || user.getGoogleId() != null;
+    }
+
+    private void limitVerificationEmail(String email) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("verify-send:" + email, limits.getVerifySendPerEmail(), limits.getVerifySendWindow());
+    }
+
+    private void limitVerifyAttempts(String ip) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("verify:ip:" + ip, limits.getLoginPerIp(), limits.getLoginWindow());
+    }
+
+    private AuthDTO.VerificationDTO codeSent() {
+        return new AuthDTO.VerificationDTO(true, appProp.getVerification().getCodeTtl().toSeconds());
     }
 
     private void attachGoogle(AppUser user, GoogleIdTokenVerifier.GoogleIdentity g) {

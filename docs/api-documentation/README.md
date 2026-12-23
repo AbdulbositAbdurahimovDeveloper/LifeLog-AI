@@ -8,7 +8,7 @@ Base URL: `http://localhost:8080/api/v1`. Barcha javoblar `{ "success": true, "d
 
 | Fayl | Nima uchun |
 |------|------------|
-| `AuthController.md` | register, login, Telegram login, refresh, logout, Telegram ulash |
+| `AuthController.md` | register, email tasdiqlash, login, Telegram login, refresh, logout, Telegram ulash |
 | `MeController.md` | joriy odam, email+parol qo'shish, parol almashtirish |
 | `MealController.md` | ovqat: yaratish (rasm/matn), savollar, tahrir, tasdiqlash, rasm havolalari |
 | `DayController.md` | kunlik va haftalik xulosa |
@@ -22,7 +22,7 @@ Swagger (`.env` da `WEB_SWAGGER_ENABLED=true`): `/api/swagger-ui.html`, OpenAPI 
 
 ## Frontend ishga tushirish tartibi
 
-1. Foydalanuvchi kirishi: `POST /auth/login` yoki `/auth/register` yoki `/auth/telegram` → `accessToken` + `refreshToken`.
+1. Foydalanuvchi kirishi: `POST /auth/login` yoki `/auth/telegram` → `accessToken` + `refreshToken`. `/auth/register` token bermaydi: emailga kod ketadi, token `/auth/verify-email` dan olinadi. Saytda `/verify-email?token=...` sahifasi ham kerak (xatdagi havola).
 2. Har so'rovda `Authorization: Bearer <accessToken>`.
 3. 401 kelsa → `POST /auth/refresh` (bir vaqtda faqat bitta refresh so'rovi yuboring, aks holda ikkinchisi "qayta ishlatilgan" deb seansni bekor qiladi) → so'rovni takrorlang. Refresh ham 401 bersa → login sahifasi.
 4. `GET /me` — rol (`ADMIN` bo'lsa admin bo'limini ko'rsating), tarif, bugungi sarf.
@@ -63,4 +63,4 @@ Kirgan odamga `POST /auth/link-telegram` ham xuddi shu obyektni qabul qiladi (em
 
 ## Barcha xato kodlari
 
-`VALIDATION_FAILED`, `REQUEST_INVALID`, `INVALID_ANSWER`, `UNSUPPORTED_IMAGE` (415), `PAYLOAD_TOO_LARGE` (413), `TOO_MANY_PHOTOS`, `UNAUTHORIZED`, `INVALID_CREDENTIALS`, `INVALID_TELEGRAM_LOGIN`, `TELEGRAM_NOT_CONFIGURED` (503), `ACCOUNT_BLOCKED`, `FORBIDDEN`, `NOT_FOUND`, `RESOURCE_NOT_FOUND`, `MEAL_NOT_FOUND`, `EMAIL_TAKEN`, `CREDENTIALS_ALREADY_SET`, `TELEGRAM_ALREADY_LINKED`, `TELEGRAM_ALREADY_REGISTERED`, `MEAL_NOT_ACTIVE`, `ILLEGAL_ROLE_CHANGE`, `ILLEGAL_STATE`, `PRICE_REQUIRED` (409), `NOT_FOOD` (422), `RATE_LIMITED`, `AI_LIMIT_USER`, `AI_LIMIT_POOL` (429), `AI_NOT_CONFIGURED` (503), `AI_UNAVAILABLE`, `AI_PROVIDER_ERROR`, `STORAGE_ERROR` (502), `INTERNAL_ERROR` (500).
+`VALIDATION_FAILED`, `REQUEST_INVALID`, `INVALID_ANSWER`, `UNSUPPORTED_IMAGE` (415), `PAYLOAD_TOO_LARGE` (413), `TOO_MANY_PHOTOS`, `UNAUTHORIZED`, `INVALID_CREDENTIALS`, `INVALID_TELEGRAM_LOGIN`, `TELEGRAM_NOT_CONFIGURED` (503), `ACCOUNT_BLOCKED`, `FORBIDDEN`, `NOT_FOUND`, `RESOURCE_NOT_FOUND`, `MEAL_NOT_FOUND`, `EMAIL_TAKEN`, `EMAIL_NOT_VERIFIED` (403), `VERIFICATION_CODE_INVALID` (400), `MAIL_NOT_CONFIGURED` (503), `MAIL_SEND_FAILED` (502), `CREDENTIALS_ALREADY_SET`, `TELEGRAM_ALREADY_LINKED`, `TELEGRAM_ALREADY_REGISTERED`, `MEAL_NOT_ACTIVE`, `ILLEGAL_ROLE_CHANGE`, `ILLEGAL_STATE`, `PRICE_REQUIRED` (409), `NOT_FOOD` (422), `RATE_LIMITED`, `AI_LIMIT_USER`, `AI_LIMIT_POOL` (429), `AI_NOT_CONFIGURED` (503), `AI_UNAVAILABLE`, `AI_PROVIDER_ERROR`, `STORAGE_ERROR` (502), `INTERNAL_ERROR` (500).

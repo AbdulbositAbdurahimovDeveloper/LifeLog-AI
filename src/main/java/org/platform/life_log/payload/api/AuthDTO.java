@@ -152,6 +152,63 @@ public final class AuthDTO {
     @Getter
     @Setter
     @NoArgsConstructor
+    public static class VerifyEmailDTO {
+
+        @NotBlank
+        @Size(max = 254)
+        private String email;
+
+        @NotBlank
+        @Size(max = 32)
+        private String code;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class VerifyLinkDTO {
+
+        // xatdagi havolaning token parametri
+        @NotBlank
+        @Size(max = 200)
+        private String token;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class ResendCodeDTO {
+
+        @NotBlank
+        @Size(max = 254)
+        private String email;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class CodeDTO {
+
+        @NotBlank
+        @Size(max = 32)
+        private String code;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class VerificationDTO {
+
+        // true — emailga kod yuborildi va uni kiritish kerak
+        private boolean verificationRequired;
+        // kod amal qilish muddati, soniya
+        private long expiresIn;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
     @AllArgsConstructor
     public static class TokenDTO {
 

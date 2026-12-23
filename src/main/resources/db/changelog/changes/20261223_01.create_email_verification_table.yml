@@ -1,0 +1,79 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261223-01-create-email-verification-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: email_verification
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_email_verification
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: email
+                  type: varchar(254)
+                  constraints:
+                    nullable: false
+              # tasdiqlangandan keyin app_user'ga ko'chadigan parol; NULL — parol o'zgarmaydi
+              - column:
+                  name: password_hash
+                  type: varchar(100)
+              - column:
+                  name: code_hash
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token_hash
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_email_verification_token_hash
+              - column:
+                  name: attempts
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: email_verification
+            baseColumnNames: user_id
+            constraintName: fk_email_verification_user
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: email_verification
+            indexName: idx_email_verification_user_id
+            columns:
+              - column:
+                  name: user_id
+      rollback:
+        - dropTable:
+            tableName: email_verification

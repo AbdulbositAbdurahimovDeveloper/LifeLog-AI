@@ -10,7 +10,15 @@ import org.platform.life_log.payload.api.UserDTO;
  */
 public interface AuthService {
 
-    AuthDTO.TokenDTO register(AuthDTO.RegisterDTO dto, String ip);
+    /** Akkaunt ochadi va emailga kod yuboradi; tokenlar faqat email tasdiqlangandan keyin beriladi. */
+    AuthDTO.VerificationDTO register(AuthDTO.RegisterDTO dto, String ip);
+
+    AuthDTO.TokenDTO verifyEmail(AuthDTO.VerifyEmailDTO dto, String ip);
+
+    /** Xatdagi havola tokeni bilan tasdiqlash. */
+    AuthDTO.TokenDTO verifyEmailLink(AuthDTO.VerifyLinkDTO dto, String ip);
+
+    void resendCode(AuthDTO.ResendCodeDTO dto, String ip);
 
     AuthDTO.TokenDTO login(AuthDTO.LoginDTO dto, String ip);
 
@@ -32,8 +40,10 @@ public interface AuthService {
     /** Google hisobi hech kimda yo'q bo'lsa ulaydi; band bo'lsa GOOGLE_ALREADY_REGISTERED (birlashtirish yo'q). */
     void linkGoogle(AppUser u, AuthDTO.GoogleLoginDTO dto);
 
-    /** Telegram orqali kirgan odamga email+parol qo'shadi. */
-    void setCredentials(AppUser u, AuthDTO.CredentialsDTO dto);
+    /** Telegram orqali kirgan odamga email+parol qo'shadi; email tasdiqlanmagan bo'lsa avval kod yuboriladi. */
+    AuthDTO.VerificationDTO setCredentials(AppUser u, AuthDTO.CredentialsDTO dto);
+
+    void confirmCredentials(AppUser u, AuthDTO.CodeDTO dto);
 
     /** Parol almashadi va barcha seanslarni (refresh tokenlarni) bekor qiladi. */
     void changePassword(AppUser u, AuthDTO.PasswordDTO dto);

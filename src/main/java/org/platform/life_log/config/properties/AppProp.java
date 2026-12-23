@@ -27,6 +27,7 @@ public class AppProp {
 
     private Telegram telegram = new Telegram();
     private Google google = new Google();
+    private Verification verification = new Verification();
     private Ai ai = new Ai();
     private Meal meal = new Meal();
     private Norm norm = new Norm();
@@ -55,6 +56,10 @@ public class AppProp {
             private Duration loginWindow = Duration.ofMinutes(15);
             private int registerPerIp = 5;
             private Duration registerWindow = Duration.ofHours(1);
+            // tasdiqlash xati: bitta emailga va bitta IP'dan
+            private int verifySendPerEmail = 5;
+            private int verifySendPerIp = 20;
+            private Duration verifySendWindow = Duration.ofHours(1);
             private int aiPerMinute = 10;
             private int apiPerMinute = 120;
         }
@@ -97,6 +102,18 @@ public class AppProp {
 
         // OAuth client ID (maxfiy emas); ID token'ning aud qiymati shunga teng bo'lishi shart
         private String clientId = "";
+    }
+
+    @Getter
+    @Setter
+    public static class Verification {
+
+        private String mailFrom = "";
+        private int codeLength = 6;
+        private String codeChars = "0123456789";
+        private Duration codeTtl = Duration.ofMinutes(5);
+        // bitta kodga noto'g'ri urinishlar soni; tugasa yangi kod so'raladi
+        private int maxAttempts = 5;
     }
 
     @Getter

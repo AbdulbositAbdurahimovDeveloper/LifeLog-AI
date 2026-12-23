@@ -109,6 +109,8 @@ public class AppProp {
     public static class Verification {
 
         private String mailFrom = "";
+        // resources/mail/verify-email/<nom>.html
+        private String mailTemplate = "card";
         private int codeLength = 6;
         private String codeChars = "0123456789";
         private Duration codeTtl = Duration.ofMinutes(5);

@@ -71,6 +71,9 @@ lifelog:
   verification:
     # Tasdiqlash xati kimdan ketadi (masalan: LifeLog <no-reply@example.com>)
     mail-from: ${SMTP_FROM:}
+    # Xat ko'rinishi: resources/mail/verify-email/ dagi fayl nomi (.html siz): card yoki banner. Bo'sh bo'lsa card.
+    # Shablon ichida {code}, {link}, {minutes} o'rniga kod, havola va muddat qo'yiladi
+    mail-template: ${MAIL_TEMPLATE:card}
     code-length: 6
     # Harf qo'shish kerak bo'lsa shu qatorga yoziladi
     code-chars: "0123456789"

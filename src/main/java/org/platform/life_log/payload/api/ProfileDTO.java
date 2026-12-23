@@ -66,6 +66,9 @@ public final class ProfileDTO {
         @DecimalMax("" + ProfileLimits.MAX_WEIGHT)
         private BigDecimal weightKg;
 
+        // true: weightKg yangi o'lchov (tarixga bugungi nuqta); aks holda oxirgi yozuvni to'g'rilash
+        private Boolean weightIsNew;
+
         private ActivityLevel activity;
         private Goal goal;
 

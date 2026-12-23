@@ -46,6 +46,8 @@ public class ProfileRenderer {
     public static final String REMINDER_HOURS = "rh";
     public static final String REMINDER_MINUTES = "rm";
     public static final String REMINDER_TIME = "rt";
+    public static final String WEIGHT_FIX = "wf";
+    public static final String WEIGHT_NEW = "wn";
     private static final int PICKER_ROW = 4;
 
     private static final List<String> ZONES = List.of(
@@ -64,6 +66,20 @@ public class ProfileRenderer {
             row.add(button(msg.t("profile.sex." + sex.name()), CallbackData.of(PREFIX, SEX, sex.name())));
         }
         return card(msg.t("profile.ask_sex"), onboarding, row);
+    }
+
+    /** Vazn o'zgardi: xatoni to'g'rilashmi yoki yangi o'lchovmi. Yozilgan kg tugmaning o'zida turadi. */
+    public RenderedCard weightChange(BigDecimal before, BigDecimal kg) {
+        String value = plain(kg);
+        return card(
+                msg.t("profile.weight_change", plain(before), value),
+                false,
+                new InlineKeyboardRow(button(
+                        msg.t("profile.btn.weight_fix"),
+                        CallbackData.of(PREFIX, WEIGHT_FIX, value))),
+                new InlineKeyboardRow(button(
+                        msg.t("profile.btn.weight_new"),
+                        CallbackData.of(PREFIX, WEIGHT_NEW, value))));
     }
 
     public RenderedCard activity(boolean onboarding) {

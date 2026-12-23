@@ -12,8 +12,14 @@ import org.platform.life_log.payload.records.WeightProgress;
  */
 public interface WeightService {
 
-    /** 25–300 kg; profil vazni va norma yangilanadi. Oraliqdan tashqari qiymatda IllegalArgumentException. */
+    /** Yangi o'lchov. 25–300 kg; profil vazni va norma yangilanadi. Oraliqdan tashqarida IllegalArgumentException. */
     WeightProgress log(AppUser u, BigDecimal kg);
+
+    /**
+     * Xato yozilgan vaznni to'g'rilaydi: tarixdagi oxirgi yozuv almashadi, sanasi o'zgarmaydi. Hali yozuv
+     * bo'lmasa, bu birinchi o'lchov. Normani chaqiruvchi qayta hisoblaydi. 25–300 kg.
+     */
+    void correct(AppUser u, BigDecimal kg);
 
     /** Oxirgi {@code days} kundagi barcha o'lchovlar (eskisidan yangisiga), foydalanuvchi vaqt zonasida. */
     List<WeightPoint> history(AppUser u, int days);

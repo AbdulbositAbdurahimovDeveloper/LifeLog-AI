@@ -26,7 +26,8 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 | `sex` | `MALE`/`FEMALE` |
 | `age` | 5..100 |
 | `heightCm` | 100..250 |
-| `weightKg` | 25..300 |
+| `weightKg` | 25..300; standart holatda vazn tarixidagi oxirgi yozuvni to'g'rilaydi (sanasi o'zgarmaydi) |
+| `weightIsNew` | ixtiyoriy; `true` — `weightKg` yangi o'lchov, tarixga bugungi nuqta bo'lib qo'shiladi |
 | `activity`, `goal` | enum |
 | `manualTarget` | 800..6000 kkal; qo'lda norma. `belowFloor=true` — xavfsiz chegaradan past |
 | `autoTarget` | `true` — avtomatik normaga qaytish |

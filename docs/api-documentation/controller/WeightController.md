@@ -16,7 +16,7 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 ## 1. Log weight
 
-`POST /api/v1/weight` — `{ "kg": 79.5 }` (25..300). Profil vazni va kunlik norma yangilanadi. Javob: `{ "current": 79.5, "changeSinceFirst": -0.5, "changeSince7Days": null, "newTarget": 2200 }` (`newTarget` hisoblab bo'lmasa `null`). `400 VALIDATION_FAILED` — oraliqdan tashqari.
+`POST /api/v1/weight` — `{ "kg": 79.5 }` (25..300). Doim yangi o'lchov: tarixga nuqta qo'shiladi, profil vazni va kunlik norma yangilanadi. Xato yozilgan vaznni to'g'rilash — `PATCH /me/profile` (`weightKg`). Javob: `{ "current": 79.5, "changeSinceFirst": -0.5, "changeSince7Days": null, "newTarget": 2200 }` (`newTarget` hisoblab bo'lmasa `null`). `400 VALIDATION_FAILED` — oraliqdan tashqari.
 
 ## 2. History
 

@@ -40,9 +40,7 @@ public class WeightServiceImpl implements WeightService {
     @Override
     @Transactional
     public WeightProgress log(AppUser u, BigDecimal kg) {
-        if (kg.compareTo(MIN_KG) < 0 || kg.compareTo(MAX_KG) > 0) {
-            throw new IllegalArgumentException("weight out of range");
-        }
+        requireInRange(kg);
         Instant now = Instant.now(clock);
         seedOnboardingWeight(u);
         // Avval o'qiladi, so'ng yoziladi: birinchi yozuvda "boshidan" o'zgarish null bo'lsin
@@ -69,6 +67,18 @@ public class WeightServiceImpl implements WeightService {
     }
 
     @Override
+    @Transactional
+    public void correct(AppUser u, BigDecimal kg) {
+        requireInRange(kg);
+        seedOnboardingWeight(u);
+        repository.findFirstByUserIdOrderByLoggedAtDesc(u.getId()).ifPresentOrElse(
+                last -> last.setWeightKg(kg),
+                () -> repository.save(new WeightLog(u.getId(), kg, Instant.now(clock))));
+        profileService.setWeight(u, kg);
+        log.info("Weight corrected. userId={}", u.getId());
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<WeightPoint> history(AppUser u, int days) {
         ZoneId zone = ZoneId.of(u.getTimezone());
@@ -79,7 +89,7 @@ public class WeightServiceImpl implements WeightService {
                 .toList();
     }
 
-    // Onboarding faqat profil vaznini yozadi: boshlang'ich vazn "boshidan" o'zgarish uchun baza bo'lsin
+    // Oldin profil vazni tarixga yozilmasdi: shunday eski foydalanuvchida u boshlang'ich yozuv bo'ladi
     private void seedOnboardingWeight(AppUser u) {
         if (repository.existsByUserId(u.getId())) {
             return;
@@ -90,6 +100,12 @@ public class WeightServiceImpl implements WeightService {
                     u.getId(),
                     profile.getWeightKg(),
                     profile.getUpdatedAt()));
+        }
+    }
+
+    private void requireInRange(BigDecimal kg) {
+        if (kg.compareTo(MIN_KG) < 0 || kg.compareTo(MAX_KG) > 0) {
+            throw new IllegalArgumentException("weight out of range");
         }
     }
 

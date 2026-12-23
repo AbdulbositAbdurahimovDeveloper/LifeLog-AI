@@ -71,14 +71,11 @@ public class ProfileStateHandler implements StateHandler {
                         null,
                         ProfileField.HEIGHT);
             });
-            case PROFILE_WEIGHT -> decimal(ctx, ProfileLimits.MIN_WEIGHT, ProfileLimits.MAX_WEIGHT).ifPresent(v -> {
-                profileService.setWeight(u, BigDecimal.valueOf(v).setScale(2, RoundingMode.HALF_UP));
-                flow.saved(
-                        u,
-                        ctx.chatId(),
-                        null,
-                        ProfileField.WEIGHT);
-            });
+            case PROFILE_WEIGHT -> decimal(ctx, ProfileLimits.MIN_WEIGHT, ProfileLimits.MAX_WEIGHT)
+                    .ifPresent(v -> flow.weightTyped(
+                            u,
+                            ctx.chatId(),
+                            BigDecimal.valueOf(v).setScale(2, RoundingMode.HALF_UP)));
             case PROFILE_MANUAL_TARGET -> whole(ctx, ProfileLimits.MIN_TARGET, ProfileLimits.MAX_TARGET)
                     .ifPresent(v -> manual(ctx, (int) v));
             case PROFILE_TIMEZONE -> timezone(ctx);

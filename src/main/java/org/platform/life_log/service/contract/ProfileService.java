@@ -40,6 +40,7 @@ public interface ProfileService {
 
     void setHeight(AppUser u, int heightCm);
 
+    /** Faqat profil ustuni. Tarix ham yozilishi uchun WeightService orqali chaqiriladi. */
     void setWeight(AppUser u, BigDecimal weightKg);
 
     void setActivity(AppUser u, ActivityLevel activity);

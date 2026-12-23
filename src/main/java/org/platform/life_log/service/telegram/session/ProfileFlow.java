@@ -1,5 +1,6 @@
 package org.platform.life_log.service.telegram.session;
 
+import java.math.BigDecimal;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +11,7 @@ import org.platform.life_log.enums.UserState;
 import org.platform.life_log.payload.telegram.RenderedCard;
 import org.platform.life_log.service.contract.ProfileService;
 import org.platform.life_log.service.contract.UserStateService;
+import org.platform.life_log.service.contract.WeightService;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.mapper.ProfileCardRenderer;
 import org.platform.life_log.service.telegram.mapper.ProfileRenderer;
@@ -38,6 +40,7 @@ public class ProfileFlow {
             ProfileField.GOAL);
 
     private final ProfileService profileService;
+    private final WeightService weightService;
     private final UserStateService stateService;
     private final ProfileRenderer renderer;
     private final ProfileCardRenderer cardRenderer;
@@ -183,6 +186,47 @@ public class ProfileFlow {
                     "profile.done");
             case TIMEZONE, REMINDER -> showProfile(u, chatId, messageId);
         }
+    }
+
+    /** Birinchi vazn darrov saqlanadi. O'zgarsa so'raladi: xatoni to'g'rilash va yangi o'lchov tarixda farq qiladi. */
+    public void weightTyped(AppUser u, long chatId, BigDecimal kg) {
+        UserProfile p = profileService.getOrCreate(u);
+        BigDecimal before = p.getWeightKg();
+        if (p.isOnboardingCompleted() && before != null && before.compareTo(kg) != 0) {
+            stateService.clear(u);
+            show(chatId, null, renderer.weightChange(before, kg));
+            return;
+        }
+        weightService.correct(u, kg);
+        saved(
+                u,
+                chatId,
+                null,
+                ProfileField.WEIGHT);
+    }
+
+    /** weightTyped savoliga javob. Takror bosilsa (vazn allaqachon shu) false. */
+    public boolean weightChosen(
+            AppUser u,
+            long chatId,
+            long messageId,
+            BigDecimal kg,
+            boolean isNew) {
+        BigDecimal current = profileService.getOrCreate(u).getWeightKg();
+        if (current != null && current.compareTo(kg) == 0) {
+            return false;
+        }
+        if (isNew) {
+            weightService.log(u, kg);
+        } else {
+            weightService.correct(u, kg);
+        }
+        saved(
+                u,
+                chatId,
+                messageId,
+                ProfileField.WEIGHT);
+        return true;
     }
 
     /** Onboarding tugaydi (qabul, "Keyinroq" yoki 18 yoshgacha): holat tozalanadi, yakuniy matn yuboriladi. */

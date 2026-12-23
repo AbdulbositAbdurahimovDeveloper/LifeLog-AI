@@ -33,7 +33,7 @@ public class ProfileController {
     }
 
     @PatchMapping("/profile")
-    @Operation(summary = "Update profile", description = "Only the sent fields change; the automatic calorie target is recalculated. manualTarget sets your own target (belowFloor tells if it is unsafely low); autoTarget=true returns to the automatic one. Ranges: age 5..100, height 100..250 cm, weight 25..300 kg, target 800..6000 kcal.")
+    @Operation(summary = "Update profile", description = "Only the sent fields change; the automatic calorie target is recalculated. manualTarget sets your own target (belowFloor tells if it is unsafely low); autoTarget=true returns to the automatic one. weightKg corrects the last weight entry; with weightIsNew=true it is logged as a new measurement. Ranges: age 5..100, height 100..250 cm, weight 25..300 kg, target 800..6000 kcal.")
     public ResponseEntity<ResponseDTO<?>> update(@AuthenticationPrincipal AppUser user, @Valid @RequestBody ProfileDTO.UpdateDTO dto) {
         return ResponseEntity.ok(ResponseDTO.success(profileService.update(user, dto)));
     }

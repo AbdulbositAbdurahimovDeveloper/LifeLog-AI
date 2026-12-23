@@ -22,6 +22,8 @@ public interface WeightLogRepository extends JpaRepository<WeightLog, Long> {
 
     Optional<WeightLog> findFirstByUserIdOrderByLoggedAtAsc(Long userId);
 
+    Optional<WeightLog> findFirstByUserIdOrderByLoggedAtDesc(Long userId);
+
     Optional<WeightLog> findFirstByUserIdAndLoggedAtLessThanEqualOrderByLoggedAtDesc(
             Long userId,
             Instant at);

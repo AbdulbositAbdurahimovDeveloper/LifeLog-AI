@@ -1,5 +1,6 @@
 package org.platform.life_log.service.telegram.handler.callback;
 
+import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -110,6 +111,12 @@ public class ProfileCallbackHandler implements CallbackHandler {
                     flow.showProfile(u, chatId, messageId);
                     yield null;
                 }
+                case ProfileRenderer.WEIGHT_FIX, ProfileRenderer.WEIGHT_NEW -> flow.weightChosen(
+                        u,
+                        chatId,
+                        messageId,
+                        new BigDecimal(data.arg(1)),
+                        ProfileRenderer.WEIGHT_NEW.equals(data.arg(0))) ? null : msg.t("meal.stale");
                 case ProfileRenderer.TIMEZONE -> timezone(
                         u,
                         chatId,

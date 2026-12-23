@@ -21,7 +21,7 @@ vazn va kunlik normani yuritadi. Bot interfeysi o'zbek tilida (lotin yozuvi).
   ovqatni ochib ko'rish mumkin.
   «💬 Faqat xabarni o'chirish» ovqatga tegmaydi, «🗑 Ovqatni tarixdan o'chirish» tasdiq so'rab, ovqatni tarix
   va kun hisobidan chiqaradi.
-- **Vazn.** Vazn yozib boriladi.
+- **Vazn.** Vazn yozib boriladi. Profilda vazn o'zgarsa, bot xatoni to'g'rilashmi yoki yangi o'lchovmi deb so'raydi.
 - **Profil va norma.** Jins, yosh, bo'y, vazn, faollik va maqsad kiritiladi. Kunlik norma Mifflin-St Jeor
   formulasi bilan hisoblanadi yoki qo'lda kiritiladi.
 - **Kechki xulosa.** Foydalanuvchi vaqti bilan soat 21:00 da kun natijasi rasm bilan keladi. Saqlanmagan

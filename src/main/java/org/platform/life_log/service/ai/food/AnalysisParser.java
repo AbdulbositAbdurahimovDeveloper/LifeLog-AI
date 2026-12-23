@@ -32,6 +32,9 @@ public class AnalysisParser {
 
     private static final BigDecimal MAX_GRAMS = BigDecimal.valueOf(5000);
     private static final BigDecimal MAX_KCAL_PER_100G = BigDecimal.valueOf(900);
+    private static final BigDecimal MAX_MACRO_PER_100G = BigDecimal.valueOf(100);
+    // meal_item va food_reference ustunlari: varchar(255)
+    private static final int MAX_NAME = 255;
     private static final int MAX_OPTIONS = 6;
     private static final int DEFAULT_CONFIDENCE = 50;
 
@@ -113,7 +116,7 @@ public class AnalysisParser {
         BigDecimal grams = decimalOf(node.path("grams"));
         JsonNode nutrition = node.path("per_100g");
         BigDecimal kcal = decimalOf(nutrition.path("kcal"));
-        String name = node.path("name").asString("").strip();
+        String name = nameOf(node.path("name"));
         if (name.isEmpty() || grams == null || kcal == null) {
             return null;
         }
@@ -125,10 +128,10 @@ public class AnalysisParser {
         }
         Per100g per100g = new Per100g(
                 kcal,
-                decimalOrZero(nutrition.path("protein")),
-                decimalOrZero(nutrition.path("fat")),
-                decimalOrZero(nutrition.path("carbs")));
-        String canonical = node.path("canonical_name").asString("").strip();
+                macroOf(nutrition.path("protein")),
+                macroOf(nutrition.path("fat")),
+                macroOf(nutrition.path("carbs")));
+        String canonical = nameOf(node.path("canonical_name"));
         return new FoodItemEstimate(
                 name,
                 canonical.isEmpty() ? name.toLowerCase(Locale.ROOT) : canonical,
@@ -175,9 +178,23 @@ public class AnalysisParser {
         return node.isNumber() ? node.decimalValue() : null;
     }
 
-    private static BigDecimal decimalOrZero(JsonNode node) {
+    // 100 g da 0..100 g bo'lishi shart: aks holda butun javob yaroqsiz va FoodAnalyzer AI'dan qayta so'raydi
+    private static BigDecimal macroOf(JsonNode node) {
         BigDecimal value = decimalOf(node);
-        return value == null ? BigDecimal.ZERO : value;
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (value.signum() < 0 || value.compareTo(MAX_MACRO_PER_100G) > 0) {
+            throw new AnalysisParseException("AI response has a macro out of 0..100 per 100 g");
+        }
+        return value;
+    }
+
+    private static String nameOf(JsonNode node) {
+        String name = node.asString("").strip();
+        return name.codePointCount(0, name.length()) <= MAX_NAME
+                ? name
+                : name.substring(0, name.offsetByCodePoints(0, MAX_NAME)).strip();
     }
 
     private static int confidenceOf(JsonNode node) {

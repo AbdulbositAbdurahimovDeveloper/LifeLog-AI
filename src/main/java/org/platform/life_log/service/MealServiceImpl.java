@@ -5,8 +5,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -76,7 +78,7 @@ public class MealServiceImpl implements MealService {
         meal.setMealType(mealType == null ? MealTypeResolver.resolve(local.toLocalTime()) : mealType);
         meal.setTestRun(outcome.model().candidate());
         applyModel(meal, outcome);
-        outcome.result().items().forEach(estimate -> append(meal, estimate, outcome));
+        appendAll(meal, outcome.result().items(), outcome);
         questions.replace(meal, outcome.result().questions());
         Meal saved = mealRepository.save(meal);
         log.info("Meal draft created. mealId={}, userId={}", saved.getId(), u.getId());
@@ -134,12 +136,16 @@ public class MealServiceImpl implements MealService {
         if (!positions.containsValue(asked)) {
             log.warn("AI answer has no asked item. mealId={}, position={}", mealId, asked);
         }
+        // Foydalanuvchi to'g'rilagan taomga faqat savol shu taom haqida bo'lsa tegiladi
+        Map<MealItem, FoodItemEstimate> updates = new LinkedHashMap<>();
         positions.forEach((index, position) -> {
             MealItem item = itemAt(meal, position);
             if (!item.isUserCorrected() || position == asked) {
-                applyEstimate(item, estimates.get(index), outcome);
+                updates.put(item, estimates.get(index));
             }
         });
+        Map<String, Long> references = references(List.copyOf(updates.values()), outcome);
+        updates.forEach((item, estimate) -> applyEstimate(item, estimate, references));
         applyModel(meal, outcome);
         meal.setQuestionsAsked(meal.getQuestionsAsked() + 1);
         questions.replace(meal, remap(outcome, positions));
@@ -168,7 +174,7 @@ public class MealServiceImpl implements MealService {
                 .findFirst()
                 .orElseThrow(NotFoodException::new);
         foodReferenceService.recordUserCorrection(item.getCanonicalName());
-        applyFood(item, estimate, outcome);
+        applyFood(item, estimate, references(List.of(estimate), outcome));
         item.setUserCorrected(true);
         meal.setQuestionsAsked(0);
         questions.replace(meal, remap(outcome, positions));
@@ -185,11 +191,14 @@ public class MealServiceImpl implements MealService {
         if (positions.size() == estimates.size()) {
             throw new NotFoodException();
         }
+        List<FoodItemEstimate> added = new ArrayList<>();
         for (int i = 0; i < estimates.size(); i++) {
             if (!positions.containsKey(i)) {
-                positions.put(i, append(meal, estimates.get(i), outcome));
+                added.add(estimates.get(i));
+                positions.put(i, meal.getItems().size() + added.size());
             }
         }
+        appendAll(meal, added, outcome);
         meal.setQuestionsAsked(0);
         questions.replace(meal, remap(outcome, positions));
         return meal;
@@ -289,12 +298,19 @@ public class MealServiceImpl implements MealService {
     }
 
     // Pozitsiyalar 1 dan boshlanadi va mavjud taomlardan davom etadi
-    private int append(Meal meal, FoodItemEstimate estimate, AnalysisOutcome outcome) {
-        MealItem item = new MealItem();
-        item.setPosition(meal.getItems().size() + 1);
-        applyEstimate(item, estimate, outcome);
-        meal.addItem(item);
-        return item.getPosition();
+    private void appendAll(Meal meal, List<FoodItemEstimate> estimates, AnalysisOutcome outcome) {
+        Map<String, Long> references = references(estimates, outcome);
+        for (FoodItemEstimate estimate : estimates) {
+            MealItem item = new MealItem();
+            item.setPosition(meal.getItems().size() + 1);
+            applyEstimate(item, estimate, references);
+            meal.addItem(item);
+        }
+    }
+
+    private Map<String, Long> references(List<FoodItemEstimate> estimates, AnalysisOutcome outcome) {
+        boolean fromLabel = outcome.result().kind() == InputKind.LABEL;
+        return foodReferenceService.recordAiEstimates(estimates, outcome.model().model(), fromLabel);
     }
 
     /**
@@ -334,8 +350,8 @@ public class MealServiceImpl implements MealService {
                 .toList();
     }
 
-    private void applyEstimate(MealItem item, FoodItemEstimate estimate, AnalysisOutcome outcome) {
-        applyFood(item, estimate, outcome);
+    private void applyEstimate(MealItem item, FoodItemEstimate estimate, Map<String, Long> references) {
+        applyFood(item, estimate, references);
         if (item.getGramsSource() != GramsSource.USER) {
             item.setGrams(estimate.grams());
             item.setGramsSource(estimate.gramsSource());
@@ -344,14 +360,12 @@ public class MealServiceImpl implements MealService {
     }
 
     // Grammga tegmaydi
-    private void applyFood(MealItem item, FoodItemEstimate estimate, AnalysisOutcome outcome) {
+    private void applyFood(MealItem item, FoodItemEstimate estimate, Map<String, Long> references) {
         item.setName(estimate.name());
         item.setCanonicalName(estimate.canonicalName());
         applyPer100(item, estimate.per100g());
         item.setIdentificationConfidence(estimate.identificationConfidence());
-        boolean fromLabel = outcome.result().kind() == InputKind.LABEL;
-        Long referenceId = foodReferenceService.recordAiEstimate(estimate, outcome.model().model(), fromLabel);
-        item.setFoodReference(foodReferenceRepository.getReferenceById(referenceId));
+        item.setFoodReference(foodReferenceRepository.getReferenceById(references.get(estimate.canonicalName())));
     }
 
     private void applyPer100(MealItem item, Per100g per100g) {

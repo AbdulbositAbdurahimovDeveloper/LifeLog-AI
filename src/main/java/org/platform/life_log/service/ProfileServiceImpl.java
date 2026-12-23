@@ -151,9 +151,8 @@ public class ProfileServiceImpl implements ProfileService {
     // Tranzaksiyada yuklanadi: o'zgarishlar dirty checking bilan yoziladi, AppUser nusxasi saqlanmaydi
     private UserProfile load(AppUser u) {
         return profileRepository.findByUserId(u.getId()).orElseGet(() -> {
-            UserProfile p = new UserProfile();
-            p.setUserId(u.getId());
-            return profileRepository.save(p);
+            profileRepository.insertIfAbsent(u.getId());
+            return profileRepository.findByUserId(u.getId()).orElseThrow();
         });
     }
 

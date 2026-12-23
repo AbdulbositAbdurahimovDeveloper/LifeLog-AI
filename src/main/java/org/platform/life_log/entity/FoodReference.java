@@ -17,6 +17,9 @@ import org.platform.life_log.enums.FoodSource;
 /**
  * Created by: Abdulbosit
  * DateTime: 12/6/26 23:00
+ *
+ * O'zimizning taomlar bazamiz: hozircha faqat yig'iladi, kaloriya hisobida ishlatilmaydi. Har ovqatni AI alohida
+ * baholaydi va qiymatlar meal_item'da turadi. Kelajakda tekshirilgan yozuvlar AI o'rnida ishlatilishi mumkin.
  */
 @Getter
 @Setter

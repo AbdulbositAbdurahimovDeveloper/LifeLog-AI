@@ -1,5 +1,7 @@
 package org.platform.life_log.service.contract;
 
+import java.util.List;
+import java.util.Map;
 import org.platform.life_log.payload.ai.food.FoodItemEstimate;
 
 /**
@@ -8,7 +10,8 @@ import org.platform.life_log.payload.ai.food.FoodItemEstimate;
  */
 public interface FoodReferenceService {
 
-    Long recordAiEstimate(FoodItemEstimate e, String model, boolean fromLabel);
+    /** Har taomni yozadi yoki sanog'ini oshiradi. Natija: canonicalName -> yozuv id. */
+    Map<String, Long> recordAiEstimates(List<FoodItemEstimate> estimates, String model, boolean fromLabel);
 
     void recordUserCorrection(String canonicalName);
 }

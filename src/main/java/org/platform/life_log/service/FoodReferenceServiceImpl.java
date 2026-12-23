@@ -1,10 +1,12 @@
 package org.platform.life_log.service;
 
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.platform.life_log.entity.FoodReference;
 import org.platform.life_log.enums.FoodSource;
 import org.platform.life_log.payload.ai.food.FoodItemEstimate;
-import org.platform.life_log.payload.ai.food.Per100g;
 import org.platform.life_log.repository.FoodReferenceRepository;
 import org.platform.life_log.service.contract.FoodReferenceService;
 import org.springframework.stereotype.Service;
@@ -20,44 +22,33 @@ public class FoodReferenceServiceImpl implements FoodReferenceService {
 
     private final FoodReferenceRepository foodReferenceRepository;
 
-    // shortcut: find-then-insert poygada uk_food_reference_canonical_name'ga tushishi mumkin;
-    // bot har foydalanuvchini ketma-ket qayta ishlaydi, parallel bo'lsa qulf qo'shiladi
+    // Nom tartibida: bir xil taomli ikki ovqat turli tartibda yozilsa, tranzaksiyalar bir-birini kutib qolardi
     @Override
     @Transactional
-    public Long recordAiEstimate(FoodItemEstimate e, String model, boolean fromLabel) {
-        FoodReference ref = foodReferenceRepository.findByCanonicalName(e.canonicalName())
-                .orElseGet(() -> create(e, fromLabel));
-        if (ref.getId() != null && fromLabel) {
-            applyPer100(ref, e.per100g());
-            ref.setSource(FoodSource.LABEL);
-            ref.setTrusted(true);
-        }
-        ref.setTimesUsed(ref.getTimesUsed() + 1);
-        ref.setLastModel(model);
-        return foodReferenceRepository.save(ref).getId();
+    public Map<String, Long> recordAiEstimates(List<FoodItemEstimate> estimates, String model, boolean fromLabel) {
+        Map<String, Long> ids = new HashMap<>();
+        estimates.stream()
+                .sorted(Comparator.comparing(FoodItemEstimate::canonicalName))
+                .forEach(e -> ids.put(e.canonicalName(), upsert(e, model, fromLabel)));
+        return ids;
     }
 
     @Override
     @Transactional
     public void recordUserCorrection(String canonicalName) {
-        foodReferenceRepository.findByCanonicalName(canonicalName)
-                .ifPresent(ref -> ref.setUserCorrectedCount(ref.getUserCorrectedCount() + 1));
+        foodReferenceRepository.incrementUserCorrected(canonicalName);
     }
 
-    private FoodReference create(FoodItemEstimate e, boolean fromLabel) {
-        FoodReference ref = new FoodReference();
-        ref.setCanonicalName(e.canonicalName());
-        ref.setDisplayName(e.name());
-        ref.setSource(fromLabel ? FoodSource.LABEL : FoodSource.AI);
-        ref.setTrusted(fromLabel);
-        applyPer100(ref, e.per100g());
-        return ref;
-    }
-
-    private void applyPer100(FoodReference ref, Per100g per100g) {
-        ref.setKcalPer100(per100g.kcal());
-        ref.setProteinPer100(per100g.protein());
-        ref.setFatPer100(per100g.fat());
-        ref.setCarbsPer100(per100g.carbs());
+    private Long upsert(FoodItemEstimate e, String model, boolean fromLabel) {
+        return foodReferenceRepository.upsert(
+                e.canonicalName(),
+                e.name(),
+                e.per100g().kcal(),
+                e.per100g().protein(),
+                e.per100g().fat(),
+                e.per100g().carbs(),
+                (fromLabel ? FoodSource.LABEL : FoodSource.AI).name(),
+                fromLabel,
+                model);
     }
 }

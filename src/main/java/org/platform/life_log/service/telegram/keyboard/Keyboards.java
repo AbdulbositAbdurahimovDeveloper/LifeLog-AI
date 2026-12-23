@@ -106,7 +106,28 @@ public class Keyboards {
                 .build();
     }
 
-    /** Tarixda ochilgan ovqat xabarini yopadi: faqat xabar o'chadi, ovqat saqlanganicha qoladi. */
+    /**
+     * Tarixda ochilgan ovqat: xabarning o'zini yoki ovqatni tarixdan o'chirish. listId: kun kartasi xabari, ovqat
+     * o'chirilgach yangilanadi.
+     */
+    public InlineKeyboardMarkup historyMeal(long mealId, long listId) {
+        return InlineKeyboardMarkup.builder()
+                .keyboardRow(new InlineKeyboardRow(button(msg.t("history.close"), CallbackData.of(HISTORY, "x"))))
+                .keyboardRow(new InlineKeyboardRow(ButtonStyle.danger(
+                        button(msg.t("history.delete"), CallbackData.of(HISTORY, "a", mealId, listId)))))
+                .build();
+    }
+
+    public InlineKeyboardMarkup historyMealDelete(long mealId, long listId) {
+        return InlineKeyboardMarkup.builder()
+                .keyboardRow(new InlineKeyboardRow(ButtonStyle.danger(
+                        button(msg.t("history.delete_yes"), CallbackData.of(HISTORY, "r", mealId, listId)))))
+                .keyboardRow(new InlineKeyboardRow(
+                        button(msg.t("history.delete_no"), CallbackData.of(HISTORY, "k", mealId, listId))))
+                .build();
+    }
+
+    /** Faqat xabar o'chadi, ovqat va kun hisobi o'zgarmaydi. */
     public InlineKeyboardMarkup closeMessage() {
         return InlineKeyboardMarkup.builder()
                 .keyboardRow(new InlineKeyboardRow(button(msg.t("history.close"), CallbackData.of(HISTORY, "x"))))

@@ -19,7 +19,8 @@ vazn va kunlik normani yuritadi. Bot interfeysi o'zbek tilida (lotin yozuvi).
   16–22 kechki ovqat, qolgan vaqt gazak.
 - **Bugun / Hafta / Tarix.** Kun kartasi rasm ko'rinishida chiqadi. Tarixda kunlar orasida yurish,
   ovqatni ochib ko'rish mumkin.
-  Ochilgan ovqat xabarini «🗑 Xabarni o'chirish» bilan yopsa bo'ladi: ovqatning o'zi saqlanib qoladi.
+  «💬 Faqat xabarni o'chirish» ovqatga tegmaydi, «🗑 Ovqatni tarixdan o'chirish» tasdiq so'rab, ovqatni tarix
+  va kun hisobidan chiqaradi.
 - **Vazn.** Vazn yozib boriladi.
 - **Profil va norma.** Jins, yosh, bo'y, vazn, faollik va maqsad kiritiladi. Kunlik norma Mifflin-St Jeor
   formulasi bilan hisoblanadi yoki qo'lda kiritiladi.

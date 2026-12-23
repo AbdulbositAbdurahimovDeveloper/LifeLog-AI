@@ -9,6 +9,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Meal;
+import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.exception.ErrorMessageException;
 import org.platform.life_log.exception.NotFoodException;
 import org.platform.life_log.mapper.MealMapper;
@@ -124,7 +125,9 @@ public class MealApiServiceImpl implements MealApiService {
 
     @Override
     public MealDTO.ResponseDTO cancel(AppUser u, long id) {
-        return mapper.toDTO(mealService.cancel(u, id), mealAi);
+        MealStatus status = mealService.get(u, id).getStatus();
+        boolean saved = status == MealStatus.SAVED || status == MealStatus.DELETED;
+        return mapper.toDTO(saved ? mealService.delete(u, id) : mealService.cancel(u, id), mealAi);
     }
 
     @Override

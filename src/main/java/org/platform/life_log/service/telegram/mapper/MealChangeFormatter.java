@@ -61,6 +61,19 @@ public class MealChangeFormatter {
                 zone);
     }
 
+    /** after: o'chirilgandan keyingi kun (shu ovqatsiz). */
+    public String deleted(Meal meal, DaySummary after, LocalDate today, ZoneId zone) {
+        int kcal = NutritionCalculator.totals(meal.getItems()).kcal();
+        return render(
+                "meal.change.deleted_title",
+                "meal.change.removed",
+                meal,
+                after.totals().kcal() + kcal,
+                after,
+                today,
+                zone);
+    }
+
     private String render(
             String titleKey,
             String changeKey,

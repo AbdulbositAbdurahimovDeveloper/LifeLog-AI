@@ -50,7 +50,11 @@ public interface MealService {
 
     Meal confirm(AppUser u, long mealId);
 
+    /** Faqat qoralama: eski kartadagi "Bekor qilish" saqlangan ovqatni o'chirmaydi. */
     Meal cancel(AppUser u, long mealId);
+
+    /** Saqlangan ovqat tarix va kun hisobidan chiqadi, bazada DELETED bo'lib qoladi. */
+    Meal delete(AppUser u, long mealId);
 
     int expireDrafts(Instant now);
 }

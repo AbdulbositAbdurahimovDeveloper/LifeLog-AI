@@ -127,7 +127,7 @@ public class MealController {
     }
 
     @PostMapping("/{id}/cancel")
-    @Operation(summary = "Cancel the meal", description = "Cancels the draft or removes the saved meal from the day.")
+    @Operation(summary = "Cancel the meal", description = "Cancels a draft (CANCELLED) or removes a saved meal from the history and the day's totals (DELETED).")
     public ResponseEntity<ResponseDTO<?>> cancel(
             @AuthenticationPrincipal AppUser user,
             @Parameter(description = "Meal id", example = "42") @PathVariable long id) {

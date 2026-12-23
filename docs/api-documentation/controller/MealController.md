@@ -19,7 +19,7 @@ Botdagi ovqat oqimining web varianti: rasm/matn → AI tahlil → savollar → t
 | DELETE | `/api/v1/meals/{id}/items/{position}` | token | Taomni o'chirish |
 | PATCH | `/api/v1/meals/{id}` | token | Ovqat turini o'zgartirish |
 | POST | `/api/v1/meals/{id}/confirm` | token | Tasdiqlash (kunga qo'shiladi) |
-| POST | `/api/v1/meals/{id}/cancel` | token | Bekor qilish |
+| POST | `/api/v1/meals/{id}/cancel` | token | Qoralamani bekor qilish yoki saqlangan ovqatni o'chirish |
 | GET | `/api/v1/meals/{id}/photos` | token | Rasmlarning vaqtinchalik havolalari |
 
 Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato formati va umumiy qoidalar — `AuthController.md`.
@@ -85,7 +85,7 @@ curl -X POST 'http://localhost:8080/api/v1/meals' -H 'Authorization: Bearer <acc
 
 ## 9. Confirm / cancel
 
-`POST /api/v1/meals/{id}/confirm` — qoralama saqlanadi va kun jamiga qo'shiladi. `POST /api/v1/meals/{id}/cancel` — qoralama yoki saqlangan ovqat bekor qilinadi. Holat mos kelmasa `409 MEAL_NOT_ACTIVE`.
+`POST /api/v1/meals/{id}/confirm` — qoralama saqlanadi va kun jamiga qo'shiladi. `POST /api/v1/meals/{id}/cancel` — qoralama bekor qilinadi (`CANCELLED`), saqlangan ovqat tarix va kun jamidan o'chiriladi (`DELETED`); takror yuborilsa ham `200`. Qaytarish yo'q, shuning uchun saqlangan ovqatda foydalanuvchidan tasdiq so'rang. Holat mos kelmasa `409 MEAL_NOT_ACTIVE`.
 
 ## 10. Photos
 

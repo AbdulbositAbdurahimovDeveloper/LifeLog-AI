@@ -29,6 +29,7 @@ public interface MealMapper {
     @Mapping(target = "confidence", expression = "java(NutritionCalculator.confidence(item.getIdentificationConfidence(), item.getPortionConfidence()))")
     MealDTO.ItemDTO toDTO(MealItem item);
 
+    @Mapping(target = "optionLabels", expression = "java(question.optionLabels())")
     @Mapping(target = "key", expression = "java(MealAiService.questionKey(meal))")
     MealDTO.QuestionDTO toDTO(AiQuestion question, Meal meal);
 }

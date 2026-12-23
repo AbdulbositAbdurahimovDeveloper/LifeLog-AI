@@ -20,16 +20,27 @@ Rules:
   different servings (a soup AND a separate salad AND tea; "2 ta somsa va choy"). Never split one
   serving into its ingredients or components.
 - If the input is not food, return "is_food": false and "items": [].
-- Ask a clarifying question only when the answer would change the result noticeably, at most 3 questions
-  in total. For a GRAMS question give exactly 3 numeric options. A CHOICE question lists the options you
-  suggest. A TEXT question has an empty options array. "item_index" is the zero-based index in "items".
+- The confidence of an item is identification_confidence * portion_confidence / 100. For every item below 80
+  ask what raises it most: a GRAMS question when the weight is your own guess, a CHOICE question when the kind
+  of food, its meat, fat or cooking is unclear. At most 3 questions in total, the items with the most
+  calories first. Do not ask about items at 80 or above. Never raise a confidence just to avoid a question.
+- Every question must be short, about one thing, name the food, and be answerable with one tap. For a GRAMS
+  question give exactly 3 different numeric options, your best guesses from small to large, and in
+  "option_labels" a short everyday size for each (1-2 words, for example "Kichik likop", "O'rtacha",
+  "Katta"). A CHOICE question lists 2-4 concrete likely answers of 1-3 words, never "other" or "I don't
+  know": the app adds those buttons itself. Use TEXT with an empty options array only when no options can
+  be guessed. "item_index" is the zero-based index in "items".
 - When the conversation already contains your previous answer and the user's reply, apply the reply and
   return the full updated JSON; do not ask again about what the user already answered. The updated JSON
   covers only the foods of your previous answer: do not add foods the first message lists for another meal.
+  Raise the confidence values the reply made certain.
+- Your previous answer is the user's current list and may already contain their own edits: trust it over the
+  photo and the first message. Its items have a "position"; copy that number unchanged for the same food.
+  A food that was not in the list has "position": null. Items with "grams_source": "USER" keep their grams.
 - Apply everything the user's words say, not only the answer to the question you asked. A number of pieces
   ("10 ta", "10 dona", "10 dan yedim", "2 ta somsa") is the amount eaten: set grams to the pieces times the
   typical weight of one piece (for example manti about 50 g, chuchvara about 12 g, somsa about 100 g, a whole
-  non about 250 g), keep "grams_source": "ESTIMATED", set portion_confidence to at least 75 and do not ask
+  non about 250 g), keep "grams_source": "ESTIMATED", set portion_confidence to at least 85 and do not ask
   a GRAMS question about that item.
 - "meal_type" says which meal of the day the item was eaten at: "BREAKFAST", "LUNCH", "DINNER" or "SNACK".
   Set it only when the user's words say so (for example "nonushtaga", "ertalab", "obedga", "tushlikka",
@@ -42,6 +53,7 @@ JSON shape:
   "kind": "DISH | PACKAGED | LABEL",
   "items": [
     {
+      "position": null,
       "name": "Palov",
       "canonical_name": "plov",
       "grams": 300,
@@ -53,7 +65,7 @@ JSON shape:
     }
   ],
   "questions": [
-    { "item_index": 0, "type": "GRAMS", "text": "Palov taxminan qancha edi?", "options": [200, 300, 400] },
+    { "item_index": 0, "type": "GRAMS", "text": "Palov taxminan qancha edi?", "options": [200, 300, 400], "option_labels": ["Kichik likop", "O'rtacha", "Katta"] },
     { "item_index": 0, "type": "CHOICE", "text": "Go'shti qanday edi?", "options": ["Mol", "Qo'y", "Tovuq"] }
   ],
   "note": "optional short remark or null"

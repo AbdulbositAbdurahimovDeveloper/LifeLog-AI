@@ -72,6 +72,7 @@ public class Meal extends AbsLongEntity {
     @Column(columnDefinition = "text")
     private String note;
 
+    // Hozirgi taomlar va savollar AI javobi shaklida (MealQuestions yozadi)
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private String aiRawResponse;
@@ -84,9 +85,13 @@ public class Meal extends AbsLongEntity {
     @Column(nullable = false)
     private int questionIndex;
 
-    // AI qayta chaqirilgan aniqlashtirish bosqichlari soni
+    // Savollar to'plami raqami: taomlar ro'yxati yoki savollar yangilanganda oshadi (savol kaliti shundan)
     @Column(nullable = false)
     private int clarificationRound;
+
+    // Oxirgi qo'shish yoki nom o'zgartirishdan beri javob berilgan yoki o'tkazilgan savollar soni
+    @Column(nullable = false)
+    private int questionsAsked;
 
     private Long botMessageId;
 

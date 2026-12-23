@@ -19,10 +19,10 @@ public interface MealAiService {
      */
     List<Meal> draft(AppUser u, List<StoredPhoto> photos, String text);
 
-    /** Javob berilmagan joriy savol: savollar ai_raw_response'dan olinadi. */
+    /** Javob berilmagan joriy savol: ishonchi past taom haqida, chegaragacha (lifelog.meal.max-questions). */
     Optional<AiQuestion> currentQuestion(Meal meal);
 
-    /** Savol kaliti: aniqlashtirish raundi * 100 + savol indeksi. Eskirgan javobni aniqlash uchun. */
+    /** Savol kaliti: savollar to'plami raqami * 100 + savol indeksi. Eskirgan javobni aniqlash uchun. */
     static int questionKey(Meal meal) {
         return meal.getClarificationRound() * 100 + meal.getQuestionIndex();
     }
@@ -30,8 +30,8 @@ public interface MealAiService {
     /** Faol ovqatning savoli, agar key hali joriy bo'lsa va savolning taomi mavjud bo'lsa; aks holda bo'sh. */
     Optional<AiQuestion> activeQuestion(Meal meal, int key);
 
-    /** Javob AI chaqiruvini talab qiladimi (gramm javobi va tugagan raundlarda yo'q). */
-    boolean needsAi(Meal meal, AiQuestion question);
+    /** Javob AI chaqiruvini talab qiladimi (gramm javobida yo'q). */
+    boolean needsAi(AiQuestion question);
 
     /**
      * Savolga javobni qo'llaydi va keyingi savolga o'tadi. Gramm savoli uchun yaroqsiz raqamda
@@ -39,9 +39,9 @@ public interface MealAiService {
      */
     Meal answer(AppUser u, Meal meal, AiQuestion question, String answer);
 
-    /** Taom nomini AI orqali qayta baholaydi (name + ", 100 g"). Ovqat topilmasa NotFoodException. */
+    /** Taom nomini AI orqali qayta baholaydi va savollarni yangilaydi. Ovqat topilmasa NotFoodException. */
     Meal renameItem(AppUser u, long mealId, int pos, String name);
 
-    /** Matndan yangi taomlarni qo'shadi. Ovqat topilmasa NotFoodException. */
+    /** Matndan yangi taomlarni qo'shadi va savollarni yangilaydi. Ovqat topilmasa NotFoodException. */
     Meal addItems(AppUser u, long mealId, String text);
 }

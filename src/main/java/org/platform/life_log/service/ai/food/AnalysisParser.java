@@ -137,7 +137,8 @@ public class AnalysisParser {
                 per100g,
                 confidenceOf(node.path("identification_confidence")),
                 confidenceOf(node.path("portion_confidence")),
-                enumOf(MealType.class, node.path("meal_type"), null));
+                enumOf(MealType.class, node.path("meal_type"), null),
+                node.path("position").isInt() ? node.path("position").asInt() : null);
     }
 
     private AiQuestion parseQuestion(JsonNode node, Map<Integer, Integer> indexMap) {
@@ -148,12 +149,16 @@ public class AnalysisParser {
             return null;
         }
         List<String> options = new ArrayList<>();
+        List<String> sizes = new ArrayList<>();
+        int index = 0;
         for (JsonNode option : node.path("options")) {
             if (options.size() < MAX_OPTIONS && (option.isNumber() || option.isString())) {
                 options.add(option.asString());
+                sizes.add(node.path("option_labels").path(index).asString("").strip());
             }
+            index++;
         }
-        return new AiQuestion(itemIndex, type, text, options);
+        return new AiQuestion(itemIndex, type, text, options, sizes);
     }
 
     // kod to'siqlari (```) va ortiqcha matn: eng tashqi {...} olinadi

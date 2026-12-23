@@ -81,7 +81,9 @@ public class AppProp {
 
         private int maxPhotos = 5;
         private Duration albumWait = Duration.ofSeconds(2);
-        private int maxClarificationRounds = 2;
+        // ishonch shundan past taom haqida savol beriladi (foiz)
+        private int minConfidence = 80;
+        private int maxQuestions = 3;
         private Duration draftTtl = Duration.ofHours(24);
     }
 

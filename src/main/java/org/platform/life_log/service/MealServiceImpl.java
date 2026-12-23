@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -22,13 +23,17 @@ import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.MealType;
 import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
+import org.platform.life_log.exception.NotFoodException;
+import org.platform.life_log.payload.ai.food.AiQuestion;
 import org.platform.life_log.payload.ai.food.AnalysisOutcome;
 import org.platform.life_log.payload.ai.food.FoodItemEstimate;
 import org.platform.life_log.payload.ai.food.Per100g;
 import org.platform.life_log.repository.FoodReferenceRepository;
 import org.platform.life_log.repository.MealRepository;
 import org.platform.life_log.service.contract.FoodReferenceService;
+import org.platform.life_log.service.contract.MealAiService;
 import org.platform.life_log.service.contract.MealService;
+import org.platform.life_log.service.meal.MealQuestions;
 import org.platform.life_log.service.meal.MealTypeResolver;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,11 +48,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class MealServiceImpl implements MealService {
 
     private static final Set<MealStatus> EDITABLE = EnumSet.of(MealStatus.DRAFT, MealStatus.SAVED);
-    private static final BigDecimal FULL_PORTION = BigDecimal.valueOf(100);
 
     private final MealRepository mealRepository;
     private final FoodReferenceRepository foodReferenceRepository;
     private final FoodReferenceService foodReferenceService;
+    private final MealQuestions questions;
     private final AppProp appProp;
     private final Clock clock;
 
@@ -70,8 +75,9 @@ public class MealServiceImpl implements MealService {
         meal.setLocalDate(local.toLocalDate());
         meal.setMealType(mealType == null ? MealTypeResolver.resolve(local.toLocalTime()) : mealType);
         meal.setTestRun(outcome.model().candidate());
-        applyOutcomeMeta(meal, outcome);
-        appendItems(meal, outcome);
+        applyModel(meal, outcome);
+        outcome.result().items().forEach(estimate -> append(meal, estimate, outcome));
+        questions.replace(meal, outcome.result().questions());
         Meal saved = mealRepository.save(meal);
         log.info("Meal draft created. mealId={}, userId={}", saved.getId(), u.getId());
         return saved;
@@ -101,6 +107,7 @@ public class MealServiceImpl implements MealService {
         item.setPortionConfidence(100);
         if (correction) {
             item.setUserCorrected(true);
+            questions.skipNeedless(meal);
         }
         return meal;
     }
@@ -109,51 +116,82 @@ public class MealServiceImpl implements MealService {
     @Transactional
     public Meal advanceQuestion(AppUser u, long mealId) {
         Meal meal = loadEditable(u, mealId);
-        meal.setQuestionIndex(meal.getQuestionIndex() + 1);
+        questions.advance(meal);
         return meal;
     }
 
     @Override
     @Transactional
-    public Meal replaceItems(AppUser u, long mealId, AnalysisOutcome outcome) {
+    public Meal applyAnswer(AppUser u, long mealId, int questionKey, AnalysisOutcome outcome) {
         Meal meal = loadEditable(u, mealId);
-        Map<String, BigDecimal> userGrams = new HashMap<>();
-        meal.getItems().stream()
-                .filter(item -> item.getGramsSource() == GramsSource.USER)
-                .forEach(item -> userGrams.put(item.getCanonicalName(), item.getGrams()));
-        meal.getItems().clear();
-        appendItems(meal, outcome);
-        meal.getItems().forEach(item -> keepUserGrams(item, userGrams));
-        meal.setClarificationRound(meal.getClarificationRound() + 1);
-        meal.setQuestionIndex(0);
-        applyOutcomeMeta(meal, outcome);
+        if (MealAiService.questionKey(meal) != questionKey) {
+            log.info("Answer dropped, meal changed meanwhile. mealId={}", mealId);
+            return meal;
+        }
+        int asked = questions.current(meal).map(q -> q.itemIndex() + 1).orElse(0);
+        List<FoodItemEstimate> estimates = outcome.result().items();
+        Map<Integer, Integer> positions = positions(meal, estimates, true);
+        if (!positions.containsValue(asked)) {
+            log.warn("AI answer has no asked item. mealId={}, position={}", mealId, asked);
+        }
+        positions.forEach((index, position) -> {
+            MealItem item = itemAt(meal, position);
+            if (!item.isUserCorrected() || position == asked) {
+                applyEstimate(item, estimates.get(index), outcome);
+            }
+        });
+        applyModel(meal, outcome);
+        meal.setQuestionsAsked(meal.getQuestionsAsked() + 1);
+        questions.replace(meal, remap(outcome, positions));
         return meal;
     }
 
     @Override
     @Transactional
-    public Meal renameItem(AppUser u, long mealId, int position, AnalysisOutcome per100Source) {
-        Meal meal = loadEditable(u, mealId);
+    public Meal renameItem(
+            AppUser u,
+            long mealId,
+            int position,
+            int round,
+            AnalysisOutcome outcome) {
+        Meal meal = loadUnchanged(u, mealId, round);
         MealItem item = itemAt(meal, position);
-        FoodItemEstimate estimate = per100Source.result().items().stream()
+        List<FoodItemEstimate> estimates = outcome.result().items();
+        Map<Integer, Integer> positions = positions(meal, estimates, false);
+        // AI butun ro'yxat o'rniga faqat shu taomni qaytarishi mumkin
+        if (estimates.size() == 1) {
+            positions = Map.of(0, position);
+        }
+        FoodItemEstimate estimate = positions.entrySet().stream()
+                .filter(e -> e.getValue() == position)
+                .map(e -> estimates.get(e.getKey()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No item in per100 source"));
-        String oldCanonicalName = item.getCanonicalName();
-        item.setName(estimate.name());
-        item.setCanonicalName(estimate.canonicalName());
-        applyPer100(item, estimate.per100g());
+                .orElseThrow(NotFoodException::new);
+        foodReferenceService.recordUserCorrection(item.getCanonicalName());
+        applyFood(item, estimate, outcome);
         item.setUserCorrected(true);
-        foodReferenceService.recordUserCorrection(oldCanonicalName);
-        Long referenceId = foodReferenceService.recordAiEstimate(estimate, per100Source.model().model(), false);
-        item.setFoodReference(foodReferenceRepository.getReferenceById(referenceId));
+        meal.setQuestionsAsked(0);
+        questions.replace(meal, remap(outcome, positions));
         return meal;
     }
 
     @Override
     @Transactional
-    public Meal addItems(AppUser u, long mealId, AnalysisOutcome outcome) {
-        Meal meal = loadEditable(u, mealId);
-        appendItems(meal, outcome);
+    public Meal addItems(AppUser u, long mealId, int round, AnalysisOutcome outcome) {
+        Meal meal = loadUnchanged(u, mealId, round);
+        List<FoodItemEstimate> estimates = outcome.result().items();
+        // Nom bo'yicha faqat butun ro'yxat qaytganda: aks holda "yana bitta non" eski non deb olinadi
+        Map<Integer, Integer> positions = positions(meal, estimates, estimates.size() > meal.getItems().size());
+        if (positions.size() == estimates.size()) {
+            throw new NotFoodException();
+        }
+        for (int i = 0; i < estimates.size(); i++) {
+            if (!positions.containsKey(i)) {
+                positions.put(i, append(meal, estimates.get(i), outcome));
+            }
+        }
+        meal.setQuestionsAsked(0);
+        questions.replace(meal, remap(outcome, positions));
         return meal;
     }
 
@@ -166,6 +204,7 @@ public class MealServiceImpl implements MealService {
         for (MealItem item : meal.getItems()) {
             item.setPosition(next++);
         }
+        questions.itemRemoved(meal, position);
         return meal;
     }
 
@@ -209,6 +248,15 @@ public class MealServiceImpl implements MealService {
         return meal;
     }
 
+    // AI ishlayotganda ro'yxat o'zgargan bo'lsa javobdagi raqamlar boshqa taomga tushishi mumkin
+    private Meal loadUnchanged(AppUser u, long mealId, int round) {
+        Meal meal = loadEditable(u, mealId);
+        if (meal.getClarificationRound() != round) {
+            throw new MealNotActiveException(mealId, meal.getStatus());
+        }
+        return meal;
+    }
+
     private Meal transition(AppUser u, long mealId, MealStatus from, MealStatus to) {
         Meal meal = load(u, mealId);
         if (meal.getStatus() == to) {
@@ -229,39 +277,75 @@ public class MealServiceImpl implements MealService {
                 .orElseThrow(() -> new IllegalArgumentException("No item at position " + position));
     }
 
-    private void applyOutcomeMeta(Meal meal, AnalysisOutcome outcome) {
-        meal.setAiRawResponse(outcome.result().rawJson());
+    private void applyModel(Meal meal, AnalysisOutcome outcome) {
         meal.setProvider(outcome.model().provider());
         meal.setModel(outcome.model().model());
     }
 
     // Pozitsiyalar 1 dan boshlanadi va mavjud taomlardan davom etadi
-    private void appendItems(Meal meal, AnalysisOutcome outcome) {
-        boolean fromLabel = outcome.result().kind() == InputKind.LABEL;
-        int position = meal.getItems().size() + 1;
-        for (FoodItemEstimate estimate : outcome.result().items()) {
-            MealItem item = new MealItem();
-            item.setPosition(position++);
-            item.setName(estimate.name());
-            item.setCanonicalName(estimate.canonicalName());
+    private int append(Meal meal, FoodItemEstimate estimate, AnalysisOutcome outcome) {
+        MealItem item = new MealItem();
+        item.setPosition(meal.getItems().size() + 1);
+        applyEstimate(item, estimate, outcome);
+        meal.addItem(item);
+        return item.getPosition();
+    }
+
+    /**
+     * AI javobidagi taom indeksi -> ro'yxatdagi position: raqami bo'yicha, byName bo'lsa qolganlari nomi bo'yicha.
+     * Ro'yxatda topilmagan taomlar natijaga kirmaydi.
+     */
+    private Map<Integer, Integer> positions(Meal meal, List<FoodItemEstimate> estimates, boolean byName) {
+        Map<Integer, Integer> found = new HashMap<>();
+        for (int i = 0; i < estimates.size(); i++) {
+            Integer position = estimates.get(i).position();
+            if (position != null
+                    && position >= 1
+                    && position <= meal.getItems().size()
+                    && !found.containsValue(position)) {
+                found.put(i, position);
+            }
+        }
+        for (int i = 0; byName && i < estimates.size(); i++) {
+            String name = estimates.get(i).canonicalName();
+            if (!found.containsKey(i)) {
+                int index = i;
+                meal.getItems().stream()
+                        .filter(item -> item.getCanonicalName().equals(name))
+                        .map(MealItem::getPosition)
+                        .filter(position -> !found.containsValue(position))
+                        .findFirst()
+                        .ifPresent(position -> found.put(index, position));
+            }
+        }
+        return found;
+    }
+
+    private List<AiQuestion> remap(AnalysisOutcome outcome, Map<Integer, Integer> positions) {
+        return outcome.result().questions().stream()
+                .filter(q -> positions.containsKey(q.itemIndex()))
+                .map(q -> q.withItemIndex(positions.get(q.itemIndex()) - 1))
+                .toList();
+    }
+
+    private void applyEstimate(MealItem item, FoodItemEstimate estimate, AnalysisOutcome outcome) {
+        applyFood(item, estimate, outcome);
+        if (item.getGramsSource() != GramsSource.USER) {
             item.setGrams(estimate.grams());
             item.setGramsSource(estimate.gramsSource());
-            applyPer100(item, estimate.per100g());
-            item.setIdentificationConfidence(estimate.identificationConfidence());
             item.setPortionConfidence(estimate.portionConfidence());
-            Long referenceId = foodReferenceService.recordAiEstimate(estimate, outcome.model().model(), fromLabel);
-            item.setFoodReference(foodReferenceRepository.getReferenceById(referenceId));
-            meal.addItem(item);
         }
     }
 
-    private void keepUserGrams(MealItem item, Map<String, BigDecimal> userGrams) {
-        BigDecimal grams = userGrams.get(item.getCanonicalName());
-        if (grams != null) {
-            item.setGrams(grams);
-            item.setGramsSource(GramsSource.USER);
-            item.setPortionConfidence(FULL_PORTION.intValue());
-        }
+    // Grammga tegmaydi
+    private void applyFood(MealItem item, FoodItemEstimate estimate, AnalysisOutcome outcome) {
+        item.setName(estimate.name());
+        item.setCanonicalName(estimate.canonicalName());
+        applyPer100(item, estimate.per100g());
+        item.setIdentificationConfidence(estimate.identificationConfidence());
+        boolean fromLabel = outcome.result().kind() == InputKind.LABEL;
+        Long referenceId = foodReferenceService.recordAiEstimate(estimate, outcome.model().model(), fromLabel);
+        item.setFoodReference(foodReferenceRepository.getReferenceById(referenceId));
     }
 
     private void applyPer100(MealItem item, Per100g per100g) {

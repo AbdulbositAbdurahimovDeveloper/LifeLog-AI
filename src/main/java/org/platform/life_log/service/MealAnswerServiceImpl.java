@@ -182,7 +182,7 @@ public class MealAnswerServiceImpl implements MealAnswerService {
             long messageId,
             Active active,
             String text) {
-        if (!mealAi.needsAi(active.meal(), active.question())) {
+        if (!mealAi.needsAi(active.question())) {
             return apply(u, chatId, messageId, active, text);
         }
         long mealId = active.meal().getId();

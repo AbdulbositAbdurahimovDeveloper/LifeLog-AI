@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.config.properties.AppProp;
@@ -39,6 +38,7 @@ import org.platform.life_log.service.contract.AiUsageService;
 import org.platform.life_log.service.contract.AttachmentService;
 import org.platform.life_log.service.contract.MealAiService;
 import org.platform.life_log.service.contract.MealService;
+import org.platform.life_log.service.meal.MealQuestions;
 import org.platform.life_log.service.meal.MealTypeResolver;
 import org.platform.life_log.utils.ImageShrinker;
 import org.platform.life_log.utils.NumberInput;
@@ -54,11 +54,20 @@ import org.springframework.stereotype.Service;
 public class MealAiServiceImpl implements MealAiService {
 
     private static final String JPEG = "image/jpeg";
+    private static final String CURRENT_LIST = "Show the current food list of my meal.";
+    private static final String ADDED = "The user adds to this meal: \"%s\". Append the added food as new items with "
+            + "\"position\": null, even if a similar food is already in the list.";
+    private static final String RENAMED = "The user says the food with \"position\": %d is actually \"%s\". Set its "
+            + "name, canonical_name, per_100g and identification_confidence to that food, keep its position and grams.";
+    private static final String REFRESH = " Return the full list: the other foods stay unchanged with their "
+            + "\"position\". Write new \"questions\" for the whole list by the rules. If the user's words are not "
+            + "food, return \"is_food\": false and \"items\": [].";
     private static final Set<MealStatus> ACTIVE = EnumSet.of(MealStatus.DRAFT, MealStatus.SAVED);
 
     private final FoodAnalyzer foodAnalyzer;
     private final AnalysisParser parser;
     private final MealService mealService;
+    private final MealQuestions questions;
     private final AttachmentService attachmentService;
     private final AiUsageService usageService;
     private final AppProp appProp;
@@ -102,15 +111,7 @@ public class MealAiServiceImpl implements MealAiService {
 
     @Override
     public Optional<AiQuestion> currentQuestion(Meal meal) {
-        try {
-            List<AiQuestion> questions = parser.parse(meal.getAiRawResponse()).questions();
-            return meal.getQuestionIndex() < questions.size()
-                    ? Optional.of(questions.get(meal.getQuestionIndex()))
-                    : Optional.empty();
-        } catch (RuntimeException e) {
-            log.debug("Questions not parsed. mealId={}", meal.getId());
-            return Optional.empty();
-        }
+        return questions.current(meal);
     }
 
     // Eskirgan: ovqat faol emas, savol kaliti mos emas yoki savolning taomi topilmaydi
@@ -124,51 +125,64 @@ public class MealAiServiceImpl implements MealAiService {
     }
 
     @Override
-    public boolean needsAi(Meal meal, AiQuestion question) {
-        return question.type() != QuestionType.GRAMS
-                && meal.getClarificationRound() < appProp.getMeal().getMaxClarificationRounds();
+    public boolean needsAi(AiQuestion question) {
+        return question.type() != QuestionType.GRAMS;
     }
 
     // AI chaqiruvi tranzaksiyadan tashqarida
     @Override
     public Meal answer(AppUser u, Meal meal, AiQuestion question, String answer) {
         long mealId = meal.getId();
-        if (question.type() == QuestionType.GRAMS) {
+        if (!needsAi(question)) {
             BigDecimal grams = NumberInput.grams(answer).orElseThrow(InvalidAnswerException::new);
             mealService.applyGrams(u, mealId, question.itemIndex() + 1, grams, false);
             return mealService.advanceQuestion(u, mealId);
         }
-        if (!needsAi(meal, question)) {
-            return mealService.advanceQuestion(u, mealId);
-        }
+        int key = MealAiService.questionKey(meal);
         AnalysisOutcome outcome = foodAnalyzer.analyze(new AnalysisRequest(
                 u,
                 attachmentService.imagesForMeal(mealId),
                 meal.getNote(),
-                new AnalysisContext(meal.getAiRawResponse(), question.text() + ": " + answer),
+                new AnalysisContext(questions.currentJson(meal), question.text() + ": " + answer),
                 AiPurpose.CLARIFY,
                 mealId));
         boolean usable = outcome.result().isFood() && !outcome.result().items().isEmpty();
-        return usable ? mealService.replaceItems(u, mealId, outcome) : mealService.advanceQuestion(u, mealId);
+        return usable
+                ? mealService.applyAnswer(u, mealId, key, outcome)
+                : mealService.advanceQuestion(u, mealId);
     }
 
     @Override
     public Meal renameItem(AppUser u, long mealId, int pos, String name) {
-        return analyzeThen(u, mealId, name + ", 100 g", AiPurpose.RENAME, outcome -> mealService.renameItem(u, mealId, pos, outcome));
+        Meal meal = mealService.get(u, mealId);
+        AnalysisOutcome outcome = edited(u, meal, RENAMED.formatted(pos, name), AiPurpose.RENAME);
+        return mealService.renameItem(u, mealId, pos, meal.getClarificationRound(), outcome);
     }
 
     @Override
     public Meal addItems(AppUser u, long mealId, String text) {
-        return analyzeThen(u, mealId, text, AiPurpose.ANALYZE, outcome -> mealService.addItems(u, mealId, outcome));
+        Meal meal = mealService.get(u, mealId);
+        AnalysisOutcome outcome = edited(u, meal, ADDED.formatted(text), AiPurpose.ANALYZE);
+        return mealService.addItems(u, mealId, meal.getClarificationRound(), outcome);
     }
 
-    // AI chaqiruvi tranzaksiyadan tashqarida
-    private Meal analyzeThen(AppUser u, long mealId, String text, AiPurpose purpose, Function<AnalysisOutcome, Meal> apply) {
-        AnalysisOutcome outcome = foodAnalyzer.analyze(new AnalysisRequest(u, List.of(), text, null, purpose, mealId));
+    /**
+     * Tahrirdan keyin AI hozirgi ro'yxatni ko'rib yangi savollar beradi. Asl izoh va rasm yuborilmaydi: ularda
+     * foydalanuvchi o'chirgan taomlar bo'lishi mumkin.
+     */
+    private AnalysisOutcome edited(AppUser u, Meal meal, String edit, AiPurpose purpose) {
+        AnalysisContext context = new AnalysisContext(questions.currentJson(meal), edit + REFRESH);
+        AnalysisOutcome outcome = foodAnalyzer.analyze(new AnalysisRequest(
+                u,
+                List.of(),
+                CURRENT_LIST,
+                context,
+                purpose,
+                meal.getId()));
         if (!outcome.result().isFood() || outcome.result().items().isEmpty()) {
             throw new NotFoodException();
         }
-        return apply.apply(outcome);
+        return outcome;
     }
 
     /**

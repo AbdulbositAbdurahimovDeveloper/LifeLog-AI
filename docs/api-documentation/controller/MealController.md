@@ -25,7 +25,9 @@ Botdagi ovqat oqimining web varianti: rasm/matn → AI tahlil → savollar → t
 Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato formati va umumiy qoidalar — `AuthController.md`.
 
 `MealDTO.ResponseDTO`: `id`, `status` (`DRAFT`/`SAVED`/`CANCELLED`/`DELETED`), `mealType` (`BREAKFAST`/`LUNCH`/`DINNER`/`SNACK`), `inputType`, `eatenAt`, `localDate`, `items[]`, `totals {kcal, protein, fat, carbs}`, `currentQuestion` (yo'q bo'lsa `null`).
-`ItemDTO`: `position`, `name`, `grams`, `gramsSource`, `kcal`, `kcalPer100`, `proteinPer100`, `fatPer100`, `carbsPer100`, `confidence`, `userCorrected`. `QuestionDTO`: `key`, `itemIndex` (0 dan), `type` (`GRAMS`/`CHOICE`/`TEXT`), `text`, `options[]`.
+`ItemDTO`: `position`, `name`, `grams`, `gramsSource`, `kcal`, `kcalPer100`, `proteinPer100`, `fatPer100`, `carbsPer100`, `confidence`, `userCorrected`. `QuestionDTO`: `key`, `itemIndex` (0 dan), `type` (`GRAMS`/`CHOICE`/`TEXT`), `text`, `options[]`, `optionLabels[]` (tugma yozuvi, `options` bilan bir xil tartibda).
+
+Savol ishonchi (`confidence`) 80% dan past taom haqida beriladi, ko'pi bilan 3 ta; `skip` ham sanaladi. Taom qo'shilsa yoki nomi o'zgarsa hisob noldan boshlanadi.
 
 **AI endpointlar** (`create`, `answers`, `PATCH item`, `POST items`) daqiqada 10 ta; kunlik token limiti tugasa `429 AI_LIMIT_USER` (yoki bepul umumiy chegara — `AI_LIMIT_POOL`). Ovqat emas — `422 NOT_FOOD`. AI sozlanmagan — `503 AI_NOT_CONFIGURED`, AI ishlamayapti — `502 AI_UNAVAILABLE`. Qoralama muddati o'tsa yoki ovqat yakunlangan bo'lsa — `409 MEAL_NOT_ACTIVE`.
 
@@ -57,7 +59,8 @@ curl -X POST 'http://localhost:8080/api/v1/meals' -H 'Authorization: Bearer <acc
 { "success": true, "data": { "id": 42, "status": "DRAFT", "mealType": "LUNCH", "inputType": "TEXT", "eatenAt": "2026-12-17T09:00:00Z", "localDate": "2026-12-17",
   "items": [{ "position": 1, "name": "olma", "grams": 150, "gramsSource": "ESTIMATED", "kcal": 150, "kcalPer100": 100, "proteinPer100": 5, "fatPer100": 3, "carbsPer100": 20, "confidence": 56, "userCorrected": false }],
   "totals": { "kcal": 150, "protein": 8, "fat": 5, "carbs": 30 },
-  "currentQuestion": { "key": 0, "itemIndex": 0, "type": "GRAMS", "text": "Necha gramm?", "options": ["100", "150"] } } }
+  "currentQuestion": { "key": 100, "itemIndex": 0, "type": "GRAMS", "text": "Olma qancha edi?", "options": ["100", "150", "200"],
+    "optionLabels": ["Kichik · 100 g", "O'rtacha · 150 g", "Katta · 200 g"] } } }
 ```
 
 ## 4. Answer
@@ -70,11 +73,11 @@ curl -X POST 'http://localhost:8080/api/v1/meals' -H 'Authorization: Bearer <acc
 
 ## 6. Correct item
 
-`PATCH /api/v1/meals/{id}/items/{position}` — `{ "grams": 250 }` (1..5000) **yoki** `{ "name": "banan" }`; ikkalasi birga yoki hech biri bo'lsa `400`. Yo'q `position` — `400 REQUEST_INVALID`.
+`PATCH /api/v1/meals/{id}/items/{position}` — `{ "grams": 250 }` (1..5000) **yoki** `{ "name": "banan" }`; ikkalasi birga yoki hech biri bo'lsa `400`. Yo'q `position` — `400 REQUEST_INVALID`. Nom o'zgarsa savollar yangilanadi: `currentQuestion` ni qayta chizing.
 
 ## 7. Add items / delete item
 
-`POST /api/v1/meals/{id}/items` — `{ "text": "yana bir banan" }` (≤ 500); topilmasa `422 NOT_FOOD`. `DELETE /api/v1/meals/{id}/items/{position}` — qolgan taomlar qayta raqamlanadi.
+`POST /api/v1/meals/{id}/items` — `{ "text": "yana bir banan" }` (≤ 500); topilmasa `422 NOT_FOOD`. `DELETE /api/v1/meals/{id}/items/{position}` — qolgan taomlar qayta raqamlanadi, o'chirilgan taomning savollari ketadi. Ikkalasida ham javobdagi `currentQuestion` yangi bo'lishi mumkin. Qo'shish yoki nom o'zgartirish paytida ro'yxat boshqa joydan o'zgarsa — `409 MEAL_NOT_ACTIVE`.
 
 ## 8. Meal type
 
@@ -113,8 +116,8 @@ curl -X POST 'http://localhost:8080/api/v1/meals' -H 'Authorization: Bearer <acc
 ## Frontend uchun tavsiya etilgan oqim
 
 1. `POST /meals` (rasm yoki matn) → qoralama(lar) qaytadi. Har bir qoralama uchun 2-6 bandlarni takrorlang.
-2. `currentQuestion` `null` bo'lmasa — foydalanuvchiga ko'rsating: `type=GRAMS|CHOICE` da `options` tugmalar, `TEXT` da erkin matn. Javobni `POST /answers` ga `questionKey` bilan yuboring. Javobda keyingi savol keladi.
-3. Savol qolmagach (`currentQuestion: null`) — taomlar ro'yxatini `items` dan chizing; foydalanuvchi grammni (`PATCH /items/{position}`), nomni, turini o'zgartirishi yoki taom qo'shishi/o'chirishi mumkin. Har amal javobida to'liq yangi ovqat qaytadi — holatni shu javob bilan almashtiring.
+2. `currentQuestion` `null` bo'lmasa — foydalanuvchiga ko'rsating: `type=GRAMS|CHOICE` da `optionLabels` tugmalar (javobda shu tartibdagi `optionIndex`), `TEXT` da erkin matn; "Bilmayman" (`/skip`) hamma savolda. Javobni `POST /answers` ga `questionKey` bilan yuboring. Javobda keyingi savol keladi.
+3. Savol qolmagach (`currentQuestion: null`) — taomlar ro'yxatini `items` dan chizing; foydalanuvchi grammni (`PATCH /items/{position}`), nomni, turini o'zgartirishi yoki taom qo'shishi/o'chirishi mumkin. Tahrirdan keyin yangi savol kelishi mumkin (2-bandga qayting). Har amal javobida to'liq yangi ovqat qaytadi — holatni shu javob bilan almashtiring.
 4. `POST /confirm` — ovqat `SAVED` bo'ladi va kunga qo'shiladi. `DRAFT` ni 24 soat ichida tasdiqlamasangiz muddati o'tadi (`409 MEAL_NOT_ACTIVE`).
 5. `409 MEAL_NOT_ACTIVE` kelsa — ovqatni `GET /meals/{id}` bilan qayta yuklang.
 6. Bot va web bir xil ovqatlarni ko'radi: botda yozilgan ovqatning `id` si bilan ham `GET /meals/{id}` ishlaydi (Telegram orqali kirgan akkauntda).

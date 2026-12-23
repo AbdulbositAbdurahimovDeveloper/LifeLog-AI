@@ -10,9 +10,8 @@ vazn va kunlik normani yuritadi. Bot interfeysi o'zbek tilida (lotin yozuvi).
 
 - **Ovqat qo'shish.** Rasm (albomda 5 tagacha), matn yoki tarkib jadvali yuboriladi. AI taomlarni,
   grammni, kaloriya va makronutrientlarni (oqsil, yog', uglevod) baholaydi.
-- **Aniqlashtiruvchi savollar.** Natija sezilarli o'zgaradigan bo'lsa, AI eng ko'pi bilan 3 ta savol beradi:
-  gramm (tayyor variantlar bilan), tanlov yoki erkin javob. Erkin javob bilan AI'ga qayta murojaat qilish
-  2 marta bilan cheklangan.
+- **Aniqlashtiruvchi savollar.** Ishonchi 80% dan past taomlar bo'yicha eng ko'pi bilan 3 ta savol beriladi:
+  gramm (tayyor variantlar bilan), tanlov yoki erkin javob. Ro'yxat tahrirlansa, savollar yangilanadi.
 - **Qoralama karta.** «✅ Yedim» ovqatni saqlaydi, «✏️ To'g'rilash» taom, gramm, nom yoki ovqat turini
   o'zgartiradi, «❌ Bekor qilish» qoralamani o'chiradi. Saqlanmagan qoralama 24 soatdan keyin bekor bo'ladi.
 - **Bir xabarda bir necha ovqat.** «Nonushtaga ..., tushlikka ...» kabi matn har bir ovqat uchun alohida

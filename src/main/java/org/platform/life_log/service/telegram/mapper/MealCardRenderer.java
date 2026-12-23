@@ -33,6 +33,8 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKe
 public class MealCardRenderer {
 
     private static final int ROW_SIZE = 3;
+    // uzunroq yozuv uchta tugmali qatorda telefonda kesilib qoladi
+    private static final int SHORT_LABEL = 10;
     private static final String MEAL = "m";
 
     private final MealAiService mealAi;
@@ -110,25 +112,20 @@ public class MealCardRenderer {
     private List<InlineKeyboardRow> questionRows(AiQuestion q, long id, int qIdx) {
         List<InlineKeyboardRow> rows = new ArrayList<>();
         if (q.type() != QuestionType.TEXT) {
-            List<InlineKeyboardButton> options = IntStream.range(0, q.options().size())
-                    .mapToObj(i -> button(optionLabel(q, i), optionData(id, qIdx, i)))
+            List<String> labels = q.optionLabels();
+            int rowSize = labels.stream().allMatch(label -> label.length() <= SHORT_LABEL) ? ROW_SIZE : 1;
+            List<InlineKeyboardButton> options = IntStream.range(0, labels.size())
+                    .mapToObj(i -> button(labels.get(i), optionData(id, qIdx, i)))
                     .toList();
-            for (int i = 0; i < options.size(); i += ROW_SIZE) {
-                rows.add(new InlineKeyboardRow(options.subList(i, Math.min(i + ROW_SIZE, options.size()))));
+            for (int i = 0; i < options.size(); i += rowSize) {
+                rows.add(new InlineKeyboardRow(options.subList(i, Math.min(i + rowSize, options.size()))));
             }
         }
         String otherKey = q.type() == QuestionType.TEXT ? "meal.btn.write_answer" : "meal.btn.other";
-        InlineKeyboardRow extra = new InlineKeyboardRow(button(msg.t(otherKey), questionData("o", id, qIdx)));
-        if (q.type() != QuestionType.CHOICE) {
-            extra.add(button(msg.t("meal.btn.dont_know"), questionData("x", id, qIdx)));
-        }
-        rows.add(extra);
+        rows.add(new InlineKeyboardRow(
+                button(msg.t(otherKey), questionData("o", id, qIdx)),
+                button(msg.t("meal.btn.dont_know"), questionData("x", id, qIdx))));
         return rows;
-    }
-
-    private String optionLabel(AiQuestion q, int i) {
-        String option = q.options().get(i);
-        return q.type() == QuestionType.GRAMS ? msg.t("meal.btn.grams", option) : option;
     }
 
     private CallbackData optionData(long id, int qIdx, int optIdx) {

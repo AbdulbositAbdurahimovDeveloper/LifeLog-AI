@@ -62,7 +62,7 @@ public class MealController {
 
     @AiEndpoint
     @PostMapping("/{id}/answers")
-    @Operation(summary = "Answer the pending question", description = "Send questionKey from currentQuestion and either optionIndex or text. A GRAMS question applies the grams directly; other answers may re-run the AI. 409 MEAL_NOT_ACTIVE if the question is stale.")
+    @Operation(summary = "Answer the pending question", description = "Send questionKey from currentQuestion and either optionIndex or text. A GRAMS question applies the grams directly; other answers re-run the AI. 409 MEAL_NOT_ACTIVE if the question is stale.")
     public ResponseEntity<ResponseDTO<?>> answer(
             @AuthenticationPrincipal AppUser user,
             @Parameter(description = "Meal id", example = "42") @PathVariable long id,
@@ -81,7 +81,7 @@ public class MealController {
 
     @AiEndpoint
     @PatchMapping("/{id}/items/{position}")
-    @Operation(summary = "Correct an item", description = "Send grams (1..5000) or name (re-estimated by the AI). Exactly one of them.")
+    @Operation(summary = "Correct an item", description = "Send grams (1..5000) or name (re-estimated by the AI, questions are refreshed). Exactly one of them.")
     public ResponseEntity<ResponseDTO<?>> patchItem(
             @AuthenticationPrincipal AppUser user,
             @Parameter(description = "Meal id", example = "42") @PathVariable long id,
@@ -92,7 +92,7 @@ public class MealController {
 
     @AiEndpoint
     @PostMapping("/{id}/items")
-    @Operation(summary = "Add food to the meal", description = "Analyzes the text and appends the recognized items. 422 NOT_FOOD if nothing is recognized.")
+    @Operation(summary = "Add food to the meal", description = "Analyzes the text and appends the recognized items and refreshes the questions. 422 NOT_FOOD if nothing is recognized.")
     public ResponseEntity<ResponseDTO<?>> addItems(
             @AuthenticationPrincipal AppUser user,
             @Parameter(description = "Meal id", example = "42") @PathVariable long id,
@@ -101,7 +101,7 @@ public class MealController {
     }
 
     @DeleteMapping("/{id}/items/{position}")
-    @Operation(summary = "Remove an item", description = "Removes the item; positions of the remaining items are renumbered.")
+    @Operation(summary = "Remove an item", description = "Removes the item; positions of the remaining items are renumbered and their questions are kept.")
     public ResponseEntity<ResponseDTO<?>> deleteItem(
             @AuthenticationPrincipal AppUser user,
             @Parameter(description = "Meal id", example = "42") @PathVariable long id,

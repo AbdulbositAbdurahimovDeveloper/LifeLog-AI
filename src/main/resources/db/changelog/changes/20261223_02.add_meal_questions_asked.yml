@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261223-02-add-meal-questions-asked
+      author: Abdulbosit
+      changes:
+        - addColumn:
+            tableName: meal
+            columns:
+              - column:
+                  name: questions_asked
+                  type: int
+                  defaultValueNumeric: 0
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropColumn:
+            tableName: meal
+            columnName: questions_asked

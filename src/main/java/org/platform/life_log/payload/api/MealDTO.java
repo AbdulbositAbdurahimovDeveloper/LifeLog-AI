@@ -79,6 +79,8 @@ public final class MealDTO {
         private QuestionType type;
         private String text;
         private List<String> options;
+        // tugma yozuvi, options bilan bir xil tartibda: "Kichik likop · 200 g"
+        private List<String> optionLabels;
     }
 
     @Getter

@@ -98,7 +98,8 @@ lifelog:
   meal:
     max-photos: 5
     album-wait: 2s
-    max-clarification-rounds: 2
+    min-confidence: 80
+    max-questions: 3
     draft-ttl: 24h
   norm:
     min-age: 18

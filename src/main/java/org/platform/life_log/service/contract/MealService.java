@@ -31,12 +31,19 @@ public interface MealService {
 
     Meal advanceQuestion(AppUser u, long mealId);
 
-    Meal replaceItems(AppUser u, long mealId, AnalysisOutcome outcome);
+    /**
+     * Savol javobidan keyingi AI natijasi: ro'yxatdagi taomlar yangilanadi, taom qo'shilmaydi va o'chirilmaydi.
+     * Qo'lda kiritilgan gramm va to'g'rilangan taomlar saqlanadi. questionKey eskirgan bo'lsa hech narsa o'zgarmaydi.
+     */
+    Meal applyAnswer(AppUser u, long mealId, int questionKey, AnalysisOutcome outcome);
 
-    Meal renameItem(AppUser u, long mealId, int position, AnalysisOutcome per100Source);
+    /** Faqat position'dagi taomni va savollarni yangilaydi. round eskirgan bo'lsa MealNotActiveException. */
+    Meal renameItem(AppUser u, long mealId, int position, int round, AnalysisOutcome outcome);
 
-    Meal addItems(AppUser u, long mealId, AnalysisOutcome outcome);
+    /** Natijadagi ro'yxatda yo'q taomlarni qo'shadi, savollarni yangilaydi. Yangi taom bo'lmasa NotFoodException. */
+    Meal addItems(AppUser u, long mealId, int round, AnalysisOutcome outcome);
 
+    /** Qolgan savollar o'z taomida qoladi. */
     Meal removeItem(AppUser u, long mealId, int position);
 
     Meal changeType(AppUser u, long mealId, MealType type);

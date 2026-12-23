@@ -9,6 +9,7 @@ import org.platform.life_log.enums.MealType;
  * DateTime: 12/6/26 22:00
  */
 // mealType: foydalanuvchi qaysi ovqatda yeganini aytgan bo'lsa ("nonushtaga"...), aks holda null
+// position: AI hozirgi ro'yxatdan qaytargan taomning raqami, yangi taomda null
 public record FoodItemEstimate(
         String name,
         String canonicalName,
@@ -17,5 +18,6 @@ public record FoodItemEstimate(
         Per100g per100g,
         int identificationConfidence,
         int portionConfidence,
-        MealType mealType) {
+        MealType mealType,
+        Integer position) {
 }

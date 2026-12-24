@@ -18,9 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
-import org.platform.life_log.exception.ErrorMessageException;
 import org.platform.life_log.repository.AppUserRepository;
-import org.platform.life_log.service.contract.AdminUserService;
 import org.platform.life_log.service.contract.JwtService;
 import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.contract.RefreshTokenService;
@@ -55,8 +53,6 @@ class AdminUserControllerTest extends AbstractIntegrationTest {
     PlanService plans;
     @Autowired
     RefreshTokenService refreshTokens;
-    @Autowired
-    AdminUserService adminUsers;
     @MockitoBean
     AttachmentStorage storage;
 
@@ -298,13 +294,12 @@ class AdminUserControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void delete_lastAdmin_is409() {
-        // HTTP orqali chaqiruvchi o'zi admin: oxirgi adminni faqat admin bo'lmagan "chaqiruvchi" ko'ra oladi
-        AppUser caller = new AppUser();
-        caller.setId(-1L);
-        assertThatThrownBy(() -> adminUsers.delete(caller, admin.getId(), String.valueOf(admin.getId())))
-                .isInstanceOfSatisfying(ErrorMessageException.class, e -> assertThat(e.getCode()).isEqualTo("LAST_ADMIN"));
-        assertThat(users.existsById(admin.getId())).isTrue();
+    void delete_admin_is409() throws Exception {
+        AppUser other = save(Role.ADMIN, "other@x.uz", "Other", "other_u");
+        mvc.perform(as(admin, delete(BASE + "/" + other.getId()).param("confirm", String.valueOf(other.getId()))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("CANNOT_DELETE_ADMIN"));
+        assertThat(users.existsById(other.getId())).isTrue();
     }
 
     @Test
@@ -367,9 +362,11 @@ class AdminUserControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void delete_adminThatTouchedAiSettings_isDeletable() throws Exception {
+    void delete_demotedAdminThatTouchedAiSettings_isDeletable() throws Exception {
         AppUser other = save(Role.ADMIN, "admin3@x.uz", "Admin3", "admin3_u");
         jdbc.sql("update ai_settings set updated_by = :u").param("u", other.getId()).update();
+        mvc.perform(as(admin, patch(BASE + "/" + other.getId() + "/role")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"USER\"}")).andExpect(status().isOk());
         mvc.perform(as(admin, delete(BASE + "/" + other.getId()).param("confirm", String.valueOf(other.getId()))))
                 .andExpect(status().isNoContent());
     }

@@ -233,8 +233,9 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (admin.getId().equals(id)) {
             throw new ErrorMessageException("CANNOT_DELETE_SELF", HttpStatus.CONFLICT);
         }
-        if (user.getRole() == Role.ADMIN && userRepository.countByRole(Role.ADMIN) <= 1) {
-            throw new ErrorMessageException("LAST_ADMIN", HttpStatus.CONFLICT);
+        // Avval USER'ga tushiriladi: oxirgi va env-adminni tushirib bo'lmaydi, demak ular o'chmaydi ham
+        if (user.getRole() == Role.ADMIN || userService.isEnvAdmin(user)) {
+            throw new ErrorMessageException("CANNOT_DELETE_ADMIN", HttpStatus.CONFLICT);
         }
 
         List<String> keys = jdbc.sql("select s3_key from attachment where uploaded_by = :id")

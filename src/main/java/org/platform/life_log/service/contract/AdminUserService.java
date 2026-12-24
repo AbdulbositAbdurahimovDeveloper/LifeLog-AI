@@ -37,7 +37,8 @@ public interface AdminUserService {
     /**
      * Bitta tranzaksiyada hammasi o'chadi; AI hisob-kitob loglari anonimlashtiriladi (user_id NULL).
      * R2'dagi rasm fayllari tranzaksiya muvaffaqiyatli tugagach o'chiriladi.
-     * confirm odam id'siga teng bo'lmasa CONFIRMATION_REQUIRED, o'zini o'chirsa CANNOT_DELETE_SELF, oxirgi admin — LAST_ADMIN.
+     * confirm odam id'siga teng bo'lmasa CONFIRMATION_REQUIRED, o'zini o'chirsa CANNOT_DELETE_SELF,
+     * boshqa adminni o'chirsa CANNOT_DELETE_ADMIN (avval roli USER qilinadi).
      */
     void delete(AppUser admin, long id, String confirm);
 

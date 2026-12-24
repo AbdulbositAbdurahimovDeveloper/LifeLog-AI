@@ -36,7 +36,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/admin/users")
 @RequiredArgsConstructor
-public class AdminUserController {
+public class
+AdminUserController {
 
     private final AdminApiService adminService;
     private final AdminUserService userService;
@@ -97,7 +98,7 @@ public class AdminUserController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete user", description = "Admin only. confirm must equal the user id (400 CONFIRMATION_REQUIRED). 409 CANNOT_DELETE_SELF, 409 LAST_ADMIN. Deletes sessions, profile, meals, photos (also from storage), weight entries; AI usage logs are kept anonymized (user_id = NULL). 204.")
+    @Operation(summary = "Delete user", description = "Admin only. confirm must equal the user id (400 CONFIRMATION_REQUIRED). 409 CANNOT_DELETE_SELF, 409 CANNOT_DELETE_ADMIN (change the role to USER first). Deletes sessions, profile, meals, photos (also from storage), weight entries; AI usage logs are kept anonymized (user_id = NULL). 204.")
     public ResponseEntity<Void> delete(
             @AuthenticationPrincipal AppUser admin,
             @Parameter(description = "User id", example = "7") @PathVariable long id,

@@ -101,7 +101,7 @@ public class MealController {
     }
 
     @DeleteMapping("/{id}/items/{position}")
-    @Operation(summary = "Remove an item", description = "Removes the item; positions of the remaining items are renumbered and their questions are kept.")
+    @Operation(summary = "Remove an item", description = "Removes the item; positions of the remaining items are renumbered and their questions are kept. The last item cannot be removed (409 MEAL_LAST_ITEM): cancel the meal instead.")
     public ResponseEntity<ResponseDTO<?>> deleteItem(
             @AuthenticationPrincipal AppUser user,
             @Parameter(description = "Meal id", example = "42") @PathVariable long id,

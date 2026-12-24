@@ -23,6 +23,7 @@ import org.platform.life_log.enums.InputKind;
 import org.platform.life_log.enums.MealInputType;
 import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.MealType;
+import org.platform.life_log.exception.ErrorMessageException;
 import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
 import org.platform.life_log.exception.NotFoodException;
@@ -37,6 +38,7 @@ import org.platform.life_log.service.contract.MealAiService;
 import org.platform.life_log.service.contract.MealService;
 import org.platform.life_log.service.meal.MealQuestions;
 import org.platform.life_log.service.meal.MealTypeResolver;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -208,7 +210,12 @@ public class MealServiceImpl implements MealService {
     @Transactional
     public Meal removeItem(AppUser u, long mealId, int position) {
         Meal meal = loadEditable(u, mealId);
-        meal.getItems().remove(itemAt(meal, position));
+        MealItem removed = itemAt(meal, position);
+        // Bo'sh, 0 kkal ovqat qolmasin: butun ovqat cancel yoki delete bilan olib tashlanadi
+        if (meal.getItems().size() == 1) {
+            throw new ErrorMessageException("MEAL_LAST_ITEM", HttpStatus.CONFLICT);
+        }
+        meal.getItems().remove(removed);
         int next = 1;
         for (MealItem item : meal.getItems()) {
             item.setPosition(next++);

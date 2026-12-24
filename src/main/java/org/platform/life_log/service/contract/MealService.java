@@ -43,7 +43,7 @@ public interface MealService {
     /** Natijadagi ro'yxatda yo'q taomlarni qo'shadi, savollarni yangilaydi. Yangi taom bo'lmasa NotFoodException. */
     Meal addItems(AppUser u, long mealId, int round, AnalysisOutcome outcome);
 
-    /** Qolgan savollar o'z taomida qoladi. */
+    /** Qolgan savollar o'z taomida qoladi. Oxirgi taom o'chirilmaydi: MEAL_LAST_ITEM. */
     Meal removeItem(AppUser u, long mealId, int position);
 
     Meal changeType(AppUser u, long mealId, MealType type);

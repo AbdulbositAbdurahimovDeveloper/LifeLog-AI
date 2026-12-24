@@ -77,7 +77,7 @@ curl -X POST 'http://localhost:8080/api/v1/meals' -H 'Authorization: Bearer <acc
 
 ## 7. Add items / delete item
 
-`POST /api/v1/meals/{id}/items` — `{ "text": "yana bir banan" }` (≤ 500); topilmasa `422 NOT_FOOD`. `DELETE /api/v1/meals/{id}/items/{position}` — qolgan taomlar qayta raqamlanadi, o'chirilgan taomning savollari ketadi. Ikkalasida ham javobdagi `currentQuestion` yangi bo'lishi mumkin. Qo'shish yoki nom o'zgartirish paytida ro'yxat boshqa joydan o'zgarsa — `409 MEAL_NOT_ACTIVE`.
+`POST /api/v1/meals/{id}/items` — `{ "text": "yana bir banan" }` (≤ 500); topilmasa `422 NOT_FOOD`. `DELETE /api/v1/meals/{id}/items/{position}` — qolgan taomlar qayta raqamlanadi, o'chirilgan taomning savollari ketadi. Oxirgi taom o'chirilmaydi: `409 MEAL_LAST_ITEM`, butun ovqat uchun `POST /meals/{id}/cancel`. Ikkalasida ham javobdagi `currentQuestion` yangi bo'lishi mumkin. Qo'shish yoki nom o'zgartirish paytida ro'yxat boshqa joydan o'zgarsa — `409 MEAL_NOT_ACTIVE`.
 
 ## 8. Meal type
 

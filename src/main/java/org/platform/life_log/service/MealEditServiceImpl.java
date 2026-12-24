@@ -14,6 +14,7 @@ import org.platform.life_log.entity.MealItem;
 import org.platform.life_log.enums.MealStatus;
 import org.platform.life_log.enums.MealType;
 import org.platform.life_log.enums.UserState;
+import org.platform.life_log.exception.ErrorMessageException;
 import org.platform.life_log.exception.MealNotActiveException;
 import org.platform.life_log.exception.MealNotFoundException;
 import org.platform.life_log.exception.NotFoodException;
@@ -148,9 +149,6 @@ public class MealEditServiceImpl implements MealEditService {
             Meal meal = active(u, mealId);
             if (itemAt(meal, pos) == null) {
                 return msg.t("meal.stale");
-            }
-            if (meal.getItems().size() == 1) {
-                return msg.t("meal.edit.last_item");
             }
             show(chatId, messageId, editRenderer.menu(mealService.removeItem(u, mealId, pos)));
             return null;
@@ -407,6 +405,8 @@ public class MealEditServiceImpl implements MealEditService {
             return action.get();
         } catch (MealNotFoundException | MealNotActiveException e) {
             return msg.t("meal.stale");
+        } catch (ErrorMessageException e) {
+            return msg.t("api.error." + e.getCode());
         }
     }
 }

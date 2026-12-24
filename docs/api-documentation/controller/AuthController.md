@@ -33,7 +33,7 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 **Umumiy xato kodlari:** `VALIDATION_FAILED` 400, `REQUEST_INVALID` 400, `UNAUTHORIZED` 401, `ACCOUNT_BLOCKED` 403, `FORBIDDEN` 403 (admin bo'lmasa `/admin/**`), `RESOURCE_NOT_FOUND`/`NOT_FOUND` 404, `ILLEGAL_STATE` 409, `RATE_LIMITED` 429 (+ `Retry-After` sarlavhasi, soniya), `AI_LIMIT_USER`/`AI_LIMIT_POOL` 429, `INTERNAL_ERROR` 500.
 
-**Token oqimi.** Har so'rovda `Authorization: Bearer <accessToken>`. Access eskirsa (401 `UNAUTHORIZED`) — `POST /auth/refresh` ni chaqirib yangi juftlikni oling va so'rovni qayta yuboring. Refresh ham 401 qaytarsa (eskirgan, bekor yoki **allaqachon ishlatilgan**) — qayta login. Eski refresh tokenni qayta ishlatish o'g'irlik belgisi: shu seansning barcha tokenlari bekor bo'ladi. Refresh tokenni xavfsiz joyda saqlang (access — xotirada).
+**Token oqimi.** Har so'rovda `Authorization: Bearer <accessToken>`. Access eskirsa (401 `UNAUTHORIZED`) — `POST /auth/refresh` ni chaqirib yangi juftlikni oling va so'rovni qayta yuboring. Refresh ham 401 qaytarsa (eskirgan, bekor yoki **allaqachon ishlatilgan**) — qayta login. Eski refresh token ishlatilganidan keyin 30 soniya ichida qayta kelsa (ikki tab, yetib kelmagan javob), yana yangi juftlik beriladi. Keyinroq kelsa, bu o'g'irlik belgisi: shu seansning barcha tokenlari bekor bo'ladi. Refresh tokenni xavfsiz joyda saqlang (access — xotirada).
 
 **Telegram Login Widget maydonlari.** Vidjet qaytargan obyektni o'zgartirmay yuboring: `id`, `first_name`, `last_name`, `username`, `photo_url`, `auth_date`, `hash` (camelCase nomlar ham qabul qilinadi). Server `hash` ni bot tokeni bilan tekshiradi; `auth_date` 10 daqiqadan eski bo'lmasligi kerak; bir xil `hash` ikki marta ishlamaydi (`INVALID_TELEGRAM_LOGIN` 401).
 
@@ -106,7 +106,7 @@ Botda bor odam shu `id` bilan kirsa **o'sha akkaunt** ochiladi (bot ovqatlari ko
 
 ## 4. Refresh
 
-`POST /api/v1/auth/refresh` — `{ "refreshToken": "<token>" }`. Yangi `accessToken` va **yangi** `refreshToken` qaytadi; eskisi endi ishlamaydi. `401 UNAUTHORIZED` — yaroqsiz, eskirgan yoki qayta ishlatilgan token.
+`POST /api/v1/auth/refresh` — `{ "refreshToken": "<token>" }`. Yangi `accessToken` va **yangi** `refreshToken` qaytadi, darrov yangisini saqlang: eskisi 30 soniyadan keyin ishlamaydi. `401 UNAUTHORIZED` — yaroqsiz, eskirgan, bekor yoki 30 soniyadan keyin qayta ishlatilgan token.
 
 ## 5. Logout
 

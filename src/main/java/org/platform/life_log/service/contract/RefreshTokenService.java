@@ -13,7 +13,8 @@ public interface RefreshTokenService {
 
     /**
      * Tokenni aylantiradi: eskisi ishlatilgan deb belgilanadi, shu familyda yangisi beriladi.
-     * Yaroqsiz yoki eskirgan bo'lsa UNAUTHORIZED; ishlatilgan/bekor token qayta kelsa butun family bekor.
+     * Yaroqsiz yoki eskirgan bo'lsa UNAUTHORIZED. Ishlatilgan token 30 soniya ichida qayta kelsa yana yangisi
+     * beriladi; keyinroq kelsa yoki bekor qilingan bo'lsa butun family bekor.
      */
     Rotated rotate(String refreshToken);
 

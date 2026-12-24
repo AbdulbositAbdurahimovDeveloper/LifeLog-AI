@@ -1,6 +1,7 @@
 package org.platform.life_log.service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class RefreshTokenServiceImpl implements RefreshTokenService {
 
+    // Ikki tab yoki yetib kelmagan javob: eski token shu muddatda qayta kelsa o'g'irlik emas
+    private static final Duration REUSE_GRACE = Duration.ofSeconds(30);
+
     private final RefreshTokenRepository repository;
     private final AppProp appProp;
     private final Clock clock;
@@ -41,7 +45,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     public Rotated rotate(String refreshToken) {
         Instant now = Instant.now(clock);
         RefreshToken token = repository.findByTokenHash(SecureTokens.hash(refreshToken)).orElseThrow(this::unauthorized);
-        if (repository.markUsed(token.getId(), now) == 0) {
+        if (repository.markUsed(token.getId(), now) == 0
+                && !repository.existsByIdAndUsedAtAfterAndRevokedAtIsNull(token.getId(), now.minus(REUSE_GRACE))) {
             log.warn("Refresh token reuse detected. userId={}", token.getUser().getId());
             repository.revokeFamily(token.getFamilyId(), now);
             throw unauthorized();

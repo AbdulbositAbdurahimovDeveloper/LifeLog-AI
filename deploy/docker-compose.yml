@@ -5,6 +5,8 @@ services:
     image: ${IMAGE:?IMAGE must be set, e.g. ghcr.io/owner/lifelog-api:1.1.0}
     container_name: lifelog-api
     restart: unless-stopped
+    # standart 10 soniya kam: ilova o'chishdan oldin so'rovlarni (30s) va bot navbatini (70s) tugatadi
+    stop_grace_period: 120s
     env_file: .env
     ports:
       - "127.0.0.1:8002:8080"   # nginx: api.calorie.abdulbosit.uz -> 8002

@@ -1,7 +1,6 @@
 package org.platform.life_log.service.telegram.session;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,7 +10,6 @@ import org.platform.life_log.service.contract.MealIntakeService;
 import org.platform.life_log.service.contract.UserService;
 import org.platform.life_log.service.telegram.dispatcher.UpdateDispatcher;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.objects.photo.PhotoSize;
 import tools.jackson.databind.json.JsonMapper;
@@ -29,7 +27,6 @@ public class MediaGroupBuffer {
     private static final long TTL_SECONDS = 60;
 
     private final StringRedisTemplate redis;
-    private final TaskScheduler scheduler;
     private final JsonMapper jsonMapper;
     private final AppProp appProp;
     private final UserService userService;
@@ -41,7 +38,6 @@ public class MediaGroupBuffer {
         String key = KEY + mediaGroupId;
         Entry entry = new Entry(
                 u.getId(),
-                u.getTelegramId(),
                 chatId,
                 caption,
                 sizes.stream()
@@ -50,7 +46,10 @@ public class MediaGroupBuffer {
         Long length = redis.opsForList().rightPush(key, jsonMapper.writeValueAsString(entry));
         redis.expire(key, Duration.ofSeconds(TTL_SECONDS));
         if (length != null && length == 1) {
-            scheduler.schedule(() -> flush(mediaGroupId), Instant.now().plus(appProp.getMeal().getAlbumWait()));
+            dispatcher.submitForUser(
+                    u.getTelegramId(),
+                    appProp.getMeal().getAlbumWait(),
+                    () -> flush(mediaGroupId));
         }
     }
 
@@ -78,20 +77,18 @@ public class MediaGroupBuffer {
                             .toList())
                     .toList();
             AppUser user = userService.get(first.userId());
-            dispatcher.submitForUser(
-                    first.telegramUserId(),
-                    () -> intakeService.processPhotos(
-                            user,
-                            first.chatId(),
-                            mediaGroupId,
-                            photos,
-                            caption));
+            intakeService.processPhotos(
+                    user,
+                    first.chatId(),
+                    mediaGroupId,
+                    photos,
+                    caption);
         } catch (RuntimeException e) {
             log.error("Album flush failed. mediaGroupId={}, error={}", mediaGroupId, e.getClass().getSimpleName());
         }
     }
 
-    record Entry(long userId, long telegramUserId, long chatId, String caption, List<Size> sizes) {
+    record Entry(long userId, long chatId, String caption, List<Size> sizes) {
     }
 
     record Size(String fileId, String fileUniqueId, int width, int height, Integer fileSize) {

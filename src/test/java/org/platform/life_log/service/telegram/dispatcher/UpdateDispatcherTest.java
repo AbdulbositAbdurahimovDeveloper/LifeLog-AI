@@ -33,6 +33,6 @@ class UpdateDispatcherTest {
 
         assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
         assertThat(order).containsExactlyElementsOf(IntStream.range(0, 50).boxed().toList());
-        dispatcher.shutdown();
+        dispatcher.stop();
     }
 }

@@ -33,7 +33,7 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 ## 4. Plan
 
-`PUT /api/v1/admin/users/{id}/plan` — `{ "planCode": "FREE", "expiresAt": null }`; `expiresAt` bo'sh — muddatsiz. Noma'lum yoki faol bo'lmagan tarif — `400 REQUEST_INVALID`. Yo'q odam — `404 RESOURCE_NOT_FOUND`.
+`PUT /api/v1/admin/users/{id}/plan` — `{ "planCode": "FREE", "expiresAt": null }`; `expiresAt` bo'sh — muddatsiz. Noma'lum yoki faol bo'lmagan tarif — `400 REQUEST_INVALID`. Yo'q odam — `404 USER_NOT_FOUND` (hamma `/admin/users/{id}` yo'llarida).
 
 ## Namuna
 

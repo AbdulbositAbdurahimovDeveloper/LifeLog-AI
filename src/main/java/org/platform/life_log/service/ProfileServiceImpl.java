@@ -52,7 +52,7 @@ public class ProfileServiceImpl implements ProfileService {
     @Override
     @Transactional(readOnly = true)
     public int age(UserProfile p) {
-        return currentYear(userRepository.findByIdOrThrow(p.getUserId())) - p.getBirthYear();
+        return currentYear(userRepository.findByIdOrElseThrow(p.getUserId())) - p.getBirthYear();
     }
 
     @Override

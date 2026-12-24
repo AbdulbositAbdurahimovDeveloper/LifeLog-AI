@@ -104,7 +104,7 @@ class AccessFlowTest extends AbstractIntegrationTest {
 
         router.handle(callbackUpdate(ADMIN_TG_ID, "cb1", "aa:y:" + userId));
 
-        assertThat(userRepository.findByIdOrThrow(userId).getRole()).isEqualTo(Role.USER);
+        assertThat(userRepository.findByIdOrElseThrow(userId).getRole()).isEqualTo(Role.USER);
         assertThat(api.sent).hasSize(2);
         assertThat(api.sent.get(0).chatId()).isEqualTo(USER_TG_ID);
         assertThat(api.sent.get(0).text()).isEqualTo(msg.t("access.granted"));
@@ -127,7 +127,7 @@ class AccessFlowTest extends AbstractIntegrationTest {
 
         router.handle(callbackUpdate(ADMIN_TG_ID, "cb1", "aa:y:" + userId));
 
-        assertThat(userRepository.findByIdOrThrow(userId).getRole()).isEqualTo(Role.USER);
+        assertThat(userRepository.findByIdOrElseThrow(userId).getRole()).isEqualTo(Role.USER);
         assertThat(api.edited).hasSize(1);
         assertThat(api.edited.get(0).text()).isEqualTo(msg.t("access.approved_by", "Admin"));
         assertThat(api.sent).isEmpty();
@@ -145,7 +145,7 @@ class AccessFlowTest extends AbstractIntegrationTest {
         assertThat(api.answered).containsExactly(new Answered("cb2", msg.t("access.already_decided")));
         assertThat(api.sent).isEmpty();
         assertThat(api.edited).isEmpty();
-        assertThat(userRepository.findByIdOrThrow(userId).getRole()).isEqualTo(Role.USER);
+        assertThat(userRepository.findByIdOrElseThrow(userId).getRole()).isEqualTo(Role.USER);
     }
 
     @Test

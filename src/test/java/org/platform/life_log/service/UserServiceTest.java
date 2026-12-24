@@ -90,7 +90,7 @@ class UserServiceTest extends AbstractIntegrationTest {
 
         assertThat(approved.getRole()).isEqualTo(Role.USER);
         assertThat(approved.getAccessDecidedAt()).isNotNull();
-        assertThat(userRepository.findByIdOrThrow(user.getId()).getAccessDecidedBy().getId()).isEqualTo(admin.getId());
+        assertThat(userRepository.findByIdOrElseThrow(user.getId()).getAccessDecidedBy().getId()).isEqualTo(admin.getId());
         // birinchisi yaratilganda (tasdiqlashsiz kirish), ikkinchisi approve() da
         assertThat(events.stream(UserApprovedEvent.class))
                 .containsExactly(new UserApprovedEvent(user.getId()), new UserApprovedEvent(user.getId()));

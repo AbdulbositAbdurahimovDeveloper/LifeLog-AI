@@ -87,7 +87,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public AppUser get(long userId) {
-        return userRepository.findByIdOrThrow(userId);
+        return userRepository.findByIdOrElseThrow(userId);
     }
 
     @Override
@@ -103,7 +103,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public AppUser approve(long userId, AppUser admin) {
-        AppUser user = userRepository.findByIdOrThrow(userId);
+        AppUser user = userRepository.findByIdOrElseThrow(userId);
         if (user.getRole() != Role.BLOCKED) {
             return user;
         }
@@ -117,7 +117,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public AppUser reject(long userId, AppUser admin) {
-        AppUser user = userRepository.findByIdOrThrow(userId);
+        AppUser user = userRepository.findByIdOrElseThrow(userId);
         decide(user, admin);
         log.info("User rejected. userId={}, adminId={}", userId, admin.getId());
         return user;
@@ -126,7 +126,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public AppUser changeRole(long userId, Role role, AppUser admin) {
-        AppUser user = userRepository.findByIdOrThrow(userId);
+        AppUser user = userRepository.findByIdOrElseThrow(userId);
         if (isEnvAdmin(user)) {
             throw new IllegalRoleChangeException(IllegalRoleChangeException.ENV_ADMIN);
         }
@@ -193,7 +193,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public void setDailyLimit(long userId, Integer limit, AppUser admin) {
-        AppUser user = userRepository.findByIdOrThrow(userId);
+        AppUser user = userRepository.findByIdOrElseThrow(userId);
         Integer from = user.getDailyAiLimit();
         if (Objects.equals(from, limit)) {
             return;

@@ -3,7 +3,6 @@ package org.platform.life_log.repository;
 import java.util.List;
 import java.util.Optional;
 import org.platform.life_log.entity.Attachment;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,7 +11,7 @@ import org.springframework.data.repository.query.Param;
  * Created by: Abdulbosit
  * DateTime: 12/6/26 23:50
  */
-public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
+public interface AttachmentRepository extends MyJpaRepository<Attachment, Long> {
 
     @Modifying
     @Query(value = """

@@ -84,7 +84,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     }
 
     private AppUser confirm(EmailVerification v) {
-        AppUser user = userRepository.findByIdOrThrow(v.getUser().getId());
+        AppUser user = userRepository.findByIdOrElseThrow(v.getUser().getId());
         // kod yuborilgandan keyin email Google orqali tasdiqlangan yoki admin uni almashtirgan bo'lishi mumkin
         boolean outdated = user.isEmailVerified() || (user.getEmail() != null && !user.getEmail().equals(v.getEmail()));
         if (outdated || v.getExpiresAt().isBefore(clock.instant()) || repository.consume(v.getId()) == 0) {

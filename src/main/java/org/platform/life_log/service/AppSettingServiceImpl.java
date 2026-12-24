@@ -31,16 +31,13 @@ public class AppSettingServiceImpl implements AppSettingService {
     @Override
     @Transactional(readOnly = true)
     public long freePoolDailyTokens() {
-        return repository.findById(FREE_POOL)
-                .map(s -> Long.parseLong(s.getValue()))
-                .orElseThrow(() -> new IllegalStateException("Setting " + FREE_POOL + " is missing"));
+        return Long.parseLong(repository.findByIdOrElseThrow(FREE_POOL).getValue());
     }
 
     @Override
     @Transactional
     public void setFreePoolDailyTokens(long tokens, AppUser admin) {
-        AppSetting setting = repository.findById(FREE_POOL)
-                .orElseThrow(() -> new IllegalStateException("Setting " + FREE_POOL + " is missing"));
+        AppSetting setting = repository.findByIdOrElseThrow(FREE_POOL);
         long from = Long.parseLong(setting.getValue());
         if (from == tokens) {
             return;

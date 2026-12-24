@@ -103,7 +103,7 @@ class AuthServiceGoogleTest {
     void linkConflictWhenGoogleBelongsToAnotherUser() {
         AppUser me = user();
         when(google.verify("t")).thenReturn(G);
-        when(users.findByIdOrThrow(1L)).thenReturn(me);
+        when(users.findByIdOrElseThrow(1L)).thenReturn(me);
         when(users.findByGoogleId("sub-1")).thenReturn(Optional.of(new AppUser()));
         assertThatThrownBy(() -> service.linkGoogle(me, dto("t")))
                 .isInstanceOfSatisfying(ErrorMessageException.class,

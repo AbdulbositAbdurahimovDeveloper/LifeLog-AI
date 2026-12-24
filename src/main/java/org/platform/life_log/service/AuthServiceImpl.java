@@ -206,7 +206,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void linkTelegram(AppUser u, AuthDTO.TelegramLoginDTO dto) {
         long telegramId = telegramVerifier.verify(dto);
-        AppUser user = userRepository.findByIdOrThrow(u.getId());
+        AppUser user = userRepository.findByIdOrElseThrow(u.getId());
         if (user.getTelegramId() != null) {
             throw new ErrorMessageException("TELEGRAM_ALREADY_LINKED", HttpStatus.CONFLICT);
         }
@@ -228,7 +228,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void linkGoogle(AppUser u, AuthDTO.GoogleLoginDTO dto) {
         GoogleIdTokenVerifier.GoogleIdentity g = googleVerifier.verify(dto.getIdToken());
-        AppUser user = userRepository.findByIdOrThrow(u.getId());
+        AppUser user = userRepository.findByIdOrElseThrow(u.getId());
         if (user.getGoogleId() != null) {
             throw new ErrorMessageException("GOOGLE_ALREADY_LINKED", HttpStatus.CONFLICT);
         }
@@ -241,7 +241,7 @@ public class AuthServiceImpl implements AuthService {
     // tranzaksiyasiz: SMTP kutilayotganda DB ulanishi band bo'lmasin
     @Override
     public AuthDTO.VerificationDTO setCredentials(AppUser u, AuthDTO.CredentialsDTO dto) {
-        AppUser user = userRepository.findByIdOrThrow(u.getId());
+        AppUser user = userRepository.findByIdOrElseThrow(u.getId());
         String email = Emails.normalize(dto.getEmail());
         // Google'dan email olgan, lekin paroli yo'q akkaunt shu email bilan parol qo'ya oladi
         if (user.getPasswordHash() != null || (user.getEmail() != null && !user.getEmail().equals(email))) {
@@ -269,7 +269,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void changePassword(AppUser u, AuthDTO.PasswordDTO dto) {
-        AppUser user = userRepository.findByIdOrThrow(u.getId());
+        AppUser user = userRepository.findByIdOrElseThrow(u.getId());
         if (user.getPasswordHash() == null || !passwordEncoder.matches(dto.getCurrentPassword(), user.getPasswordHash())) {
             throw new ErrorMessageException("INVALID_CREDENTIALS", HttpStatus.UNAUTHORIZED);
         }

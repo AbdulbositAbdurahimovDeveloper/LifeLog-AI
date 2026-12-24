@@ -209,7 +209,7 @@ class UpdateRouterTest extends AbstractIntegrationTest {
         router.handle(messageUpdate("/ping"));
 
         assertThat(EVENTS).containsExactly("cmd:/ping:IDLE");
-        assertThat(userRepository.findByIdOrThrow(user.getId()).getState()).isEqualTo(UserState.IDLE);
+        assertThat(userRepository.findByIdOrElseThrow(user.getId()).getState()).isEqualTo(UserState.IDLE);
     }
 
     @Test
@@ -220,7 +220,7 @@ class UpdateRouterTest extends AbstractIntegrationTest {
         router.handle(messageUpdate("25"));
 
         assertThat(EVENTS).containsExactly("state:25");
-        assertThat(userRepository.findByIdOrThrow(user.getId()).getState()).isEqualTo(UserState.ADMIN_USER_LIMIT);
+        assertThat(userRepository.findByIdOrElseThrow(user.getId()).getState()).isEqualTo(UserState.ADMIN_USER_LIMIT);
     }
 
     @Test
@@ -231,7 +231,7 @@ class UpdateRouterTest extends AbstractIntegrationTest {
         router.handle(photoUpdate());
 
         assertThat(EVENTS).containsExactly("fallback:photo");
-        assertThat(userRepository.findByIdOrThrow(user.getId()).getState()).isEqualTo(UserState.IDLE);
+        assertThat(userRepository.findByIdOrElseThrow(user.getId()).getState()).isEqualTo(UserState.IDLE);
     }
 
     @Test

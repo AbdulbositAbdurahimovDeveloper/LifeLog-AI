@@ -4,7 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.repository.NoRepositoryBean;
 
 /**
- * Yangi repository'lar uchun umumiy base: topilmasa 404 tashlaydigan findByIdOrElseThrow.
+ * Hamma repository'lar uchun umumiy base: topilmasa 404 tashlaydigan findByIdOrElseThrow.
  * <p>
  * Created by: Abdulbosit
  * DateTime: 12/17/26 20:45

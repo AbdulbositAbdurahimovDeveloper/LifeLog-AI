@@ -8,7 +8,7 @@ import org.platform.life_log.entity.AppUser;
  */
 public interface AppSettingService {
 
-    /** FREE tarifdagilar uchun umumiy kunlik token chegarasi; qator yo'q bo'lsa IllegalStateException. */
+    /** FREE tarifdagilar uchun umumiy kunlik token chegarasi; qator yo'q bo'lsa ENTITY_NOT_FOUND (404). */
     long freePoolDailyTokens();
 
     /** Jurnalga yoziladi. */

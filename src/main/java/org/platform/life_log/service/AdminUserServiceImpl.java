@@ -102,13 +102,13 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     @Transactional(readOnly = true)
     public AdminDTO.UserDetailDTO detail(long id) {
-        return detail(load(id));
+        return detail(userRepository.findByIdOrElseThrow(id));
     }
 
     @Override
     @Transactional
     public AdminDTO.UserDetailDTO update(AppUser admin, long id, AdminDTO.UpdateUserDTO dto) {
-        AppUser user = load(id);
+        AppUser user = userRepository.findByIdOrElseThrow(id);
         Map<String, Object> changes = new LinkedHashMap<>();
         if (dto.getFirstName() != null) {
             String value = required(dto.getFirstName());
@@ -160,7 +160,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     @Transactional
     public ProfileDTO.ResponseDTO updateProfile(AppUser admin, long id, ProfileDTO.UpdateDTO dto) {
-        AppUser user = load(id);
+        AppUser user = userRepository.findByIdOrElseThrow(id);
         Map<String, Object> before = snapshot(profileApi.get(user));
         ProfileDTO.ResponseDTO result = profileApi.update(user, dto);
         Map<String, Object> after = snapshot(result);
@@ -176,7 +176,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     @Transactional
     public AdminDTO.UserDetailDTO setBlocked(AppUser admin, long id, AdminDTO.BlockDTO dto) {
-        AppUser user = load(id);
+        AppUser user = userRepository.findByIdOrElseThrow(id);
         String reason = optional(dto.getReason());
         boolean wasBlocked = user.getRole() == Role.BLOCKED;
         if (Boolean.TRUE.equals(dto.getBlocked())) {
@@ -217,7 +217,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     @Transactional
     public void revokeSessions(AppUser admin, long id) {
-        load(id);
+        userRepository.findByIdOrElseThrow(id);
         refreshTokens.revokeAll(id);
         audit.record(admin, id, AdminAction.SESSIONS_REVOKED, Map.of());
         log.info("Admin revoked sessions. adminId={}, userId={}", admin.getId(), id);
@@ -226,7 +226,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     @Transactional
     public void delete(AppUser admin, long id, String confirm) {
-        AppUser user = load(id);
+        AppUser user = userRepository.findByIdOrElseThrow(id);
         if (confirm == null || !confirm.trim().equals(String.valueOf(id))) {
             throw new ErrorMessageException("CONFIRMATION_REQUIRED", HttpStatus.BAD_REQUEST);
         }
@@ -275,13 +275,8 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     @Transactional(readOnly = true)
     public PageDTO<AdminDTO.AuditDTO> audit(long id, int page, int size) {
-        load(id);
+        userRepository.findByIdOrElseThrow(id);
         return audit.page(id, page, size);
-    }
-
-    private AppUser load(long id) {
-        return userRepository.findById(id)
-                .orElseThrow(() -> new ErrorMessageException("USER_NOT_FOUND", HttpStatus.NOT_FOUND));
     }
 
     private AdminDTO.UserDetailDTO detail(AppUser user) {

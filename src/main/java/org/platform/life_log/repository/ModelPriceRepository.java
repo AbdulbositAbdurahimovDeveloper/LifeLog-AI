@@ -4,7 +4,6 @@ import java.time.LocalDate;
 import java.util.Optional;
 import org.platform.life_log.entity.ModelPrice;
 import org.platform.life_log.enums.AiProvider;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,7 +11,7 @@ import org.springframework.data.repository.query.Param;
  * Created by: Abdulbosit
  * DateTime: 12/6/26 21:00
  */
-public interface ModelPriceRepository extends JpaRepository<ModelPrice, Long> {
+public interface ModelPriceRepository extends MyJpaRepository<ModelPrice, Long> {
 
     @Query("""
             select p from ModelPrice p

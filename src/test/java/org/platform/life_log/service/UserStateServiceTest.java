@@ -45,13 +45,13 @@ class UserStateServiceTest extends AbstractIntegrationTest {
 
         stateService.set(user, UserState.MEAL_ANSWER, Map.of("mealId", 5, "q", 1));
 
-        AppUser reloaded = userRepository.findByIdOrThrow(user.getId());
+        AppUser reloaded = userRepository.findByIdOrElseThrow(user.getId());
         assertThat(reloaded.getState()).isEqualTo(UserState.MEAL_ANSWER);
         assertThat(stateService.payload(reloaded)).isEqualTo(Map.of("mealId", 5, "q", 1));
 
         stateService.clear(reloaded);
 
-        AppUser cleared = userRepository.findByIdOrThrow(user.getId());
+        AppUser cleared = userRepository.findByIdOrElseThrow(user.getId());
         assertThat(cleared.getState()).isEqualTo(UserState.IDLE);
         assertThat(stateService.payload(cleared)).isEmpty();
     }
@@ -65,7 +65,7 @@ class UserStateServiceTest extends AbstractIntegrationTest {
         userService.touch(stale);
         stateService.set(stale, UserState.PROFILE_AGE, Map.of("q", 1));
 
-        AppUser reloaded = userRepository.findByIdOrThrow(stale.getId());
+        AppUser reloaded = userRepository.findByIdOrElseThrow(stale.getId());
         assertThat(reloaded.getRole()).isEqualTo(Role.USER);
         assertThat(reloaded.getState()).isEqualTo(UserState.PROFILE_AGE);
         assertThat(reloaded.getLastSeenAt()).isNotNull();

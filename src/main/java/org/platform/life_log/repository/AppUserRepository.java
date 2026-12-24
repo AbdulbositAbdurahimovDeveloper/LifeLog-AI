@@ -1,6 +1,5 @@
 package org.platform.life_log.repository;
 
-import jakarta.persistence.EntityNotFoundException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -11,7 +10,6 @@ import java.util.Optional;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.enums.UserState;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -22,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Created by: Abdulbosit
  * DateTime: 12/6/26 18:20
  */
-public interface AppUserRepository extends JpaRepository<AppUser, Long>, JpaSpecificationExecutor<AppUser> {
+public interface AppUserRepository extends MyJpaRepository<AppUser, Long>, JpaSpecificationExecutor<AppUser> {
 
     Optional<AppUser> findByTelegramId(Long telegramId);
 
@@ -128,7 +126,8 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long>, JpaSpec
             """, nativeQuery = true)
     List<Object[]> signupsPerDay(@Param("zone") String zone, @Param("from") Instant from, @Param("to") Instant to);
 
-    default AppUser findByIdOrThrow(Long id) {
-        return findById(id).orElseThrow(() -> new EntityNotFoundException("User not found. id=" + id));
+    @Override
+    default AppUser findByIdOrElseThrow(Long id) {
+        return findByIdOrElseThrow(id, "USER_NOT_FOUND");
     }
 }

@@ -61,7 +61,7 @@ public class PlanServiceImpl implements PlanService {
         Plan plan = planRepository.findByCode(planCode)
                 .filter(Plan::isActive)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown or inactive plan: " + planCode));
-        AppUser user = userRepository.findByIdOrThrow(userId);
+        AppUser user = userRepository.findByIdOrElseThrow(userId);
         user.setPlan(plan);
         user.setPlanExpiresAt(expiresAt);
         userRepository.save(user);

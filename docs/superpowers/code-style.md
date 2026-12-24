@@ -252,10 +252,10 @@ Plandagi `Files:` bloklari feature ko'rinishida yozilgan. Klass nomlari o'zgarma
   - ichki klasslar `@Getter @Setter public static class`;
   - standart qiymatlar maydonda yoziladi.
 - **Repository:**
-  - `interface XRepository extends JpaRepository<X, Long>`;
+  - `interface XRepository extends MyJpaRepository<X, Long>`;
   - murakkab so'rov `@Query` + Java text block (`"""`), har bir shart alohida qatorda;
   - parametrlar `@Param` (`org.springframework.data.repository.query.Param`);
-  - "topilmasa xato" repository ichida `default X findByIdOrThrow(Long id)` bo'ladi va plandagi exception'ni otadi.
+  - "topilmasa xato" uchun `findByIdOrElseThrow(id)` (404 `ENTITY_NOT_FOUND`) yoki `findByIdOrElseThrow(id, "KOD")`; `findById(...).orElseThrow(...)` yozilmaydi.
 - **Servis implementatsiyasi:**
   - yozuvchi metodlar `@Transactional`;
   - yordamchi metodlar `private` va klass oxirida.

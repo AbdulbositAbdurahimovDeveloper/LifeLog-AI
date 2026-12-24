@@ -2,7 +2,6 @@ package org.platform.life_log.repository;
 
 import java.math.BigDecimal;
 import org.platform.life_log.entity.FoodReference;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
@@ -10,7 +9,7 @@ import org.springframework.data.jpa.repository.Query;
  * Created by: Abdulbosit
  * DateTime: 12/6/26 23:00
  */
-public interface FoodReferenceRepository extends JpaRepository<FoodReference, Long> {
+public interface FoodReferenceRepository extends MyJpaRepository<FoodReference, Long> {
 
     /**
      * Yo'q bo'lsa qo'shadi, bor bo'lsa sanog'ini oshiradi; id qaytaradi. Bitta so'rov: parallel yozuvda xato

@@ -46,8 +46,10 @@ spring:
         size: 4
 
 server:
-  # reverse proxy orqasida haqiqiy mijoz IP'si (rate limit shu IP bo'yicha)
-  forward-headers-strategy: framework
+  # reverse proxy orqasida haqiqiy mijoz IP'si (rate limit shu IP bo'yicha).
+  # framework emas: u X-Forwarded-For dagi birinchi manzilni oladi, uni mijoz soxta yozishi mumkin.
+  # native o'ngdan birinchi tashqi manzilni oladi, uni nginx yozadi. Oldiga CDN qo'yilsa qayta sozlansin
+  forward-headers-strategy: native
 
 # Swagger UI: faqat WEB_SWAGGER_ENABLED=true bo'lsa ishlaydi (production'da o'chiq)
 springdoc:

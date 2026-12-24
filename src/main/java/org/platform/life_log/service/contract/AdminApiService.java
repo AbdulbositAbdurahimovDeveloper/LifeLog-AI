@@ -38,9 +38,9 @@ public interface AdminApiService {
     AdminDTO.AiStatusDTO aiStatus();
 
     /** Provayder katalogi; query bo'lsa shu bo'yicha qidiriladi. */
-    AdminDTO.CatalogDTO models(AppUser admin, AiProvider provider, String query, int page);
+    AdminDTO.CatalogDTO models(AiProvider provider, String query, int page);
 
-    /** Oxirgi yuklangan katalogdagi modelni nomzod qiladi. */
+    /** Provayder katalogidagi modelni nomzod qiladi; katalogda bo'lmasa REQUEST_INVALID. */
     AdminDTO.AiStatusDTO setCandidate(AppUser admin, AdminDTO.CandidateDTO dto);
 
     AdminDTO.AiStatusDTO startTest(AppUser admin);

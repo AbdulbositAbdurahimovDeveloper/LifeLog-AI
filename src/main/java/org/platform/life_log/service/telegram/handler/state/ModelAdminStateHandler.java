@@ -67,8 +67,9 @@ public class ModelAdminStateHandler implements StateHandler {
 
     private void search(BotContext ctx) {
         AppUser u = ctx.user();
+        String listId = String.valueOf(stateService.payload(u).get("list"));
         stateService.clear(u);
-        CatalogPage page = catalogService.search(u, ctx.text());
+        CatalogPage page = catalogService.search(u, listId, ctx.text());
         if (page.expired()) {
             api.sendMessage(ctx.chatId(), msg.t("admin.catalog_expired"), null);
             flow.providers(ctx.chatId(), MessageRef.NONE);

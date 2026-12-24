@@ -79,15 +79,16 @@ public class ModelAdminCallbackHandler implements CallbackHandler {
                 case PAGE -> catalog(
                         chatId,
                         at,
-                        catalogService.page(u, data.intArg(1)),
+                        catalogService.page(u, listId(data, 2), data.intArg(1)),
                         true);
                 case SELECT -> select(
                         u,
                         chatId,
                         at,
+                        listId(data, 2),
                         data.intArg(1));
                 case SEARCH -> {
-                    stateService.set(u, UserState.ADMIN_MODEL_SEARCH, Map.of());
+                    stateService.set(u, UserState.ADMIN_MODEL_SEARCH, Map.of("list", listId(data, 1)));
                     api.sendMessage(chatId, msg.t("admin.search_prompt"), null);
                     yield null;
                 }
@@ -115,6 +116,11 @@ public class ModelAdminCallbackHandler implements CallbackHandler {
             // Eskirgan yoki soxta callback (noma'lum provayder yoki raqam)
             return msg.t("meal.stale");
         }
+    }
+
+    // Ro'yxat belgisi yo'q eski tugma: bunday ro'yxat topilmaydi va "eskirdi" deyiladi
+    private String listId(CallbackData data, int i) {
+        return data.args().size() > i ? data.arg(i) : "";
     }
 
     private String provider(
@@ -155,9 +161,10 @@ public class ModelAdminCallbackHandler implements CallbackHandler {
             AppUser u,
             long chatId,
             MessageRef at,
+            String listId,
             int index) {
-        Optional<AiProvider> provider = catalogService.provider(u);
-        Optional<String> model = catalogService.select(u, index);
+        Optional<AiProvider> provider = catalogService.provider(u, listId);
+        Optional<String> model = catalogService.select(u, listId, index);
         if (provider.isEmpty() || model.isEmpty()) {
             flow.providers(chatId, at);
             return msg.t("admin.catalog_expired");

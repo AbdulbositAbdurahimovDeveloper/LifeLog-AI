@@ -149,18 +149,20 @@ public class Keyboards {
         for (int i = 0; i < p.ids().size(); i++) {
             String id = p.ids().get(i);
             String label = id.length() > MAX_MODEL_LABEL ? id.substring(0, MAX_MODEL_LABEL) : id;
-            rows.add(new InlineKeyboardRow(button(label, CallbackData.of(ADMIN, "ms", p.firstIndex() + i))));
+            rows.add(new InlineKeyboardRow(button(
+                    label,
+                    CallbackData.of(ADMIN, "ms", p.firstIndex() + i, p.listId()))));
         }
         InlineKeyboardRow nav = new InlineKeyboardRow();
         if (p.page() > 0) {
-            nav.add(button(msg.t("admin.btn.prev"), CallbackData.of(ADMIN, "mp", p.page() - 1)));
+            nav.add(button(msg.t("admin.btn.prev"), CallbackData.of(ADMIN, "mp", p.page() - 1, p.listId())));
         }
         nav.add(button((p.page() + 1) + "/" + p.totalPages(), CallbackData.of(ADMIN, "np")));
         if (p.page() < p.totalPages() - 1) {
-            nav.add(button(msg.t("admin.btn.next"), CallbackData.of(ADMIN, "mp", p.page() + 1)));
+            nav.add(button(msg.t("admin.btn.next"), CallbackData.of(ADMIN, "mp", p.page() + 1, p.listId())));
         }
         rows.add(nav);
-        rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.search"), CallbackData.of(ADMIN, "mq"))));
+        rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.search"), CallbackData.of(ADMIN, "mq", p.listId()))));
         // Provayderlar ro'yxatiga qaytish (umumiy rasm shu xabarning o'zida qaytadi)
         rows.add(new InlineKeyboardRow(button(msg.t("admin.btn.back"), CallbackData.of(ADMIN, "pv"))));
         return InlineKeyboardMarkup.builder().keyboard(rows).build();

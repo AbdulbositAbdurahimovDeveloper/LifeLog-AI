@@ -15,7 +15,6 @@ import org.platform.life_log.exception.ErrorMessageException;
 import org.platform.life_log.mapper.AdminMapper;
 import org.platform.life_log.payload.api.AdminDTO;
 import org.platform.life_log.payload.records.AiSettingsView;
-import org.platform.life_log.payload.records.CatalogPage;
 import org.platform.life_log.payload.records.DailyStat;
 import org.platform.life_log.payload.records.ModelSelection;
 import org.platform.life_log.payload.records.PeopleCounts;
@@ -143,20 +142,14 @@ public class AdminApiServiceImpl implements AdminApiService {
     }
 
     @Override
-    public AdminDTO.CatalogDTO models(AppUser admin, AiProvider provider, String query, int page) {
-        catalog.load(admin, provider);
-        if (query != null && !query.isBlank()) {
-            catalog.search(admin, query);
-        }
-        return AdminDTO.CatalogDTO.of(catalog.page(admin, page));
+    public AdminDTO.CatalogDTO models(AiProvider provider, String query, int page) {
+        return AdminDTO.CatalogDTO.of(catalog.find(provider, query, page));
     }
 
     @Override
     public AdminDTO.AiStatusDTO setCandidate(AppUser admin, AdminDTO.CandidateDTO dto) {
         // faqat provayder katalogida bor model nomzod bo'ladi (Telegramdagi tanlov kabi)
-        catalog.load(admin, dto.getProvider());
-        CatalogPage found = catalog.search(admin, dto.getModel());
-        if (found.expired() || !found.ids().contains(dto.getModel())) {
+        if (!catalog.exists(dto.getProvider(), dto.getModel())) {
             throw new ErrorMessageException("REQUEST_INVALID", HttpStatus.BAD_REQUEST);
         }
         aiSettings.setCandidate(dto.getProvider(), dto.getModel(), admin);

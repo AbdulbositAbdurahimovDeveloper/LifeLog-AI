@@ -51,11 +51,10 @@ public class AdminAiController {
     @GetMapping("/providers/{provider}/models")
     @Operation(summary = "Provider models", description = "Admin only. Loads the provider's image-capable chat models (8 per page). Pass query to filter by name. 502 AI_PROVIDER_ERROR if the provider fails.")
     public ResponseEntity<ResponseDTO<?>> models(
-            @AuthenticationPrincipal AppUser admin,
             @Parameter(description = "Provider", example = "OPENAI") @PathVariable AiProvider provider,
             @Parameter(description = "Name filter", example = "gpt") @RequestParam(required = false) String query,
             @Parameter(description = "Page number (starts at 0)", example = "0") @RequestParam(defaultValue = "0") @Min(0) int page) {
-        return ResponseEntity.ok(ResponseDTO.success(adminService.models(admin, provider, query, page)));
+        return ResponseEntity.ok(ResponseDTO.success(adminService.models(provider, query, page)));
     }
 
     @PutMapping("/candidate")

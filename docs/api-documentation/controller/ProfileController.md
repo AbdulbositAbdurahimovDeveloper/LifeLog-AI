@@ -39,4 +39,4 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 ## 2. Limits
 
-`GET /api/v1/me/limits` → `{ "plan": "FREE", "planExpiresAt": null, "dailyTokenLimit": 10000, "usedToday": 0 }`.
+`GET /api/v1/me/limits` → `{ "plan": "FREE", "planExpiresAt": null, "dailyTokenLimit": 10000, "usedToday": 0 }`. `usedToday` hamma uchun Toshkent vaqti bilan 00:00 da yangilanadi (`timezone` ga bog'liq emas).

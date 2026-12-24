@@ -17,6 +17,7 @@ public interface DailyLimitService {
     /** Chaqiruvdan keyin: odamning kunlik hisobiga, FREE bo'lsa (admin emas) umumiy hisobga ham qo'shadi. */
     void addUsage(AppUser u, int tokens);
 
+    /** Kun hamma uchun Toshkent bo'yicha, odamning vaqt zonasiga bog'liq emas. */
     long usedToday(AppUser u);
 
     long poolUsedToday();

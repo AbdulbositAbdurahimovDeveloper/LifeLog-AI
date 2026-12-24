@@ -27,8 +27,8 @@ public class DailyLimitServiceImpl implements DailyLimitService {
     private static final String USER_KEY = "lifelog:ai-tokens:";
     private static final String POOL_KEY = "lifelog:ai-pool:";
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyyMMdd");
-    private static final ZoneId POOL_ZONE = ZoneId.of("Asia/Tashkent");
-    // foydalanuvchi vaqt zonasi tufayli kalit ikki sutkadan keyin ham o'chib ketishi kerak
+    // Odamning o'z zonasi emas: zonani almashtirib yangi kun (yangi limit) ochib bo'lmasin
+    private static final ZoneId ZONE = ZoneId.of("Asia/Tashkent");
     private static final Duration TTL = Duration.ofSeconds(172800);
 
     private final StringRedisTemplate redis;
@@ -81,14 +81,14 @@ public class DailyLimitServiceImpl implements DailyLimitService {
     }
 
     private String userKey(AppUser u) {
-        return USER_KEY + u.getId() + ":" + today(ZoneId.of(u.getTimezone()));
+        return USER_KEY + u.getId() + ":" + today();
     }
 
     private String poolKey() {
-        return POOL_KEY + today(POOL_ZONE);
+        return POOL_KEY + today();
     }
 
-    private String today(ZoneId zone) {
-        return LocalDate.now(clock.withZone(zone)).format(DAY);
+    private String today() {
+        return LocalDate.now(clock.withZone(ZONE)).format(DAY);
     }
 }

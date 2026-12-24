@@ -40,8 +40,6 @@ public class AttachmentServiceImpl implements AttachmentService {
     // Kalitdagi sana UTC'da
     private static final DateTimeFormatter KEY_DATE =
             DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
-    // s3_key NOT NULL: haqiqiy kalit id ma'lum bo'lgach qo'yiladi
-    private static final String PENDING_KEY = "pending";
 
     private final AttachmentRepository attachmentRepository;
     private final AttachmentStorage storage;
@@ -49,8 +47,8 @@ public class AttachmentServiceImpl implements AttachmentService {
     private final Clock clock;
     private final AppProp appProp;
 
+    // tranzaksiyasiz: Telegram va R2 kutilayotganda DB ulanishi band bo'lmasin
     @Override
-    @Transactional
     public StoredPhoto storeTelegramPhoto(AppUser u, List<PhotoSize> sizes, String mediaGroupId) {
         PhotoSize size = AttachmentService.choose(sizes);
         byte[] bytes = telegramApi.downloadFile(size.getFileId());
@@ -59,8 +57,8 @@ public class AttachmentServiceImpl implements AttachmentService {
         return new StoredPhoto(attachment, bytes);
     }
 
+    // tranzaksiyasiz: R2 kutilayotganda DB ulanishi band bo'lmasin
     @Override
-    @Transactional
     public StoredPhoto storeUpload(AppUser u, byte[] image) {
         byte[] jpeg = ImageShrinker.toJpeg(image)
                 .orElseThrow(() -> new ErrorMessageException("REQUEST_INVALID", HttpStatus.BAD_REQUEST));
@@ -76,21 +74,37 @@ public class AttachmentServiceImpl implements AttachmentService {
     }
 
     private Attachment save(AppUser u, byte[] bytes, String fileId, String fileUniqueId, String mediaGroupId) {
+        String key = keyOf(u.getId());
+        storage.put(key, bytes, JPEG);
+
         Attachment attachment = new Attachment();
         attachment.setKind(AttachmentKind.PHOTO);
-        attachment.setS3Key(PENDING_KEY);
+        attachment.setS3Key(key);
         attachment.setMimeType(JPEG);
         attachment.setSizeBytes((long) bytes.length);
         attachment.setTelegramFileId(fileId);
         attachment.setTelegramFileUniqueId(fileUniqueId);
         attachment.setMediaGroupId(mediaGroupId);
         attachment.setUploadedBy(u);
-        attachment = attachmentRepository.saveAndFlush(attachment);
-
-        attachment.setS3Key(keyOf(u.getId()));
-        storage.put(attachment.getS3Key(), bytes, JPEG);
+        try {
+            attachment = attachmentRepository.save(attachment);
+        } catch (RuntimeException e) {
+            removeOrphan(key);
+            throw e;
+        }
         log.info("Photo stored. attachmentId={}, userId={}, size={}", attachment.getId(), u.getId(), bytes.length);
         return attachment;
+    }
+
+    private void removeOrphan(String key) {
+        try {
+            storage.delete(key);
+        } catch (RuntimeException e) {
+            log.warn(
+                    "Photo file not removed, orphaned in storage. key={}, error={}",
+                    key,
+                    e.getClass().getSimpleName());
+        }
     }
 
     @Override

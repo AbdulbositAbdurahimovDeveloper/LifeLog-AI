@@ -27,6 +27,7 @@ import org.platform.life_log.service.contract.JwtService;
 import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.contract.RefreshTokenService;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.TransactionOperations;
 
 class AuthServiceGoogleTest {
 
@@ -54,7 +55,8 @@ class AuthServiceGoogleTest {
         when(users.findByGoogleId(any())).thenReturn(Optional.empty());
         when(users.findByEmail(any())).thenReturn(Optional.empty());
         service = new AuthServiceImpl(users, null, jwt, refresh, null, null, google, null, plans, null,
-                null, mock(RateLimiter.class), mapper, null, new AppProp(), Clock.systemUTC());
+                null, mock(RateLimiter.class), mapper, null, new AppProp(), Clock.systemUTC(),
+                TransactionOperations.withoutTransaction());
     }
 
     @Test

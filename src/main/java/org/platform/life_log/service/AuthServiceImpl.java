@@ -29,6 +29,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 import org.telegram.telegrambots.meta.api.objects.User;
 
 import java.time.Clock;
@@ -61,6 +62,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserMapper userMapper;
     private final AppProp appProp;
     private final Clock clock;
+    private final TransactionOperations tx;
 
     // tranzaksiyasiz: SMTP kutilayotganda DB ulanishi band bo'lmasin
     @Override
@@ -159,12 +161,16 @@ public class AuthServiceImpl implements AuthService {
         return tokens(requireNotBlocked(userService.upsertFromTelegram(tg).user()));
     }
 
+    // Google tekshiruvi tranzaksiyadan oldin: tarmoq kutilayotganda DB ulanishi band bo'lmasin
     @Override
-    @Transactional
     public AuthDTO.TokenDTO loginGoogle(AuthDTO.GoogleLoginDTO dto, String ip) {
         AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
         rateLimiter.hit("google:ip:" + ip, limits.getLoginPerIp(), limits.getLoginWindow());
         GoogleIdTokenVerifier.GoogleIdentity g = googleVerifier.verify(dto.getIdToken());
+        return tx.execute(status -> loginGoogle(g));
+    }
+
+    private AuthDTO.TokenDTO loginGoogle(GoogleIdTokenVerifier.GoogleIdentity g) {
         AppUser user = userRepository.findByGoogleId(g.sub()).orElse(null);
         if (user != null) {
             // eski ulangan akkauntlar: email bo'sh qolgan bo'lsa shu kirishda to'ldiriladi
@@ -224,11 +230,15 @@ public class AuthServiceImpl implements AuthService {
         userRepository.save(user);
     }
 
+    // Google tekshiruvi tranzaksiyadan oldin: tarmoq kutilayotganda DB ulanishi band bo'lmasin
     @Override
-    @Transactional
     public void linkGoogle(AppUser u, AuthDTO.GoogleLoginDTO dto) {
         GoogleIdTokenVerifier.GoogleIdentity g = googleVerifier.verify(dto.getIdToken());
-        AppUser user = userRepository.findByIdOrElseThrow(u.getId());
+        tx.executeWithoutResult(status -> linkGoogle(u.getId(), g));
+    }
+
+    private void linkGoogle(long userId, GoogleIdTokenVerifier.GoogleIdentity g) {
+        AppUser user = userRepository.findByIdOrElseThrow(userId);
         if (user.getGoogleId() != null) {
             throw new ErrorMessageException("GOOGLE_ALREADY_LINKED", HttpStatus.CONFLICT);
         }

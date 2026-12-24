@@ -28,6 +28,10 @@ public interface UserService {
 
     AppUser reject(long userId, AppUser admin);
 
+    /**
+     * Bot va web uchun yagona yo'l: jurnalga yozadi, bloklaganda seanslarni bekor qiladi. Env-adminni, o'zini va
+     * oxirgi adminni ADMIN'dan tushirib bo'lmaydi (IllegalRoleChangeException).
+     */
     AppUser changeRole(long userId, Role role, AppUser admin);
 
     void touch(AppUser user);
@@ -37,5 +41,6 @@ public interface UserService {
     /** activeSince: bugun boshlangan payt; joinedSince: 7 kun oldin. */
     PeopleCounts counts(Instant activeSince, Instant joinedSince);
 
-    void setDailyLimit(long userId, Integer limit);
+    /** limit null: alohida limit olib tashlanadi. Jurnalga yoziladi. */
+    void setDailyLimit(long userId, Integer limit, AppUser admin);
 }

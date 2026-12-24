@@ -103,7 +103,8 @@ public class ModelAdminStateHandler implements StateHandler {
                 candidate.model(),
                 BigDecimal.valueOf(in.getAsDouble()),
                 BigDecimal.valueOf(out.getAsDouble()),
-                flow.today(u));
+                flow.today(u),
+                u);
         settingsService.activate(u);
         api.sendMessage(ctx.chatId(), msg.t("admin.activated", candidate.model()), null);
         flow.status(u, ctx.chatId(), MessageRef.NONE);

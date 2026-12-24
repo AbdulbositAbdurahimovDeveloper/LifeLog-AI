@@ -1,12 +1,15 @@
 package org.platform.life_log.service;
 
 import java.time.Clock;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.entity.AiSettings;
 import org.platform.life_log.entity.AiSettingsChange;
 import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.enums.AdminAction;
 import org.platform.life_log.enums.AiProvider;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.payload.records.AiSettingsView;
@@ -14,6 +17,7 @@ import org.platform.life_log.payload.records.ModelSelection;
 import org.platform.life_log.repository.AiSettingsChangeRepository;
 import org.platform.life_log.repository.AiSettingsRepository;
 import org.platform.life_log.repository.AppUserRepository;
+import org.platform.life_log.service.contract.AdminAuditService;
 import org.platform.life_log.service.contract.AiSettingsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +36,7 @@ public class AiSettingsServiceImpl implements AiSettingsService {
     private final AiSettingsRepository settingsRepository;
     private final AiSettingsChangeRepository changeRepository;
     private final AppUserRepository userRepository;
+    private final AdminAuditService audit;
     private final Clock clock;
 
     @Override
@@ -52,6 +57,7 @@ public class AiSettingsServiceImpl implements AiSettingsService {
         settings.setCandidateModel(model);
         settings.setCandidateTestOk(false);
         touch(settings, admin);
+        audit.record(admin, null, AdminAction.AI_CANDIDATE_SET, Map.of("to", label(provider, model)));
         log.info("AI candidate set. provider={}, model={}, adminId={}", provider, model, admin.getId());
     }
 
@@ -96,6 +102,11 @@ public class AiSettingsServiceImpl implements AiSettingsService {
         change.setChangedAt(clock.instant());
         changeRepository.save(change);
 
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("from", label(settings.getActiveProvider(), settings.getActiveModel()));
+        details.put("to", label(settings.getCandidateProvider(), settings.getCandidateModel()));
+        audit.record(admin, null, AdminAction.AI_MODEL_ACTIVATED, details);
+
         settings.setActiveProvider(settings.getCandidateProvider());
         settings.setActiveModel(settings.getCandidateModel());
         clearCandidate(settings, admin);
@@ -107,7 +118,12 @@ public class AiSettingsServiceImpl implements AiSettingsService {
     @Override
     @Transactional
     public void cancelCandidate(AppUser admin) {
-        clearCandidate(load(), admin);
+        AiSettings settings = load();
+        if (settings.getCandidateProvider() != null) {
+            audit.record(admin, null, AdminAction.AI_CANDIDATE_CANCELLED,
+                    Map.of("from", label(settings.getCandidateProvider(), settings.getCandidateModel())));
+        }
+        clearCandidate(settings, admin);
         log.info("AI candidate cancelled. adminId={}", admin.getId());
     }
 
@@ -145,6 +161,11 @@ public class AiSettingsServiceImpl implements AiSettingsService {
     private void setTestMode(AppUser admin, boolean value) {
         userRepository.updateAiTestMode(admin.getId(), value);
         admin.setAiTestMode(value);
+    }
+
+    // Jurnal uchun; model hali tanlanmagan bo'lsa null
+    private String label(AiProvider provider, String model) {
+        return provider == null ? null : provider.name() + "/" + model;
     }
 
     private ModelSelection active(AiSettings settings) {

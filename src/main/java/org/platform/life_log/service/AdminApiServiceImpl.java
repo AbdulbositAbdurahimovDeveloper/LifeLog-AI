@@ -11,8 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.AdminAction;
 import org.platform.life_log.enums.AiProvider;
-import org.platform.life_log.enums.Role;
-import org.platform.life_log.exception.IllegalRoleChangeException;
 import org.platform.life_log.exception.ErrorMessageException;
 import org.platform.life_log.mapper.AdminMapper;
 import org.platform.life_log.payload.api.AdminDTO;
@@ -23,7 +21,6 @@ import org.platform.life_log.payload.records.ModelSelection;
 import org.platform.life_log.payload.records.PeopleCounts;
 import org.platform.life_log.service.contract.AdminApiService;
 import org.platform.life_log.service.contract.AdminAuditService;
-import org.platform.life_log.service.contract.RefreshTokenService;
 import org.platform.life_log.service.contract.AiSettingsService;
 import org.platform.life_log.service.contract.AppSettingService;
 import org.platform.life_log.service.contract.DailyLimitService;
@@ -61,34 +58,18 @@ public class AdminApiServiceImpl implements AdminApiService {
     private final PriceService priceService;
     private final AdminMapper mapper;
     private final AdminAuditService auditLog;
-    private final RefreshTokenService refreshTokens;
     private final Clock clock;
 
     @Override
     @Transactional
     public AdminDTO.UserDTO changeRole(AppUser admin, long id, AdminDTO.RoleDTO dto) {
-        // o'z rolini pasaytira olmaydi (aks holda admin o'zini panelsiz qoldiradi)
-        if (admin.getId().equals(id) && dto.getRole() != Role.ADMIN) {
-            throw new IllegalRoleChangeException(IllegalRoleChangeException.SELF);
-        }
-        Role from = userService.get(id).getRole();
-        AppUser user = userService.changeRole(id, dto.getRole(), admin);
-        if (user.getRole() == Role.BLOCKED && from != Role.BLOCKED) {
-            refreshTokens.revokeAll(id);
-        }
-        auditLog.record(admin, id, AdminAction.ROLE_CHANGED, Map.of("from", from.name(), "to", user.getRole().name()));
-        return summary(user);
+        return summary(userService.changeRole(id, dto.getRole(), admin));
     }
 
     @Override
     @Transactional
     public AdminDTO.UserDTO setLimit(AppUser admin, long id, AdminDTO.LimitDTO dto) {
-        Integer from = userService.get(id).getDailyAiLimit();
-        userService.setDailyLimit(id, dto.getLimit());
-        Map<String, Object> details = new LinkedHashMap<>();
-        details.put("from", from);
-        details.put("to", dto.getLimit());
-        auditLog.record(admin, id, AdminAction.LIMIT_CHANGED, details);
+        userService.setDailyLimit(id, dto.getLimit(), admin);
         return summary(userService.get(id));
     }
 
@@ -151,8 +132,8 @@ public class AdminApiServiceImpl implements AdminApiService {
     }
 
     @Override
-    public AdminDTO.FreePoolResponseDTO setFreePool(AdminDTO.FreePoolDTO dto) {
-        appSettings.setFreePoolDailyTokens(dto.getTokens());
+    public AdminDTO.FreePoolResponseDTO setFreePool(AppUser admin, AdminDTO.FreePoolDTO dto) {
+        appSettings.setFreePoolDailyTokens(dto.getTokens(), admin);
         return freePool();
     }
 
@@ -219,7 +200,7 @@ public class AdminApiServiceImpl implements AdminApiService {
         }
         priceService.saveManual(
                 view.candidate().provider(), view.candidate().model(),
-                dto.getInputPerMillion(), dto.getOutputPerMillion(), today(admin));
+                dto.getInputPerMillion(), dto.getOutputPerMillion(), today(admin), admin);
         return aiStatus();
     }
 

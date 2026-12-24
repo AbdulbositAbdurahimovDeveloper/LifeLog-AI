@@ -2,19 +2,25 @@ package org.platform.life_log.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.base.AbsLongEntity;
+import org.platform.life_log.enums.AdminAction;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.event.UserApprovedEvent;
 import org.platform.life_log.exception.IllegalRoleChangeException;
 import org.platform.life_log.payload.records.PeopleCounts;
 import org.platform.life_log.payload.records.UpsertResult;
 import org.platform.life_log.repository.AppUserRepository;
+import org.platform.life_log.service.contract.AdminAuditService;
 import org.platform.life_log.service.contract.PlanService;
+import org.platform.life_log.service.contract.RefreshTokenService;
 import org.platform.life_log.service.contract.UserService;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -36,6 +42,8 @@ public class UserServiceImpl implements UserService {
     private final AppUserRepository userRepository;
     private final AppProp appProp;
     private final PlanService planService;
+    private final RefreshTokenService refreshTokens;
+    private final AdminAuditService audit;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
@@ -122,12 +130,18 @@ public class UserServiceImpl implements UserService {
         if (isEnvAdmin(user)) {
             throw new IllegalRoleChangeException(IllegalRoleChangeException.ENV_ADMIN);
         }
+        // aks holda admin o'zini panelsiz qoldiradi
+        if (admin.getId().equals(userId) && role != Role.ADMIN) {
+            throw new IllegalRoleChangeException(IllegalRoleChangeException.SELF);
+        }
         if (user.getRole() == Role.ADMIN && role != Role.ADMIN && userRepository.countByRole(Role.ADMIN) <= 1) {
             throw new IllegalRoleChangeException(IllegalRoleChangeException.LAST_ADMIN);
         }
-        boolean unblocked = user.getRole() == Role.BLOCKED && role != Role.BLOCKED;
-        if (role == Role.BLOCKED && user.getRole() != Role.BLOCKED) {
-            user.setRoleBeforeBlock(user.getRole());
+        Role from = user.getRole();
+        boolean blocked = role == Role.BLOCKED && from != Role.BLOCKED;
+        boolean unblocked = from == Role.BLOCKED && role != Role.BLOCKED;
+        if (blocked) {
+            user.setRoleBeforeBlock(from);
             user.setBlockedAt(now());
         } else if (unblocked) {
             user.setRoleBeforeBlock(null);
@@ -140,6 +154,12 @@ public class UserServiceImpl implements UserService {
             events.publishEvent(new UserApprovedEvent(userId));
         } else {
             userRepository.save(user);
+        }
+        if (blocked) {
+            refreshTokens.revokeAll(userId);
+        }
+        if (from != role) {
+            audit.record(admin, userId, AdminAction.ROLE_CHANGED, Map.of("from", from.name(), "to", role.name()));
         }
         log.info("User role changed. userId={}, role={}, adminId={}", userId, role, admin.getId());
         return user;
@@ -172,10 +192,19 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void setDailyLimit(long userId, Integer limit) {
+    public void setDailyLimit(long userId, Integer limit, AppUser admin) {
         AppUser user = userRepository.findByIdOrThrow(userId);
+        Integer from = user.getDailyAiLimit();
+        if (Objects.equals(from, limit)) {
+            return;
+        }
         user.setDailyAiLimit(limit);
         userRepository.save(user);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("from", from);
+        details.put("to", limit);
+        audit.record(admin, userId, AdminAction.LIMIT_CHANGED, details);
+        log.info("User limit changed. userId={}, limit={}, adminId={}", userId, limit, admin.getId());
     }
 
     private void decide(AppUser user, AppUser admin) {

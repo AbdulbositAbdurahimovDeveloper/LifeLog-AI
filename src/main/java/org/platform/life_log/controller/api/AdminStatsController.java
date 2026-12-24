@@ -3,15 +3,19 @@ package org.platform.life_log.controller.api;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.payload.api.AdminDTO;
 import org.platform.life_log.payload.response.ResponseDTO;
 import org.platform.life_log.service.contract.AdminApiService;
+import org.platform.life_log.service.contract.AdminAuditService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,12 +27,14 @@ import org.springframework.web.bind.annotation.RestController;
  * Created by: Abdulbosit
  * DateTime: 12/17/26 23:30
  */
+@Validated
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequiredArgsConstructor
 public class AdminStatsController {
 
     private final AdminApiService adminService;
+    private final AdminAuditService auditService;
 
     @GetMapping("/stats")
     @Operation(summary = "AI usage statistics", description = "Admin only. Requests, tokens and cost for today, yesterday, this month, last month (and last month up to the same day), and all time (in the admin's time zone), the top users and a per-model breakdown.")
@@ -59,7 +65,15 @@ public class AdminStatsController {
 
     @PutMapping("/settings/free-pool")
     @Operation(summary = "Set free pool", description = "Admin only. Sets the shared daily token pool of FREE-plan users (0..9999999999).")
-    public ResponseEntity<ResponseDTO<?>> setFreePool(@Valid @RequestBody AdminDTO.FreePoolDTO dto) {
-        return ResponseEntity.ok(ResponseDTO.success(adminService.setFreePool(dto)));
+    public ResponseEntity<ResponseDTO<?>> setFreePool(@AuthenticationPrincipal AppUser admin, @Valid @RequestBody AdminDTO.FreePoolDTO dto) {
+        return ResponseEntity.ok(ResponseDTO.success(adminService.setFreePool(admin, dto)));
+    }
+
+    @GetMapping("/audit")
+    @Operation(summary = "Admin journal", description = "Admin only. All admin actions, newest first: users, AI model, prices and the free pool, from both the bot and the web. targetUserId is null for settings and for deleted users.")
+    public ResponseEntity<ResponseDTO<?>> audit(
+            @Parameter(description = "Page number (starts at 0)", example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(description = "Page size (1..100)", example = "20") @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return ResponseEntity.ok(ResponseDTO.success(auditService.page(null, page, size)));
     }
 }

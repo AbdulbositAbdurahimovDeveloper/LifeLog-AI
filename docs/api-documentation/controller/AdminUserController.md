@@ -25,7 +25,7 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 ## 2. Role
 
-`PATCH /api/v1/admin/users/{id}/role` — `{ "role": "USER" | "ADMIN" | "BLOCKED" }`. `409 ILLEGAL_ROLE_CHANGE` — `.env` adminlari va oxirgi admin o'zgarmaydi. Bloklangan odamning tokeni darhol `403 ACCOUNT_BLOCKED` beradi.
+`PATCH /api/v1/admin/users/{id}/role` — `{ "role": "USER" | "ADMIN" | "BLOCKED" }`. `409 ILLEGAL_ROLE_CHANGE` — `.env` adminlari, oxirgi admin va adminning o'zi o'zgarmaydi. Bloklansa hamma kirishlari bekor bo'ladi. Bloklangan odamning tokeni darhol `403 ACCOUNT_BLOCKED` beradi.
 
 ## 3. Limit
 

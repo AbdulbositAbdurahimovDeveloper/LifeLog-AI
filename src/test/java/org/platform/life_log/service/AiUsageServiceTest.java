@@ -56,7 +56,8 @@ class AiUsageServiceTest extends AbstractIntegrationTest {
     void usage_prefersReportedCost_elsePrice_elseNull() {
         usage.record(record(new AiCompletion("t", 1000, 500, new BigDecimal("0.123"), 250)));
         usage.record(record(new AiCompletion("t", 1000, 500, null, 300)));
-        prices.saveManual(AiProvider.OPENAI, "gpt-4o", new BigDecimal("2.5"), BigDecimal.TEN, LocalDate.of(2020, 1, 1));
+        prices.saveManual(AiProvider.OPENAI, "gpt-4o", new BigDecimal("2.5"), BigDecimal.TEN,
+                LocalDate.of(2020, 1, 1), user);
         usage.record(record(new AiCompletion("t", 1000, 500, null, 300)));
         // ai_usage_log.meal_id endi meal'ga FK: haqiqiy ovqat kerak
         long mealId = jdbc.sql("""

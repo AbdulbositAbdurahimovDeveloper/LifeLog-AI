@@ -3,16 +3,21 @@ package org.platform.life_log.service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.ModelPrice;
+import org.platform.life_log.enums.AdminAction;
 import org.platform.life_log.enums.AiProvider;
 import org.platform.life_log.enums.PriceSource;
 import org.platform.life_log.payload.ai.ModelInfo;
 import org.platform.life_log.payload.records.Price;
 import org.platform.life_log.repository.ModelPriceRepository;
 import org.platform.life_log.service.ai.pricing.OpenRouterIdMapper;
+import org.platform.life_log.service.contract.AdminAuditService;
 import org.platform.life_log.service.contract.PriceService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PriceServiceImpl implements PriceService {
 
     private final ModelPriceRepository repository;
+    private final AdminAuditService audit;
     private final Clock clock;
 
     @Override
@@ -41,7 +47,20 @@ public class PriceServiceImpl implements PriceService {
 
     @Override
     @Transactional
-    public void saveManual(AiProvider provider, String model, BigDecimal in, BigDecimal out, LocalDate from) {
+    public void saveManual(
+            AiProvider provider,
+            String model,
+            BigDecimal in,
+            BigDecimal out,
+            LocalDate from,
+            AppUser admin) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("provider", provider.name());
+        details.put("model", model);
+        details.put("from", priceFor(provider, model, from)
+                .map(old -> Map.of("input", old.inputPerM(), "output", old.outputPerM()))
+                .orElse(null));
+        details.put("to", Map.of("input", in, "output", out));
         ModelPrice row = repository.findByProviderAndModelAndEffectiveFrom(provider, model, from)
                 .orElseGet(() -> newRow(provider, model, from));
         row.setInputPerM(in);
@@ -49,6 +68,7 @@ public class PriceServiceImpl implements PriceService {
         row.setSource(PriceSource.ADMIN);
         row.setCheckedAt(clock.instant());
         repository.save(row);
+        audit.record(admin, null, AdminAction.AI_PRICE_CHANGED, details);
     }
 
     @Override

@@ -15,7 +15,7 @@ Base URL: `http://localhost:8080/api/v1`. Barcha javoblar `{ "success": true, "d
 | `WeightController.md` | vazn yozish va tarixi |
 | `ProfileController.md` | profil, norma, eslatma, tarif limiti |
 | `AdminUserController.md` | odamlar, rol, limit, tarif (ADMIN) |
-| `AdminStatsController.md` | statistika, odamlar soni, bepul chegara (ADMIN) |
+| `AdminStatsController.md` | statistika, odamlar soni, bepul chegara, admin jurnali (ADMIN) |
 | `AdminAiController.md` | AI modelini almashtirish (ADMIN) |
 
 Swagger (`.env` da `WEB_SWAGGER_ENABLED=true`): `/api/swagger-ui.html`, OpenAPI JSON — `/api/docs`.

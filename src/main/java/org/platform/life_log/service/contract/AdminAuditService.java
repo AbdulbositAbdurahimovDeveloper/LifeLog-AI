@@ -15,6 +15,6 @@ public interface AdminAuditService {
     /** Amal bilan bir tranzaksiyada yoziladi. details'ga parol/token qo'yilmaydi. */
     void record(AppUser admin, Long targetUserId, AdminAction action, Map<String, Object> details);
 
-    /** Yangisi birinchi. */
-    PageDTO<AdminDTO.AuditDTO> page(long targetUserId, int page, int size);
+    /** Yangisi birinchi. targetUserId null: butun jurnal, AI va umumiy sozlamalar bilan. */
+    PageDTO<AdminDTO.AuditDTO> page(Long targetUserId, int page, int size);
 }

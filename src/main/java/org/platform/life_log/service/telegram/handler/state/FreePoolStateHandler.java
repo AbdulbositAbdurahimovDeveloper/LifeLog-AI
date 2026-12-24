@@ -41,7 +41,7 @@ public class FreePoolStateHandler implements StateHandler {
             api.sendMessage(ctx.chatId(), msg.t("admin.pool_invalid"), null);
             return;
         }
-        appSettings.setFreePoolDailyTokens(Long.parseLong(text));
+        appSettings.setFreePoolDailyTokens(Long.parseLong(text), ctx.user());
         stateService.clear(ctx.user());
         api.sendMessage(ctx.chatId(), msg.t("admin.pool_saved"), null);
     }

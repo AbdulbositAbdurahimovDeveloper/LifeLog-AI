@@ -14,6 +14,7 @@ Faqat **ADMIN** roli; aks holda **403 FORBIDDEN**. Telegram ID'siz (faqat email)
 | GET | `/api/v1/admin/people-counts` | ADMIN | Odamlar soni |
 | GET | `/api/v1/admin/settings/free-pool` | ADMIN | FREE tarif umumiy kunlik chegarasi |
 | PUT | `/api/v1/admin/settings/free-pool` | ADMIN | Chegarani o'zgartirish |
+| GET | `/api/v1/admin/audit` | ADMIN | Admin jurnali: odamlar, AI modeli, narx, bepul chegara |
 
 Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato formati va umumiy qoidalar — `AuthController.md`.
 
@@ -45,6 +46,16 @@ Ikkalasi ham berilmasa — oxirgi 7 kun (bugun bilan). Ma'lumoti bo'lmagan kunla
 ## 3. Free pool
 
 `GET /api/v1/admin/settings/free-pool` → `{ "tokens": 100000, "usedToday": 1234 }`. `PUT` — `{ "tokens": 150000 }` (0..9 999 999 999), javob `GET` bilan bir xil; yangi qiymat botdagi admin menyusida ham ko'rinadi.
+
+## 4. Audit
+
+`GET /api/v1/admin/audit?page=0&size=20` — `page` ≥ 0, `size` 1..100, aks holda `400`. Javob `PageDTO`, yangisi birinchi. Element: `id`, `adminId`, `adminName`, `targetUserId`, `targetName`, `action`, `details`, `createdAt`. Sozlama o'zgarganda va odam o'chirilganda `targetUserId` va `targetName` `null`.
+
+`action`: `USER_UPDATED`, `PROFILE_UPDATED`, `ROLE_CHANGED`, `LIMIT_CHANGED`, `PLAN_CHANGED`, `USER_BLOCKED`, `USER_UNBLOCKED`, `SESSIONS_REVOKED`, `USER_DELETED`, `AI_CANDIDATE_SET`, `AI_CANDIDATE_CANCELLED`, `AI_MODEL_ACTIVATED`, `AI_PRICE_CHANGED`, `FREE_POOL_CHANGED`. `details` tuzilishi — `docs/changes/2026-12-24-admin-jurnali.md`.
+
+```json
+{ "id": 13, "adminId": 4, "adminName": "Boss", "targetUserId": 6, "targetName": "Ali", "action": "ROLE_CHANGED", "details": { "from": "USER", "to": "BLOCKED" }, "createdAt": "2026-12-24T16:13:07.455Z" }
+```
 
 ## Namunalar
 

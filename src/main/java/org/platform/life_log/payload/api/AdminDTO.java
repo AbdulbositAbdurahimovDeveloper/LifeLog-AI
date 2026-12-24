@@ -121,7 +121,16 @@ public final class AdminDTO {
         private String reason;
     }
 
-    public record AuditDTO(Long id, Long adminId, AdminAction action, Map<String, Object> details, Instant createdAt) {
+    // target null: AI yoki umumiy sozlama o'zgargan, yoxud odam o'chirilgan
+    public record AuditDTO(
+            Long id,
+            Long adminId,
+            String adminName,
+            Long targetUserId,
+            String targetName,
+            AdminAction action,
+            Map<String, Object> details,
+            Instant createdAt) {
     }
 
     @Getter

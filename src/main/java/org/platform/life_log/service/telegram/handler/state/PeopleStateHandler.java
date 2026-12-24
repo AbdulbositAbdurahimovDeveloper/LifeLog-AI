@@ -58,7 +58,7 @@ public class PeopleStateHandler implements StateHandler {
         Map<String, Object> payload = stateService.payload(admin);
         stateService.clear(admin);
         long userId = ((Number) payload.get("userId")).longValue();
-        userService.setDailyLimit(userId, limit);
+        userService.setDailyLimit(userId, limit, admin);
         api.sendMessage(ctx.chatId(), msg.t("admin.limit_saved"), null);
         MessageRef at = new MessageRef(
                 ((Number) payload.get("msgId")).longValue(),

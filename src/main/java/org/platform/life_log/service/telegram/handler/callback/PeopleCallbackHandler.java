@@ -90,6 +90,7 @@ public class PeopleCallbackHandler implements CallbackHandler {
         } catch (IllegalRoleChangeException e) {
             return switch (e.getReason()) {
                 case IllegalRoleChangeException.ENV_ADMIN -> msg.t("admin.env_admin_locked");
+                case IllegalRoleChangeException.SELF -> msg.t("admin.self_locked");
                 case IllegalRoleChangeException.LAST_ADMIN -> msg.t("admin.last_admin");
                 default -> msg.t("meal.stale");
             };

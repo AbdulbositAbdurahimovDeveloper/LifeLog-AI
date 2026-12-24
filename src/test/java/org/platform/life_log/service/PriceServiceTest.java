@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.AiProvider;
 import org.platform.life_log.payload.ai.ModelInfo;
 import org.platform.life_log.payload.records.Price;
@@ -78,8 +79,8 @@ class PriceServiceTest extends AbstractIntegrationTest {
         assertThat(viaOpenRouter.source()).isEqualTo("OPENROUTER");
         assertThat(prices.priceFor(AiProvider.OPENAI, "gpt-4o", DAY1.minusDays(1))).isEmpty();
 
-        prices.saveManual(AiProvider.OPENAI, "gpt-4o", new BigDecimal("1"), new BigDecimal("4"), DAY2);
-        prices.saveManual(AiProvider.OPENAI, "gpt-4o", new BigDecimal("1.5"), new BigDecimal("4"), DAY2);
+        prices.saveManual(AiProvider.OPENAI, "gpt-4o", new BigDecimal("1"), new BigDecimal("4"), DAY2, new AppUser());
+        prices.saveManual(AiProvider.OPENAI, "gpt-4o", new BigDecimal("1.5"), new BigDecimal("4"), DAY2, new AppUser());
 
         Price manual = prices.priceFor(AiProvider.OPENAI, "gpt-4o", DAY3).orElseThrow();
         assertThat(manual.inputPerM()).isEqualByComparingTo("1.5");

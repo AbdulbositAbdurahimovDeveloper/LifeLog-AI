@@ -33,7 +33,7 @@ public interface AdminApiService {
 
     AdminDTO.FreePoolResponseDTO freePool();
 
-    AdminDTO.FreePoolResponseDTO setFreePool(AdminDTO.FreePoolDTO dto);
+    AdminDTO.FreePoolResponseDTO setFreePool(AppUser admin, AdminDTO.FreePoolDTO dto);
 
     AdminDTO.AiStatusDTO aiStatus();
 

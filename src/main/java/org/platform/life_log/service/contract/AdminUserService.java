@@ -20,7 +20,7 @@ public interface AdminUserService {
 
     AdminDTO.UserDetailDTO detail(long id);
 
-    /** EMAIL_TAKEN / USERNAME_TAKEN (409). Email o'zgarsa emailVerified=false bo'ladi. */
+    /** EMAIL_TAKEN / USERNAME_TAKEN / USERNAME_FROM_TELEGRAM (409). Email o'zgarsa emailVerified=false bo'ladi. */
     AdminDTO.UserDetailDTO update(AppUser admin, long id, AdminDTO.UpdateUserDTO dto);
 
     /** Foydalanuvchining o'z PATCH /me/profile logikasi bilan bir xil (norma qayta hisoblanadi). */

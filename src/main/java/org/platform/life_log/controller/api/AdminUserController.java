@@ -61,7 +61,7 @@ public class AdminUserController {
     }
 
     @PatchMapping("/{id}")
-    @Operation(summary = "Edit user", description = "Admin only. Only the sent fields change: firstName, lastName, username (blank clears), email. 409 EMAIL_TAKEN / USERNAME_TAKEN. A changed email becomes unverified.")
+    @Operation(summary = "Edit user", description = "Admin only. Only the sent fields change: firstName, lastName, username (blank clears), email. 409 EMAIL_TAKEN / USERNAME_TAKEN / USERNAME_FROM_TELEGRAM (the username of a Telegram user cannot be edited). A changed email becomes unverified.")
     public ResponseEntity<ResponseDTO<?>> update(
             @AuthenticationPrincipal AppUser admin,
             @Parameter(description = "User id", example = "7") @PathVariable long id,

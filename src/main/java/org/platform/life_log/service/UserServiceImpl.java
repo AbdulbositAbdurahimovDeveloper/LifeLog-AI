@@ -51,8 +51,13 @@ public class UserServiceImpl implements UserService {
             user.setAccessRequestedAt(now());
         }
         user.setUsername(tg.getUserName());
-        user.setFirstName(tg.getFirstName());
-        user.setLastName(tg.getLastName());
+        // Bor ismga tegilmaydi: uni admin yozgan yoki u Google'dan kelgan bo'lishi mumkin
+        if (user.getFirstName() == null) {
+            user.setFirstName(tg.getFirstName());
+            if (user.getLastName() == null) {
+                user.setLastName(tg.getLastName());
+            }
+        }
         user.setLanguageCode(tg.getLanguageCode());
         boolean envAdmin = isEnvAdmin(user);
         if (envAdmin) {

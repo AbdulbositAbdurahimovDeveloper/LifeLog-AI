@@ -122,6 +122,10 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
         if (dto.getUsername() != null) {
             String value = optional(dto.getUsername());
+            // Telegram ulangan odamda username uning haqiqiy manzili; o'zgarmagan qiymat yuborilsa xato emas
+            if (user.getTelegramId() != null && !Objects.equals(value, user.getUsername())) {
+                throw new ErrorMessageException("USERNAME_FROM_TELEGRAM", HttpStatus.CONFLICT);
+            }
             if (value != null && userRepository.existsByUsernameIgnoreCaseAndIdNot(value, id)) {
                 throw new ErrorMessageException("USERNAME_TAKEN", HttpStatus.CONFLICT);
             }

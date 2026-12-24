@@ -69,14 +69,14 @@ class UserServiceTest extends AbstractIntegrationTest {
     }
 
     @Test
-    void upsert_existing_updatesNames_keepsRole() {
+    void upsert_existing_keepsNameAndRole() {
         AppUser user = userService.upsertFromTelegram(tg(USER_ID, "Ali")).user();
         userService.approve(user.getId(), admin());
 
         UpsertResult result = userService.upsertFromTelegram(tg(USER_ID, "Vali"));
 
         assertThat(result.created()).isFalse();
-        assertThat(result.user().getFirstName()).isEqualTo("Vali");
+        assertThat(result.user().getFirstName()).isEqualTo("Ali");
         assertThat(result.user().getRole()).isEqualTo(Role.USER);
     }
 

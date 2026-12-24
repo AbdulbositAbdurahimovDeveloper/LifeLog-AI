@@ -15,6 +15,7 @@ import org.telegram.telegrambots.meta.api.objects.User;
  */
 public interface UserService {
 
+    /** Username doim Telegram'dan yangilanadi; ism va familiya faqat ism hali bo'sh bo'lsa olinadi. */
     UpsertResult upsertFromTelegram(User tg);
 
     AppUser get(long userId);

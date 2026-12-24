@@ -128,7 +128,7 @@ aniqlashtirish turlari, qoralamaning yashash vaqti, faollik va maqsad koeffitsiy
 
 | Vazifa                | Qachon                         | Nima qiladi                                         |
 |-----------------------|--------------------------------|-----------------------------------------------------|
-| `EveningSummaryJob`   | har 5 daqiqada                 | Vaqti kelgan foydalanuvchiga kechki xulosa yuboradi |
+| `EveningSummaryJob`   | har daqiqada                   | Vaqti kelgan foydalanuvchiga kechki xulosa yuboradi |
 | `DraftExpiryJob`      | har 30 daqiqada                | 24 soatdan eski qoralamalarni bekor qiladi          |
 | `PriceSyncJob`        | har kuni 03:00 (Toshkent)      | Model narxlarini OpenRouter'dan yangilaydi          |
 | `UpdateCleanupJob`    | har kuni 04:30                 | 7 kundan eski qayta ishlangan update'larni o'chiradi |

@@ -52,7 +52,11 @@ public interface ProfileService {
 
     void setTimezone(AppUser u, String zoneId);
 
+    /** Vaqtni daqiqagacha saqlaydi va eslatmani yoqadi. */
     void setReminderTime(AppUser u, LocalTime time);
+
+    /** Saqlangan vaqti bilan yoqadi. */
+    void enableReminder(AppUser u);
 
     void disableReminder(AppUser u);
 }

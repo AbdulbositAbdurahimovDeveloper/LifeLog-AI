@@ -55,7 +55,8 @@ public class EveningSummaryJob {
     private final Msg msg;
     private final Clock clock;
 
-    @Scheduled(cron = "${lifelog.jobs.evening-summary.cron:0 */5 * * * *}")
+    // Har daqiqada: siyrakroq bo'lsa 23:56–23:59 dagi eslatma yangi kunga o'tib ketib, hech qachon kelmaydi
+    @Scheduled(cron = "${lifelog.jobs.evening-summary.cron:0 * * * * *}")
     public void run() {
         for (AppUser u : userRepository.findReminderCandidates(List.of(Role.USER, Role.ADMIN))) {
             try {
@@ -79,7 +80,7 @@ public class EveningSummaryJob {
         if (now.toLocalTime().isBefore(u.getReminderTime()) || today.equals(u.getLastReminderDate())) {
             return;
         }
-        // Avval yozamiz: botni bloklagan foydalanuvchi har 5 daqiqada qayta urinilmasin
+        // Avval yozamiz: botni bloklagan foydalanuvchi har daqiqada qayta urinilmasin
         userRepository.updateLastReminderDate(u.getId(), today);
         DaySummary summary = summaryService.day(u, today);
         List<Meal> drafts = mealRepository.findByUserIdAndStatusAndLocalDateOrderByEatenAt(

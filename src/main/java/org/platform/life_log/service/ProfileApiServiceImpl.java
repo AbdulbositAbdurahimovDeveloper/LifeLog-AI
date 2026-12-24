@@ -52,6 +52,7 @@ public class ProfileApiServiceImpl implements ProfileApiService {
         if (dto.getGoal() != null) profileService.setGoal(u, dto.getGoal());
         if (zone != null) profileService.setTimezone(u, zone);
         if (dto.getReminderTime() != null) profileService.setReminderTime(u, dto.getReminderTime());
+        if (Boolean.TRUE.equals(dto.getReminderEnabled())) profileService.enableReminder(u);
         if (Boolean.FALSE.equals(dto.getReminderEnabled())) profileService.disableReminder(u);
         Boolean belowFloor = null;
         if (dto.getManualTarget() != null) {

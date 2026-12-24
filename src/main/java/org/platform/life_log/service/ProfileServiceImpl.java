@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.OptionalInt;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.config.properties.AppProp;
@@ -136,8 +137,17 @@ public class ProfileServiceImpl implements ProfileService {
     @Override
     @Transactional
     public void setReminderTime(AppUser u, LocalTime time) {
-        userRepository.updateReminder(u.getId(), time, true);
-        u.setReminderTime(time);
+        // Sekundsiz: job daqiqa boshida ishlaydi, 23:59:30 yangi kunga o'tib ketardi
+        LocalTime minute = time.truncatedTo(ChronoUnit.MINUTES);
+        userRepository.updateReminder(u.getId(), minute, true);
+        u.setReminderTime(minute);
+        u.setReminderEnabled(true);
+    }
+
+    @Override
+    @Transactional
+    public void enableReminder(AppUser u) {
+        userRepository.updateReminder(u.getId(), u.getReminderTime(), true);
         u.setReminderEnabled(true);
     }
 

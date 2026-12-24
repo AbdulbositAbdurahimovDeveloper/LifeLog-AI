@@ -32,8 +32,8 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 | `manualTarget` | 800..6000 kkal; qo'lda norma. `belowFloor=true` — xavfsiz chegaradan past |
 | `autoTarget` | `true` — avtomatik normaga qaytish |
 | `timezone` | IANA nomi (`Asia/Tashkent`), ≤ 64 |
-| `reminderTime` | `"20:30"`; eslatma yoqiladi |
-| `reminderEnabled` | `false` — eslatma o'chadi |
+| `reminderTime` | `"20:30"`; eslatma yoqiladi; sekundlar tashlab yuboriladi |
+| `reminderEnabled` | `true` — eslatma saqlangan vaqti bilan yoqiladi; `false` — o'chadi |
 
 `400 VALIDATION_FAILED` — oraliq buzilgan; `400 REQUEST_INVALID` — noto'g'ri vaqt zonasi (hech narsa saqlanmaydi).
 

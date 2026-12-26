@@ -19,6 +19,7 @@ import org.platform.life_log.service.contract.AuthService;
 import org.platform.life_log.service.contract.DailyLimitService;
 import org.platform.life_log.service.contract.EmailVerificationService;
 import org.platform.life_log.service.contract.JwtService;
+import org.platform.life_log.service.contract.PasswordResetService;
 import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.contract.RefreshTokenService;
 import org.platform.life_log.service.contract.UserService;
@@ -63,6 +64,7 @@ public class AuthServiceImpl implements AuthService {
     private final AppProp appProp;
     private final Clock clock;
     private final TransactionOperations tx;
+    private final PasswordResetService passwordReset;
 
     // tranzaksiyasiz: SMTP kutilayotganda DB ulanishi band bo'lmasin
     @Override
@@ -108,8 +110,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void resendCode(AuthDTO.ResendCodeDTO dto, String ip) {
-        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
-        rateLimiter.hit("verify-send:ip:" + ip, limits.getVerifySendPerIp(), limits.getVerifySendWindow());
+        limitSendPerIp(ip);
         verification.requireConfigured();
         String email = Emails.normalize(dto.getEmail());
         limitVerificationEmail(email);
@@ -140,6 +141,22 @@ public class AuthServiceImpl implements AuthService {
             throw new ErrorMessageException("EMAIL_NOT_VERIFIED", HttpStatus.FORBIDDEN);
         }
         return tokens(user);
+    }
+
+    @Override
+    public AuthDTO.CodeSentDTO forgotPassword(AuthDTO.ForgotPasswordDTO dto, String ip) {
+        limitSendPerIp(ip);
+        passwordReset.requireConfigured();
+        String email = Emails.normalize(dto.getEmail());
+        limitVerificationEmail(email);
+        passwordReset.request(email);
+        return new AuthDTO.CodeSentDTO(appProp.getVerification().getCodeTtl().toSeconds());
+    }
+
+    @Override
+    public AuthDTO.TokenDTO resetPassword(AuthDTO.ResetPasswordDTO dto, String ip) {
+        limitVerifyAttempts(ip);
+        return tokens(passwordReset.reset(Emails.normalize(dto.getEmail()), dto.getCode(), dto.getNewPassword()));
     }
 
     @Override
@@ -323,6 +340,11 @@ public class AuthServiceImpl implements AuthService {
     private void limitVerificationEmail(String email) {
         AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
         rateLimiter.hit("verify-send:" + email, limits.getVerifySendPerEmail(), limits.getVerifySendWindow());
+    }
+
+    private void limitSendPerIp(String ip) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("verify-send:ip:" + ip, limits.getVerifySendPerIp(), limits.getVerifySendWindow());
     }
 
     private void limitVerifyAttempts(String ip) {

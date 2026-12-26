@@ -187,6 +187,45 @@ public final class AuthDTO {
     @Getter
     @Setter
     @NoArgsConstructor
+    public static class ForgotPasswordDTO {
+
+        @NotBlank
+        @Email
+        @Size(max = 254)
+        private String email;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class ResetPasswordDTO {
+
+        @NotBlank
+        @Size(max = 254)
+        private String email;
+
+        @NotBlank
+        @Size(max = 32)
+        private String code;
+
+        @NotBlank
+        @Size(min = 8, max = 72)
+        private String newPassword;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CodeSentDTO {
+
+        // kod amal qilish muddati, soniya
+        private long expiresIn;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
     public static class CodeDTO {
 
         @NotBlank

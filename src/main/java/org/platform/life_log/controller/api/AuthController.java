@@ -57,6 +57,18 @@ public class AuthController {
         return ResponseEntity.ok(ResponseDTO.success(authService.login(dto, request.getRemoteAddr())));
     }
 
+    @PostMapping("/password/forgot")
+    @Operation(summary = "Forgot password", description = "Emails a 6-digit password reset code. The response is the same whether the account exists or not.")
+    public ResponseEntity<ResponseDTO<?>> forgotPassword(@Valid @RequestBody AuthDTO.ForgotPasswordDTO dto, HttpServletRequest request) {
+        return ResponseEntity.ok(ResponseDTO.success(authService.forgotPassword(dto, request.getRemoteAddr())));
+    }
+
+    @PostMapping("/password/reset")
+    @Operation(summary = "Reset password", description = "Sets a new password with the emailed code, marks the email verified, ends all sessions and returns a new access and refresh token.")
+    public ResponseEntity<ResponseDTO<?>> resetPassword(@Valid @RequestBody AuthDTO.ResetPasswordDTO dto, HttpServletRequest request) {
+        return ResponseEntity.ok(ResponseDTO.success(authService.resetPassword(dto, request.getRemoteAddr())));
+    }
+
     @PostMapping("/telegram")
     @Operation(summary = "Login with Telegram", description = "Verifies the Telegram Login Widget data (HMAC with the bot token, auth_date within 10 minutes, single use) and signs in. The first sign-in creates a USER account with the FREE plan.")
     public ResponseEntity<ResponseDTO<?>> telegram(@Valid @RequestBody AuthDTO.TelegramLoginDTO dto, HttpServletRequest request) {

@@ -14,6 +14,8 @@ Ro'yxatdan o'tish, kirish (email+parol yoki Telegram Login Widget), token yangil
 | POST | `/api/v1/auth/verify-email/link` | hamma | Emailni xatdagi havola tokeni bilan tasdiqlash |
 | POST | `/api/v1/auth/verify-email/resend` | hamma | Yangi kod yuborish |
 | POST | `/api/v1/auth/login` | hamma | Email+parol bilan kirish |
+| POST | `/api/v1/auth/password/forgot` | hamma | Parolni tiklash kodini emailga yuborish |
+| POST | `/api/v1/auth/password/reset` | hamma | Kod bilan yangi parol qo'yish, token olish |
 | POST | `/api/v1/auth/telegram` | hamma | Telegram Login Widget orqali kirish (birinchi marta akkaunt ochiladi) |
 | POST | `/api/v1/auth/telegram-webapp` | hamma | Telegram Mini App (`initData`) orqali kirish |
 | POST | `/api/v1/auth/google` | hamma | Google ID token orqali kirish (birinchi marta akkaunt ochiladi) |
@@ -37,7 +39,7 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 **Telegram Login Widget maydonlari.** Vidjet qaytargan obyektni o'zgartirmay yuboring: `id`, `first_name`, `last_name`, `username`, `photo_url`, `auth_date`, `hash` (camelCase nomlar ham qabul qilinadi). Server `hash` ni bot tokeni bilan tekshiradi; `auth_date` 10 daqiqadan eski bo'lmasligi kerak; bir xil `hash` ikki marta ishlamaydi (`INVALID_TELEGRAM_LOGIN` 401).
 
-**Cheklovlar (Redis).** Ro'yxatdan o'tish — IP bo'yicha 1 soatda 5; login — email+IP bo'yicha 15 daqiqada 5 va IP bo'yicha 30; AI endpointlar — odam bo'yicha daqiqada 10; boshqa API — daqiqada 120. Tasdiqlash xati — bitta emailga 1 soatda 5, qayta yuborish IP bo'yicha 1 soatda 20; kod kiritish — IP bo'yicha 15 daqiqada 30. Oshsa `429 RATE_LIMITED` va `Retry-After`.
+**Cheklovlar (Redis).** Ro'yxatdan o'tish — IP bo'yicha 1 soatda 5; login — email+IP bo'yicha 15 daqiqada 5 va IP bo'yicha 30; AI endpointlar — odam bo'yicha daqiqada 10; boshqa API — daqiqada 120. Tasdiqlash xati — bitta emailga 1 soatda 5, qayta yuborish IP bo'yicha 1 soatda 20; kod kiritish — IP bo'yicha 15 daqiqada 30. Parolni tiklash shu chegaralarni tasdiqlash bilan birga sarflaydi. Oshsa `429 RATE_LIMITED` va `Retry-After`.
 
 **Sozlash (`.env`).** `WEB_JWT_SECRET` (kamida 32 bayt, majburiy), `WEB_ALLOWED_ORIGINS` (vergul bilan, CORS ruxsat etilgan frontend manzillari), `WEB_SWAGGER_ENABLED` (`true` bo'lsa `/api/swagger-ui.html`, `/api/docs`), `TELEGRAM_BOT_TOKEN` (Telegram kirish uchun), `GOOGLE_CLIENT_ID` (Google kirish uchun), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` (tasdiqlash xati), `WEB_APP_URL` (xatdagi havola shu saytga olib boradi).
 
@@ -156,3 +158,60 @@ Botda bor odam shu `id` bilan kirsa **o'sha akkaunt** ochiladi (bot ovqatlari ko
 | 503 | `TELEGRAM_NOT_CONFIGURED` | Serverda bot tokeni yo'q |
 
 `TELEGRAM_BOT_TOKEN` Mini App ochilgan bot tokeni bo'lishi shart.
+
+## 10. Parolni unutdim
+
+Sayt oqimi: email so'raladi → `forgot` → kod va yangi parol so'raladi → `reset` → foydalanuvchi kirgan bo'ladi.
+
+### 10.1. Kod yuborish
+
+`POST /api/v1/auth/password/forgot` (token kerak emas) — `{ "email": "ali@example.com" }`.
+
+| Maydon | Tip | Majburiy | Izoh |
+|--------|-----|----------|------|
+| `email` | string | ha | to'g'ri email, ko'pi bilan 254; kichik harfga o'tkaziladi |
+
+```json
+{ "success": true, "data": { "expiresIn": 300 } }
+```
+
+Javob akkaunt bor-yo'qligidan qat'i nazar bir xil. Xat fonda ketadi, shuning uchun SMTP xatosi ham javobda ko'rinmaydi. Qayta yuborish ham shu endpoint: yangi kod ketadi, eskisi ishlamay qoladi.
+
+| HTTP | `code` | Qachon |
+|------|--------|--------|
+| 400 | `VALIDATION_FAILED` | Email bo'sh yoki noto'g'ri (`fieldErrors`) |
+| 400 | `REQUEST_INVALID` | JSON buzilgan |
+| 429 | `RATE_LIMITED` | Bitta emailga 1 soatda 5, IP bo'yicha 1 soatda 20; `Retry-After` |
+| 503 | `MAIL_NOT_CONFIGURED` | Serverda `SMTP_HOST` yoki `SMTP_FROM` yo'q |
+| 500 | `INTERNAL_ERROR` | Kutilmagan xato |
+
+### 10.2. Yangi parol qo'yish
+
+`POST /api/v1/auth/password/reset` (token kerak emas).
+
+| Maydon | Tip | Majburiy | Izoh |
+|--------|-----|----------|------|
+| `email` | string | ha | kod so'ralgan email |
+| `code` | string | ha | xatdagi 6 xonali kod |
+| `newPassword` | string | ha | 8–72 belgi |
+
+```json
+{ "email": "ali@example.com", "code": "123456", "newPassword": "new-password-1" }
+```
+
+```json
+{ "success": true, "data": { "accessToken": "...", "refreshToken": "...", "expiresIn": 900 } }
+```
+
+Parol almashadi, email tasdiqlangan bo'ladi, eski refresh tokenlarning hammasi bekor bo'ladi (eski access token 15 daqiqagacha ishlashi mumkin). Paroli yo'q akkaunt (masalan, faqat Google) ham shu yo'l bilan parol qo'yadi. Kod 5 daqiqa amal qiladi, 5 ta urinish, bir marta ishlaydi; emailni tasdiqlash kodi bu yerda ishlamaydi va aksincha.
+
+| HTTP | `code` | Qachon |
+|------|--------|--------|
+| 400 | `VALIDATION_FAILED` | Maydon bo'sh yoki parol 8–72 belgi emas (`fieldErrors`) |
+| 400 | `REQUEST_INVALID` | JSON buzilgan yoki parol 72 baytdan uzun (kirill harfi, emoji) |
+| 400 | `RESET_CODE_INVALID` | Kod noto'g'ri, eskirgan, ishlatilgan, almashtirilgan, urinishlar tugagan yoki bunday akkaunt yo'q |
+| 403 | `ACCOUNT_BLOCKED` | Kod to'g'ri, lekin akkaunt bloklangan; parol o'zgarmaydi |
+| 429 | `RATE_LIMITED` | IP bo'yicha 15 daqiqada 30; `Retry-After` |
+| 500 | `INTERNAL_ERROR` | Kutilmagan xato |
+
+O'chirilgan akkaunt uchun `forgot` xat yubormaydi, `reset` esa `RESET_CODE_INVALID` qaytaradi (login'dagi kabi, mavjud emasdek).

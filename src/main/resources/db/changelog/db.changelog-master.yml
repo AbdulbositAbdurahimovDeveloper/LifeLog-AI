@@ -31,3 +31,5 @@ databaseChangeLog:
       file: 'db/changelog/changes/20261223_01.create_email_verification_table.yml'
   - include:
       file: 'db/changelog/changes/20261223_02.add_meal_questions_asked.yml'
+  - include:
+      file: 'db/changelog/changes/20261225_01.create_password_reset_table.yml'

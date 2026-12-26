@@ -22,6 +22,11 @@ public interface AuthService {
 
     AuthDTO.TokenDTO login(AuthDTO.LoginDTO dto, String ip);
 
+    /** Emailga parolni tiklash kodini yuboradi; akkaunt bor-yo'qligidan qat'i nazar javob bir xil. */
+    AuthDTO.CodeSentDTO forgotPassword(AuthDTO.ForgotPasswordDTO dto, String ip);
+
+    AuthDTO.TokenDTO resetPassword(AuthDTO.ResetPasswordDTO dto, String ip);
+
     AuthDTO.TokenDTO loginTelegram(AuthDTO.TelegramLoginDTO dto, String ip);
 
     AuthDTO.TokenDTO loginTelegramWebApp(AuthDTO.TelegramWebAppDTO dto, String ip);

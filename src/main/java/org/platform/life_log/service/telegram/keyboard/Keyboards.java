@@ -20,6 +20,7 @@ import org.platform.life_log.utils.Msg;
 import org.platform.life_log.utils.Numbers;
 import org.springframework.stereotype.Component;
 import org.platform.life_log.config.properties.AppProp;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.CopyTextButton;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
@@ -68,6 +69,15 @@ public class Keyboards {
                         .text(msg.t("start.btn.app")).webApp(new WebAppInfo(url)).build()))
                 .keyboardRow(new InlineKeyboardRow(InlineKeyboardButton.builder()
                         .text(msg.t("start.btn.browser")).url(url).build()))
+                .build();
+    }
+
+    public InlineKeyboardMarkup copyCode(String code) {
+        return InlineKeyboardMarkup.builder()
+                .keyboardRow(new InlineKeyboardRow(InlineKeyboardButton.builder()
+                        .text(msg.t("tglogin.btn.copy"))
+                        .copyText(CopyTextButton.builder().text(code).build())
+                        .build()))
                 .build();
     }
 

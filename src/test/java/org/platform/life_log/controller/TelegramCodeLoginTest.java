@@ -30,6 +30,7 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.User;
 import org.telegram.telegrambots.meta.api.objects.chat.Chat;
 import org.telegram.telegrambots.meta.api.objects.message.Message;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -187,6 +188,8 @@ class TelegramCodeLoginTest extends AbstractIntegrationTest {
         String first = lastCode();
         send(ALI, "/login");
         String second = lastCode();
+        var keyboard = (InlineKeyboardMarkup) api.sent.get(api.sent.size() - 1).markup();
+        assertThat(keyboard.getKeyboard().get(0).get(0).getCopyText().getText()).isEqualTo(second);
 
         if (!first.equals(second)) {
             invalid(directLogin(first));

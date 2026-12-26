@@ -6,6 +6,7 @@ import org.platform.life_log.payload.telegram.BotContext;
 import org.platform.life_log.service.auth.TelegramCodeLogin;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.service.telegram.handler.contract.MessageHandler;
+import org.platform.life_log.service.telegram.keyboard.Keyboards;
 import org.platform.life_log.utils.Msg;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,7 @@ public class LoginHandler implements MessageHandler {
     private final TelegramCodeLogin codeLogin;
     private final AppProp appProp;
     private final Msg msg;
+    private final Keyboards keyboards;
 
     @Override
     public boolean supports(BotContext ctx) {
@@ -34,6 +36,7 @@ public class LoginHandler implements MessageHandler {
             return;
         }
         long minutes = appProp.getVerification().getCodeTtl().toMinutes();
-        api.sendHtml(ctx.chatId(), msg.t("tglogin.direct", codeLogin.issueDirectCode(ctx.user()), minutes), null);
+        String code = codeLogin.issueDirectCode(ctx.user());
+        api.sendHtml(ctx.chatId(), msg.t("tglogin.direct", code, minutes), keyboards.copyCode(code));
     }
 }

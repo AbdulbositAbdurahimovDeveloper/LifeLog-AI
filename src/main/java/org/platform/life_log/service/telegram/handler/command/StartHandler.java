@@ -47,9 +47,8 @@ public class StartHandler implements MessageHandler {
             return;
         }
         long minutes = appProp.getVerification().getCodeTtl().toMinutes();
-        String text = codeLogin.issueCode(requestId, ctx.user())
-                .map(code -> msg.t("tglogin.code", code, minutes))
-                .orElseGet(() -> msg.t("tglogin.expired"));
-        api.sendHtml(ctx.chatId(), text, null);
+        codeLogin.issueCode(requestId, ctx.user()).ifPresentOrElse(
+                code -> api.sendHtml(ctx.chatId(), msg.t("tglogin.code", code, minutes), keyboards.copyCode(code)),
+                () -> api.sendHtml(ctx.chatId(), msg.t("tglogin.expired"), null));
     }
 }

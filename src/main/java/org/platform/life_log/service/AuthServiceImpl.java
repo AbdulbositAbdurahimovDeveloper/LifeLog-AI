@@ -195,6 +195,14 @@ public class AuthServiceImpl implements AuthService {
         return tokens(requireNotBlocked(userRepository.findByIdOrElseThrow(userId)));
     }
 
+    @Override
+    public AuthDTO.TokenDTO loginTelegramCode(AuthDTO.CodeDTO dto, String ip) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("tg-code-verify:ip:" + ip, limits.getLoginPerIp(), limits.getLoginWindow());
+        long userId = telegramCodeLogin.consumeDirectCode(dto.getCode());
+        return tokens(requireNotBlocked(userRepository.findByIdOrElseThrow(userId)));
+    }
+
     // Google tekshiruvi tranzaksiyadan oldin: tarmoq kutilayotganda DB ulanishi band bo'lmasin
     @Override
     public AuthDTO.TokenDTO loginGoogle(AuthDTO.GoogleLoginDTO dto, String ip) {

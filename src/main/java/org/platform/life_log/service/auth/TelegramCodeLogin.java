@@ -59,6 +59,20 @@ public class TelegramCodeLogin {
             return tonumber(userId)
             """, Long.class);
 
+    // /login kodi: CODE_PREFIX + kod xeshi -> userId, USER_PREFIX + userId -> faol kod xeshi
+    private static final String CODE_PREFIX = "lifelog:tg-code:";
+    private static final String USER_PREFIX = "lifelog:tg-code-user:";
+
+    // band kod qayta berilmaydi; odamning oldingi kodi o'chadi (faqat hali o'ziniki bo'lsa)
+    private static final RedisScript<Long> ISSUE_DIRECT = new DefaultRedisScript<>("""
+            if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+            local old = redis.call('GET', KEYS[2])
+            if old and redis.call('GET', ARGV[4] .. old) == ARGV[1] then redis.call('DEL', ARGV[4] .. old) end
+            redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
+            redis.call('SET', KEYS[2], ARGV[3], 'PX', ARGV[2])
+            return 1
+            """, Long.class);
+
     private final StringRedisTemplate redis;
     private final TelegramApi api;
     private final AppProp appProp;
@@ -100,6 +114,34 @@ public class TelegramCodeLogin {
             throw new ErrorMessageException("VERIFICATION_CODE_INVALID", HttpStatus.BAD_REQUEST);
         }
         return userId;
+    }
+
+    /** "/login" kodi: so'rovsiz, ilovaga qo'lda yoziladi. Odamda bir vaqtda bitta faol kod. */
+    public String issueDirectCode(AppUser user) {
+        AppProp.Verification props = appProp.getVerification();
+        String ttlMillis = String.valueOf(props.getCodeTtl().toMillis());
+        String userId = String.valueOf(user.getId());
+        while (true) {
+            String code = SecureTokens.code(props.getCodeLength(), props.getCodeChars());
+            String codeHash = SecureTokens.hash(code);
+            Long issued = redis.execute(ISSUE_DIRECT, List.of(CODE_PREFIX + codeHash, USER_PREFIX + userId),
+                    userId, ttlMillis, codeHash, CODE_PREFIX);
+            if (issued != null && issued == 1) {
+                return code;
+            }
+        }
+    }
+
+    // TODO xavfsizlik uchun keyinchalik qo'shish kerak: kod so'rovga bog'lanmagan, tasodifiy taxmin istalgan
+    //  foydalanuvchining akkauntiga tushishi mumkin. Hozir faqat IP limiti bor. Kerak bo'ladi: hamma uchun umumiy
+    //  xato urinishlar limiti va/yoki 8 xonali kod.
+    /** "/login" kodi bir martalik: to'g'ri bo'lsa userId, aks holda VERIFICATION_CODE_INVALID. */
+    public long consumeDirectCode(String code) {
+        String userId = redis.opsForValue().getAndDelete(CODE_PREFIX + SecureTokens.hash(code.trim()));
+        if (userId == null) {
+            throw new ErrorMessageException("VERIFICATION_CODE_INVALID", HttpStatus.BAD_REQUEST);
+        }
+        return Long.parseLong(userId);
     }
 
     private static String hash(String requestId, String code) {

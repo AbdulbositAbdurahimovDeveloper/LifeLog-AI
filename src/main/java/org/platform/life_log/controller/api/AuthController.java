@@ -93,6 +93,12 @@ public class AuthController {
         return ResponseEntity.ok(ResponseDTO.success(authService.verifyTelegramCode(dto, request.getRemoteAddr())));
     }
 
+    @PostMapping("/telegram-code/login")
+    @Operation(summary = "Login with a /login code", description = "Exchanges the code the bot sends for /login for an access and refresh token. No requestId is needed, so the bot can be on another device. The code works once; a new /login replaces it.")
+    public ResponseEntity<ResponseDTO<?>> loginTelegramCode(@Valid @RequestBody AuthDTO.CodeDTO dto, HttpServletRequest request) {
+        return ResponseEntity.ok(ResponseDTO.success(authService.loginTelegramCode(dto, request.getRemoteAddr())));
+    }
+
     @PostMapping("/google")
     @Operation(summary = "Login with Google", description = "Verifies a Google ID token (signature, aud, iss, exp, email_verified) and signs in. A user with the same email gets the Google account linked (an unverified account that already has Telegram linked is never merged); otherwise a USER account with the FREE plan is created.")
     public ResponseEntity<ResponseDTO<?>> google(@Valid @RequestBody AuthDTO.GoogleLoginDTO dto, HttpServletRequest request) {

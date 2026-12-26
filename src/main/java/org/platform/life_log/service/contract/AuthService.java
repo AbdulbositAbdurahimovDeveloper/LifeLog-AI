@@ -37,6 +37,9 @@ public interface AuthService {
     /** Bot bergan kodni tokenlarga almashtiradi. */
     AuthDTO.TokenDTO verifyTelegramCode(AuthDTO.TelegramCodeVerifyDTO dto, String ip);
 
+    /** Botdagi "/login" kodini tokenlarga almashtiradi. */
+    AuthDTO.TokenDTO loginTelegramCode(AuthDTO.CodeDTO dto, String ip);
+
     AuthDTO.TokenDTO loginGoogle(AuthDTO.GoogleLoginDTO dto, String ip);
 
     AuthDTO.TokenDTO refresh(AuthDTO.RefreshDTO dto);

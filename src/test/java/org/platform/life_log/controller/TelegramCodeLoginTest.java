@@ -180,6 +180,35 @@ class TelegramCodeLoginTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.error.code").value("RATE_LIMITED"));
     }
 
+    @Test
+    void loginCommandCode_worksOnce_andNewOneReplacesTheOld() throws Exception {
+        send(ALI, "/login");
+        send(ALI, "/login");
+        String first = lastCode();
+        send(ALI, "/login");
+        String second = lastCode();
+
+        if (!first.equals(second)) {
+            invalid(directLogin(first));
+        }
+        directLogin(second)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.accessToken").isNotEmpty());
+        invalid(directLogin(second));
+    }
+
+    private ResultActions directLogin(String code) throws Exception {
+        return mvc.perform(post("/api/v1/auth/telegram-code/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("code", code))));
+    }
+
+    private String lastCode() {
+        Matcher matcher = CODE.matcher(api.sent.get(api.sent.size() - 1).text());
+        assertThat(matcher.find()).isTrue();
+        return matcher.group(1);
+    }
+
     private String openRequest() throws Exception {
         String body = mvc.perform(post("/api/v1/auth/telegram-code"))
                 .andExpect(status().isOk())

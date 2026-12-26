@@ -1,0 +1,39 @@
+package org.platform.life_log.service.telegram.handler.command;
+
+import lombok.RequiredArgsConstructor;
+import org.platform.life_log.config.properties.AppProp;
+import org.platform.life_log.payload.telegram.BotContext;
+import org.platform.life_log.service.auth.TelegramCodeLogin;
+import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.service.telegram.handler.contract.MessageHandler;
+import org.platform.life_log.utils.Msg;
+import org.springframework.stereotype.Component;
+
+/**
+ * Created by: Abdulbosit
+ * DateTime: 12/26/26 21:00
+ */
+@Component
+@RequiredArgsConstructor
+public class LoginHandler implements MessageHandler {
+
+    private final TelegramApi api;
+    private final TelegramCodeLogin codeLogin;
+    private final AppProp appProp;
+    private final Msg msg;
+
+    @Override
+    public boolean supports(BotContext ctx) {
+        return ctx.isCommand("login");
+    }
+
+    @Override
+    public void handle(BotContext ctx) {
+        // kod boshqalar ko'radigan chatga yuborilmaydi
+        if (!ctx.message().getChat().isUserChat()) {
+            return;
+        }
+        long minutes = appProp.getVerification().getCodeTtl().toMinutes();
+        api.sendHtml(ctx.chatId(), msg.t("tglogin.direct", codeLogin.issueDirectCode(ctx.user()), minutes), null);
+    }
+}

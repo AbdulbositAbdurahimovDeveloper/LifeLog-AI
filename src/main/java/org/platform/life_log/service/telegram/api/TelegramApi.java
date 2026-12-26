@@ -55,6 +55,12 @@ public interface TelegramApi {
             String caption,
             InlineKeyboardMarkup markup);
 
+    /** Telegram'da turgan faylni file_id bilan yuboradi; izoh Telegram HTML. */
+    void sendDocument(long chatId, String fileId, String caption);
+
+    /** Faylni Telegram'ga yuklab yuboradi; keyingi yuborishlar uchun file_id qaytaradi. */
+    String uploadDocument(long chatId, byte[] content, String fileName, String caption);
+
     byte[] downloadFile(String fileId);
 
     void setWebhook(String url, String secretToken, List<String> allowedUpdates);

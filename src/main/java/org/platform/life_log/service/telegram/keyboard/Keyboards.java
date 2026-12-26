@@ -41,7 +41,7 @@ public class Keyboards {
     private static final int MAX_LABEL = 64;
     private static final int MAX_MODEL_LABEL = 60;
     private static final List<String> MENU_KEYS = List.of(
-            "menu.today", "menu.history", "menu.weight", "menu.profile", "menu.admin",
+            "menu.today", "menu.history", "menu.weight", "menu.profile", "menu.mobile", "menu.admin",
             "admin.menu.provider", "admin.menu.model", "admin.menu.people", "admin.menu.stats", "admin.menu.limits",
             "admin.menu.back");
 
@@ -52,7 +52,8 @@ public class Keyboards {
     public ReplyKeyboardMarkup mainMenu(AppUser u) {
         List<KeyboardRow> rows = new ArrayList<>(List.of(
                 row("menu.today", "menu.history"),
-                row("menu.weight", "menu.profile")));
+                row("menu.weight", "menu.profile"),
+                row("menu.mobile")));
         if (u.getRole() == Role.ADMIN) {
             rows.add(row("menu.admin"));
         }
@@ -67,6 +68,23 @@ public class Keyboards {
                         .text(msg.t("start.btn.app")).webApp(new WebAppInfo(url)).build()))
                 .keyboardRow(new InlineKeyboardRow(InlineKeyboardButton.builder()
                         .text(msg.t("start.btn.browser")).url(url).build()))
+                .build();
+    }
+
+    public InlineKeyboardMarkup mobilePlatforms() {
+        return InlineKeyboardMarkup.builder()
+                .keyboardRow(new InlineKeyboardRow(
+                        button(msg.t("mobile.btn.android"), CallbackData.of("app", "android")),
+                        button(msg.t("mobile.btn.ios"), CallbackData.of("app", "ios"))))
+                .build();
+    }
+
+    public InlineKeyboardMarkup mobileAndroid() {
+        return InlineKeyboardMarkup.builder()
+                .keyboardRow(new InlineKeyboardRow(ButtonStyle.primary(
+                        button(msg.t("mobile.btn.apk"), CallbackData.of("app", "apk")))))
+                .keyboardRow(new InlineKeyboardRow(InlineKeyboardButton.builder()
+                        .text(msg.t("mobile.btn.web")).url(appProp.getWeb().getAppUrl()).build()))
                 .build();
     }
 

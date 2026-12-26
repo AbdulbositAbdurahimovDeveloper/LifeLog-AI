@@ -115,6 +115,15 @@ public class FakeTelegramApi implements TelegramApi {
     }
 
     @Override
+    public void sendDocument(long chatId, String fileId, String caption) {
+    }
+
+    @Override
+    public String uploadDocument(long chatId, byte[] content, String fileName, String caption) {
+        return "file-id";
+    }
+
+    @Override
     public byte[] downloadFile(String fileId) {
         return new byte[0];
     }

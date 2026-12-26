@@ -16,6 +16,7 @@ import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageCaption;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageMedia;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageReplyMarkup;
+import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageText;
@@ -202,6 +203,27 @@ public class TelegramApiImpl implements TelegramApi {
                 throw e;
             }
         }
+    }
+
+    @Override
+    public void sendDocument(long chatId, String fileId, String caption) {
+        SendDocument method = document(chatId, new InputFile(fileId), caption);
+        call("sendDocument", () -> client.execute(method));
+    }
+
+    @Override
+    public String uploadDocument(long chatId, byte[] content, String fileName, String caption) {
+        SendDocument method = document(chatId, new InputFile(new ByteArrayInputStream(content), fileName), caption);
+        return call("uploadDocument", () -> client.execute(method).getDocument().getFileId());
+    }
+
+    private SendDocument document(long chatId, InputFile file, String caption) {
+        return SendDocument.builder()
+                .chatId(chatId)
+                .document(file)
+                .caption(caption)
+                .parseMode("HTML")
+                .build();
     }
 
     @Override

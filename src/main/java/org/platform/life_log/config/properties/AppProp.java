@@ -33,6 +33,18 @@ public class AppProp {
     private Norm norm = new Norm();
     private Web web = new Web();
 
+    private Mobile mobile = new Mobile();
+
+    @Getter
+    @Setter
+    public static class Mobile {
+
+        // Android APK shu GitHub release'dan olinadi
+        private String latestReleaseApi =
+                "https://api.github.com/repos/AbdulbositAbdurahimovDeveloper/LifeLog-Ai-mobile/releases/latest";
+        private String releasesUrl = "https://github.com/AbdulbositAbdurahimovDeveloper/LifeLog-Ai-mobile/releases/latest";
+    }
+
     @Getter
     @Setter
     public static class Web {

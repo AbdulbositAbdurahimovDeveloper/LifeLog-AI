@@ -81,6 +81,18 @@ public class AuthController {
         return ResponseEntity.ok(ResponseDTO.success(authService.loginTelegramWebApp(dto, request.getRemoteAddr())));
     }
 
+    @PostMapping("/telegram-code")
+    @Operation(summary = "Start Telegram code login", description = "Opens a login request for the mobile app and returns a bot link. The bot sends a 6-digit code to the person who opens the link. The request lives 5 minutes.")
+    public ResponseEntity<ResponseDTO<?>> telegramCode(HttpServletRequest request) {
+        return ResponseEntity.ok(ResponseDTO.success(authService.startTelegramCode(request.getRemoteAddr())));
+    }
+
+    @PostMapping("/telegram-code/verify")
+    @Operation(summary = "Verify Telegram code", description = "Exchanges the code from the bot for an access and refresh token. The code works once and allows 5 attempts.")
+    public ResponseEntity<ResponseDTO<?>> verifyTelegramCode(@Valid @RequestBody AuthDTO.TelegramCodeVerifyDTO dto, HttpServletRequest request) {
+        return ResponseEntity.ok(ResponseDTO.success(authService.verifyTelegramCode(dto, request.getRemoteAddr())));
+    }
+
     @PostMapping("/google")
     @Operation(summary = "Login with Google", description = "Verifies a Google ID token (signature, aud, iss, exp, email_verified) and signs in. A user with the same email gets the Google account linked (an unverified account that already has Telegram linked is never merged); otherwise a USER account with the FREE plan is created.")
     public ResponseEntity<ResponseDTO<?>> google(@Valid @RequestBody AuthDTO.GoogleLoginDTO dto, HttpServletRequest request) {

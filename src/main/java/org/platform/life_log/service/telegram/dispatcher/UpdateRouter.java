@@ -91,7 +91,9 @@ public class UpdateRouter implements UpdateSink {
             userService.touch(current);
             BotContext ctx = new BotContext(current, chatId, update);
             // Yangi odamga xush kelibsiz xabari va onboarding'ni OnboardingListener allaqachon yuborgan
-            toast = upsert.created() && current.getRole() == Role.USER && ctx.isCommand("start") ? null : route(ctx);
+            boolean welcomed = upsert.created() && current.getRole() == Role.USER
+                    && ctx.isCommand("start") && ctx.loginRequestId() == null;
+            toast = welcomed ? null : route(ctx);
         } catch (RuntimeException e) {
             log.error(
                     "Update handling failed. updateId={}, telegramId={}, userId={}, role={}, state={}, "

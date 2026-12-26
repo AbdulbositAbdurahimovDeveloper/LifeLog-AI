@@ -31,6 +31,12 @@ public interface AuthService {
 
     AuthDTO.TokenDTO loginTelegramWebApp(AuthDTO.TelegramWebAppDTO dto, String ip);
 
+    /** Mobil ilova uchun "Telegram bilan kirish" so'rovini ochadi. */
+    AuthDTO.TelegramCodeDTO startTelegramCode(String ip);
+
+    /** Bot bergan kodni tokenlarga almashtiradi. */
+    AuthDTO.TokenDTO verifyTelegramCode(AuthDTO.TelegramCodeVerifyDTO dto, String ip);
+
     AuthDTO.TokenDTO loginGoogle(AuthDTO.GoogleLoginDTO dto, String ip);
 
     AuthDTO.TokenDTO refresh(AuthDTO.RefreshDTO dto);

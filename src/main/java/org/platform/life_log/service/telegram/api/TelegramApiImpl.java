@@ -10,6 +10,7 @@ import okhttp3.Response;
 import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.exception.TelegramCallException;
 import org.springframework.stereotype.Service;
+import org.telegram.telegrambots.meta.api.methods.GetMe;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
 import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
@@ -49,6 +50,11 @@ public class TelegramApiImpl implements TelegramApi {
                 .replyMarkup(markup)
                 .build();
         return call("sendMessage", () -> client.execute(method).getMessageId());
+    }
+
+    @Override
+    public String botUsername() {
+        return call("getMe", () -> client.execute(new GetMe()).getUserName());
     }
 
     @Override

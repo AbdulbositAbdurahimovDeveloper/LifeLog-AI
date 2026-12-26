@@ -101,6 +101,33 @@ public final class AuthDTO {
     @Getter
     @Setter
     @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TelegramCodeDTO {
+
+        private String requestId;
+        // botni shu so'rov bilan ochadigan havola
+        private String botUrl;
+        // so'rov amal qilish muddati, soniya
+        private long expiresIn;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    public static class TelegramCodeVerifyDTO {
+
+        @NotBlank
+        @Size(max = 64)
+        private String requestId;
+
+        @NotBlank
+        @Size(max = 32)
+        private String code;
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
     public static class GoogleLoginDTO {
 
         // Google ID token (JWT)

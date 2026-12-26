@@ -1,0 +1,108 @@
+package org.platform.life_log.service.auth;
+
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.platform.life_log.config.properties.AppProp;
+import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.exception.ErrorMessageException;
+import org.platform.life_log.payload.api.AuthDTO;
+import org.platform.life_log.service.telegram.api.TelegramApi;
+import org.platform.life_log.utils.SecureTokens;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+/**
+ * "Telegram bilan kirish" (mobil ilova): so'rov Redis'da yashaydi, kodni bot beradi.
+ * Skriptlar atomik; HSET va HINCRBY kalitning TTL'iga tegmaydi.
+ * <p>
+ * Created by: Abdulbosit
+ * DateTime: 12/26/26 20:00
+ */
+@Component
+@RequiredArgsConstructor
+public class TelegramCodeLogin {
+
+    private static final String PREFIX = "lifelog:tg-login:";
+    private static final int REQUEST_ID_BYTES = 24;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private static final RedisScript<Long> CREATE = new DefaultRedisScript<>("""
+            redis.call('HSET', KEYS[1], 'attempts', 0)
+            return redis.call('PEXPIRE', KEYS[1], ARGV[1])
+            """, Long.class);
+
+    // so'rovni birinchi ochgan Telegram foydalanuvchisi egasi bo'lib qoladi
+    private static final RedisScript<Long> CLAIM = new DefaultRedisScript<>("""
+            if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
+            local owner = redis.call('HGET', KEYS[1], 'telegramId')
+            if owner and owner ~= ARGV[1] then return 0 end
+            redis.call('HSET', KEYS[1], 'telegramId', ARGV[1], 'userId', ARGV[2], 'code', ARGV[3])
+            return 1
+            """, Long.class);
+
+    // to'g'ri kod: so'rov o'chadi va userId qaytadi; aks holda 0
+    private static final RedisScript<Long> CONSUME = new DefaultRedisScript<>("""
+            local code = redis.call('HGET', KEYS[1], 'code')
+            if not code then return 0 end
+            if code ~= ARGV[1] then
+              if redis.call('HINCRBY', KEYS[1], 'attempts', 1) >= tonumber(ARGV[2]) then redis.call('DEL', KEYS[1]) end
+              return 0
+            end
+            local userId = redis.call('HGET', KEYS[1], 'userId')
+            redis.call('DEL', KEYS[1])
+            return tonumber(userId)
+            """, Long.class);
+
+    private final StringRedisTemplate redis;
+    private final TelegramApi api;
+    private final AppProp appProp;
+
+    // getMe bir marta chaqiriladi
+    private volatile String botUsername;
+
+    public AuthDTO.TelegramCodeDTO open() {
+        String token = appProp.getTelegram().getBotToken();
+        if (token == null || token.isBlank()) {
+            throw new ErrorMessageException("TELEGRAM_NOT_CONFIGURED", HttpStatus.SERVICE_UNAVAILABLE);
+        }
+        if (botUsername == null) {
+            botUsername = api.botUsername();
+        }
+        byte[] bytes = new byte[REQUEST_ID_BYTES];
+        RANDOM.nextBytes(bytes);
+        String requestId = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        long ttlMillis = appProp.getVerification().getCodeTtl().toMillis();
+        redis.execute(CREATE, List.of(PREFIX + requestId), String.valueOf(ttlMillis));
+        return new AuthDTO.TelegramCodeDTO(
+                requestId, "https://t.me/" + botUsername + "?start=login_" + requestId, ttlMillis / 1000);
+    }
+
+    /** Yangi kod; so'rov yo'q, eskirgan yoki boshqa odamniki bo'lsa bo'sh. */
+    public Optional<String> issueCode(String requestId, AppUser user) {
+        AppProp.Verification props = appProp.getVerification();
+        String code = SecureTokens.code(props.getCodeLength(), props.getCodeChars());
+        Long claimed = redis.execute(CLAIM, List.of(PREFIX + requestId),
+                String.valueOf(user.getTelegramId()), String.valueOf(user.getId()), hash(requestId, code));
+        return claimed != null && claimed == 1 ? Optional.of(code) : Optional.empty();
+    }
+
+    /** Kod bir martalik: to'g'ri bo'lsa userId, aks holda VERIFICATION_CODE_INVALID. */
+    public long consume(String requestId, String code) {
+        Long userId = redis.execute(CONSUME, List.of(PREFIX + requestId),
+                hash(requestId, code.trim()), String.valueOf(appProp.getVerification().getMaxAttempts()));
+        if (userId == null || userId == 0) {
+            throw new ErrorMessageException("VERIFICATION_CODE_INVALID", HttpStatus.BAD_REQUEST);
+        }
+        return userId;
+    }
+
+    private static String hash(String requestId, String code) {
+        return SecureTokens.hash(requestId + ":" + code);
+    }
+}

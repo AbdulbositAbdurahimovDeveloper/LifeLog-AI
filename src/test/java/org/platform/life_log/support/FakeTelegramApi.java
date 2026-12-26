@@ -129,6 +129,11 @@ public class FakeTelegramApi implements TelegramApi {
     }
 
     @Override
+    public String botUsername() {
+        return "test_bot";
+    }
+
+    @Override
     public void setWebhook(String url, String secretToken, List<String> allowedUpdates) {
     }
 }

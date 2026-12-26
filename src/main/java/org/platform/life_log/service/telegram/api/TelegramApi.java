@@ -63,5 +63,8 @@ public interface TelegramApi {
 
     byte[] downloadFile(String fileId);
 
+    /** Botning username'i (@ belgisisiz). */
+    String botUsername();
+
     void setWebhook(String url, String secretToken, List<String> allowedUpdates);
 }

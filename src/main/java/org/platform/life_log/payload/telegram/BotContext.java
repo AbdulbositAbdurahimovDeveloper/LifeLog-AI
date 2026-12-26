@@ -24,6 +24,15 @@ public record BotContext(AppUser user, long chatId, Update update) {
         return message() == null ? null : message().getText();
     }
 
+    /** "/start login_&lt;requestId&gt;" (mobil ilovaga kirish havolasi) bo'lsa requestId, aks holda null. */
+    public String loginRequestId() {
+        if (!isCommand("start")) {
+            return null;
+        }
+        String[] parts = text().split(" ", 2);
+        return parts.length == 2 && parts[1].startsWith("login_") ? parts[1].substring("login_".length()) : null;
+    }
+
     public boolean isAdmin() {
         return user.getRole() == Role.ADMIN;
     }

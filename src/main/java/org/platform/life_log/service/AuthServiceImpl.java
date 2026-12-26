@@ -13,6 +13,7 @@ import org.platform.life_log.payload.api.UserDTO;
 import org.platform.life_log.repository.AppUserRepository;
 import org.platform.life_log.service.auth.GoogleIdTokenVerifier;
 import org.platform.life_log.service.auth.RateLimiter;
+import org.platform.life_log.service.auth.TelegramCodeLogin;
 import org.platform.life_log.service.auth.TelegramLoginVerifier;
 import org.platform.life_log.service.auth.TelegramWebAppVerifier;
 import org.platform.life_log.service.contract.AuthService;
@@ -65,6 +66,7 @@ public class AuthServiceImpl implements AuthService {
     private final Clock clock;
     private final TransactionOperations tx;
     private final PasswordResetService passwordReset;
+    private final TelegramCodeLogin telegramCodeLogin;
 
     // tranzaksiyasiz: SMTP kutilayotganda DB ulanishi band bo'lmasin
     @Override
@@ -176,6 +178,21 @@ public class AuthServiceImpl implements AuthService {
         User tg = User.builder().id(w.id()).isBot(false).firstName(w.firstName()).lastName(w.lastName())
                 .userName(w.username()).languageCode(w.languageCode()).build();
         return tokens(requireNotBlocked(userService.upsertFromTelegram(tg).user()));
+    }
+
+    @Override
+    public AuthDTO.TelegramCodeDTO startTelegramCode(String ip) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("tg-code:ip:" + ip, limits.getLoginPerIp(), limits.getLoginWindow());
+        return telegramCodeLogin.open();
+    }
+
+    @Override
+    public AuthDTO.TokenDTO verifyTelegramCode(AuthDTO.TelegramCodeVerifyDTO dto, String ip) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        rateLimiter.hit("tg-code-verify:ip:" + ip, limits.getLoginPerIp(), limits.getLoginWindow());
+        long userId = telegramCodeLogin.consume(dto.getRequestId(), dto.getCode());
+        return tokens(requireNotBlocked(userRepository.findByIdOrElseThrow(userId)));
     }
 
     // Google tekshiruvi tranzaksiyadan oldin: tarmoq kutilayotganda DB ulanishi band bo'lmasin

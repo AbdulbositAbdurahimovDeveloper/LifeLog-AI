@@ -13,7 +13,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    private static final String WEBHOOK_PATH = "/telegram/webhook";
+    private static final String WEBHOOK_PATH = "/telegram/webhook/**";
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {

@@ -56,7 +56,7 @@ public class AppProp {
         private List<String> corsAllowedOrigins = List.of();
         private boolean swaggerEnabled;
         // Sayt manzili: botdagi "Ilovani ochish" (Mini App, https shart) va "Brauzerda ochish" tugmalari shu manzilga olib boradi
-        private String appUrl = "https://calorie.abdulbosit.uz";
+        private String appUrl = "https://lifelogai.abdulbosit.uz";
         private RateLimit rateLimit = new RateLimit();
 
         @Getter

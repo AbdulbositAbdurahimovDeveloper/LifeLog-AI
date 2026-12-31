@@ -51,7 +51,7 @@ Ikkalasi ham berilmasa — oxirgi 7 kun (bugun bilan). Ma'lumoti bo'lmagan kunla
 
 `GET /api/v1/admin/audit?page=0&size=20` — `page` ≥ 0, `size` 1..100, aks holda `400`. Javob `PageDTO`, yangisi birinchi. Element: `id`, `adminId`, `adminName`, `targetUserId`, `targetName`, `action`, `details`, `createdAt`. Sozlama o'zgarganda va odam o'chirilganda `targetUserId` va `targetName` `null`.
 
-`action`: `USER_UPDATED`, `PROFILE_UPDATED`, `ROLE_CHANGED`, `LIMIT_CHANGED`, `PLAN_CHANGED`, `USER_BLOCKED`, `USER_UNBLOCKED`, `SESSIONS_REVOKED`, `USER_DELETED`, `AI_CANDIDATE_SET`, `AI_CANDIDATE_CANCELLED`, `AI_MODEL_ACTIVATED`, `AI_PRICE_CHANGED`, `FREE_POOL_CHANGED`. `details` tuzilishi — `docs/changes/2026-12-24-admin-jurnali.md`.
+`action`: `USER_UPDATED`, `PROFILE_UPDATED`, `ROLE_CHANGED`, `LIMIT_CHANGED`, `PLAN_CHANGED`, `USER_BLOCKED`, `USER_UNBLOCKED`, `SESSIONS_REVOKED`, `USER_DELETED`, `AI_CANDIDATE_SET`, `AI_CANDIDATE_CANCELLED`, `AI_MODEL_ACTIVATED`, `AI_PRICE_CHANGED`, `FREE_POOL_CHANGED`, `ANNOUNCEMENT_SENT` (`title`, `body`, `link`, `users`, `devices`). `details` tuzilishi — `docs/changes/2026-12-24-admin-jurnali.md`.
 
 ```json
 { "id": 13, "adminId": 4, "adminName": "Boss", "targetUserId": 6, "targetName": "Ali", "action": "ROLE_CHANGED", "details": { "from": "USER", "to": "BLOCKED" }, "createdAt": "2026-12-24T16:13:07.455Z" }

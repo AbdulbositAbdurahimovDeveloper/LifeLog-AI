@@ -20,6 +20,10 @@ public interface PushTokenRepository extends MyJpaRepository<PushToken, Long> {
     @Query("select t.token from PushToken t where t.user.id = :userId and t.lastSeenAt > :after")
     List<String> findTokens(@Param("userId") Long userId, @Param("after") Instant after);
 
+    long countByLastSeenAtAfter(Instant after);
+
+    long countByUserIdAndLastSeenAtAfter(Long userId, Instant after);
+
     // atomik: bir token ikki tabdan birga kelsa ham bitta yozuv; boshqa odamniki bo'lsa yangi egasiga o'tadi
     @Modifying
     @Query(value = """

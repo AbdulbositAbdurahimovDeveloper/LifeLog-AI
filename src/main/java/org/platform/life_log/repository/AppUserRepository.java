@@ -39,6 +39,15 @@ public interface AppUserRepository extends MyJpaRepository<AppUser, Long>, JpaSp
             """)
     List<AppUser> findAllByRole(@Param("role") Role role);
 
+    // sayt yoki ilovaga kirgan (muddati o'tmagan seansi bor) odamlar
+    @Query("""
+            select u from AppUser u
+            where u.role in :roles
+              and exists (select 1 from RefreshToken t
+                          where t.user = u and t.revokedAt is null and t.expiresAt > :now)
+            """)
+    List<AppUser> findSignedIn(@Param("roles") Collection<Role> roles, @Param("now") Instant now);
+
     // Faqat shu ustunlar yoziladi: eskirgan AppUser nusxasi rol/limitni qaytarib yozib yubormasin
     @Modifying
     @Query("""

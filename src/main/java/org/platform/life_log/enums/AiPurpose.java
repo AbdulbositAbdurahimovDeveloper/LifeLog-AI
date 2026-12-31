@@ -8,5 +8,6 @@ public enum AiPurpose {
     ANALYZE,
     CLARIFY,
     RENAME,
+    ANNOUNCE,
     TEST
 }

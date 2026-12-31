@@ -1,5 +1,6 @@
 package org.platform.life_log.service.contract;
 
+import java.util.List;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.NotificationType;
 import org.platform.life_log.payload.api.NotificationDTO;
@@ -23,4 +24,10 @@ public interface NotificationService {
      * ishlamayotgan bo'lsa ham chaqiruvchi kutmaydi. link — bosilganda ochiladigan sahifa, null bo'lishi mumkin.
      */
     void send(AppUser u, NotificationType type, String title, String body, String link);
+
+    /** Xuddi shu, ko'p odamga. */
+    void send(List<AppUser> users, NotificationType type, String title, String body, String link);
+
+    /** Push yoqilgan qurilmalar soni; userId null — hamma odamniki. */
+    long devices(Long userId);
 }

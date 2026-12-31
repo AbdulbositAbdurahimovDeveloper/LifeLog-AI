@@ -35,7 +35,7 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 ## 4. Push xabar tarkibi
 
-Xabar odam tanlagan eslatma vaqtida bir marta keladi (`DAILY_REMINDER`). Sayt yoki ilovaga kirgan odamda 🔔 ga yoziladi, push yoqilgan qurilmalariga esa push ham ketadi.
+Turlari: `DAILY_REMINDER` — odam tanlagan eslatma vaqtida kuniga bir marta; `ANNOUNCEMENT` — admin e'loni (`AdminNotificationController.md`). Sayt yoki ilovaga kirgan odamda 🔔 ga yoziladi, push yoqilgan qurilmalariga esa push ham ketadi.
 
 - `notification.title`, `notification.body` — ko'rsatiladigan matn.
 - `data.id`, `data.type`, `data.link` — xabar raqami, turi va ochiladigan sahifa (hammasi matn ko'rinishida). Android bosilganda `data.link` ni ochadi.

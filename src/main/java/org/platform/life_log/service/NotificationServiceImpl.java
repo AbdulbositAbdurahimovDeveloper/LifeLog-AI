@@ -64,22 +64,45 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public void send(AppUser u, NotificationType type, String title, String body, String link) {
+        send(List.of(u), type, title, body, link);
+    }
+
+    @Override
+    public void send(List<AppUser> users, NotificationType type, String title, String body, String link) {
+        List<Notification> saved = repository.saveAll(users.stream()
+                .map(u -> notification(u, type, title, body, link))
+                .toList());
+        if (fcm.isConfigured()) {
+            // Bitta vazifada ketma-ket: umumiy oqimlar band bo'lib qolmasin. Minglab qurilmada sekinlashsa, parallel qilinadi
+            applicationTaskExecutor.execute(() -> saved.forEach(n -> push(n.getUser().getId(), n)));
+        }
+    }
+
+    @Override
+    public long devices(Long userId) {
+        return userId == null
+                ? pushTokens.countByLastSeenAtAfter(activeSince())
+                : pushTokens.countByUserIdAndLastSeenAtAfter(userId, activeSince());
+    }
+
+    private Notification notification(AppUser u, NotificationType type, String title, String body, String link) {
         Notification n = new Notification();
         n.setUser(u);
         n.setType(type);
         n.setTitle(title);
         n.setBody(body);
         n.setLink(link);
-        repository.save(n);
-        if (fcm.isConfigured()) {
-            applicationTaskExecutor.execute(() -> push(u.getId(), n));
-        }
+        return n;
+    }
+
+    // uzoq ochilmagan qurilmaning seansi ham tugagan
+    private Instant activeSince() {
+        return Instant.now(clock).minus(appProp.getWeb().getRefreshTtl());
     }
 
     private void push(long userId, Notification n) {
         try {
-            // uzoq ochilmagan qurilmaning seansi ham tugagan
-            List<String> tokens = pushTokens.findTokens(userId, Instant.now(clock).minus(appProp.getWeb().getRefreshTtl()));
+            List<String> tokens = pushTokens.findTokens(userId, activeSince());
             int sent = 0;
             for (String token : tokens) {
                 switch (fcm.send(token, n)) {

@@ -32,8 +32,6 @@ public class FcmClient {
 
     private static final String SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
-    // o'chiq turgan qurilma kechki eslatmani ertalab olmasin
-    private static final long TTL_SECONDS = Duration.ofHours(3).toSeconds();
 
     public enum Result {
         SENT,
@@ -100,11 +98,12 @@ public class FcmClient {
     }
 
     private Map<String, Object> message(String token, Notification n) {
+        long ttl = n.getType().getPushTtl().toSeconds();
         Map<String, String> data = new HashMap<>();
         data.put("id", String.valueOf(n.getId()));
         data.put("type", n.getType().name());
         Map<String, Object> webpush = new HashMap<>();
-        webpush.put("headers", Map.of("TTL", String.valueOf(TTL_SECONDS)));
+        webpush.put("headers", Map.of("TTL", String.valueOf(ttl)));
         if (n.getLink() != null) {
             data.put("link", n.getLink());
             String url = appProp.getWeb().getAppUrl() + n.getLink();
@@ -118,6 +117,6 @@ public class FcmClient {
                 "notification", Map.of("title", n.getTitle(), "body", n.getBody()),
                 "data", data,
                 "webpush", webpush,
-                "android", Map.of("ttl", TTL_SECONDS + "s"));
+                "android", Map.of("ttl", ttl + "s"));
     }
 }

@@ -99,6 +99,9 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
                 refreshTokens.revokeAll(user.getId());
             }
             user.setPasswordHash(v.getPasswordHash());
+        } else if (user.getPasswordHash() == null) {
+            // register parolni o'chirgan bo'lishi mumkin: o'sha parol bilan ochilgan seanslar ham yopiladi
+            refreshTokens.revokeAll(user.getId());
         }
         user.setEmail(v.getEmail());
         user.setEmailVerified(true);

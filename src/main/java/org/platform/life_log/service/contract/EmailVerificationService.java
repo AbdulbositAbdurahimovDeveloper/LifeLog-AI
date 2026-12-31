@@ -12,7 +12,8 @@ public interface EmailVerificationService {
     void requireConfigured();
 
     /**
-     * Yangi kod va havola yuboradi, eskisi ishlamay qoladi. passwordHash tasdiqlangandan keyingina akkauntga yoziladi.
+     * Yangi kod va havola yuboradi, eskisi ishlamay qoladi. passwordHash tasdiqlangandan keyingina akkauntga yoziladi,
+     * null bo'lsa akkauntdagi parol o'zgarmaydi.
      * Tranzaksiya ichida chaqirilmaydi: SMTP javobi kutiladi.
      */
     void send(AppUser user, String email, String passwordHash);

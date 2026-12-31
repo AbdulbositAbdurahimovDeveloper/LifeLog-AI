@@ -30,9 +30,9 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 `POST /api/v1/me/credentials` — `email`, `password` (8–72). `409 CREDENTIALS_ALREADY_SET` — akkauntda email bor; `409 EMAIL_TAKEN` — email band; `429 RATE_LIMITED`; `502 MAIL_SEND_FAILED`; `503 MAIL_NOT_CONFIGURED`.
 
-Javob: `{ "verificationRequired": true, "expiresIn": 300 }` — emailga kod va havola ketdi, email va parol tasdiqlangandan keyin saqlanadi. `verificationRequired: false` — email Google orqali allaqachon tasdiqlangan, parol darhol o'rnatildi. Kodni qayta yuborish uchun shu so'rovni takrorlang.
+Javob: `{ "verificationRequired": true, "expiresIn": 300 }` — emailga kod ketdi, email va parol tasdiqlangandan keyin saqlanadi. `verificationRequired: false` — email Google orqali allaqachon tasdiqlangan, parol darhol o'rnatildi. Kodni qayta yuborish uchun shu so'rovni takrorlang.
 
-`POST /api/v1/me/credentials/verify` — `{ "code": "123456" }`. `400 VERIFICATION_CODE_INVALID` — kod noto'g'ri yoki eskirgan; `409 EMAIL_TAKEN` — shu orada email boshqa akkauntda band bo'lgan. Xatdagi havola ham ishlaydi (`/auth/verify-email/link`).
+`POST /api/v1/me/credentials/verify` — `{ "code": "123456" }`. `400 VERIFICATION_CODE_INVALID` — kod noto'g'ri yoki eskirgan; `409 EMAIL_TAKEN` — shu orada email boshqa akkauntda band bo'lgan.
 
 ## 3. Change password
 

@@ -108,7 +108,7 @@ Hammasi `.env` faylidan o'qiladi (namunasi: [.env.example](.env.example)). `.env
 | `GOOGLE_CLIENT_ID`          | Google OAuth client ID (Google orqali kirish); bo'sh — o'chiq     |
 | `SMTP_*`                    | Email tasdiqlash xati: `HOST`, `PORT` (587, STARTTLS), `USERNAME`, `PASSWORD`, `FROM` |
 | `MAIL_TEMPLATE`             | Tasdiqlash xati ko'rinishi: `card` (standart) yoki `banner` |
-| `WEB_APP_URL`               | Sayt manzili: xatdagi havola va botdagi tugmalar                  |
+| `WEB_APP_URL`               | Sayt manzili: botdagi tugmalar                                    |
 | `OPENAI_API_KEY`            | OpenAI kaliti                                                     |
 | `ANTHROPIC_API_KEY`         | Anthropic kaliti                                                  |
 | `GEMINI_API_KEY`            | Gemini kaliti                                                     |

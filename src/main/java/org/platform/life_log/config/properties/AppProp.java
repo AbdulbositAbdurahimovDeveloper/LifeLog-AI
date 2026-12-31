@@ -66,6 +66,8 @@ public class AppProp {
             private int loginPerEmailIp = 5;
             private int loginPerIp = 30;
             private Duration loginWindow = Duration.ofMinutes(15);
+            // bot bergan /login kodi: hamma IP'dan birga xato urinishlar soni (loginWindow ichida)
+            private int loginCodeFailures = 50;
             private int registerPerIp = 5;
             private Duration registerWindow = Duration.ofHours(1);
             // tasdiqlash xati: bitta emailga va bitta IP'dan

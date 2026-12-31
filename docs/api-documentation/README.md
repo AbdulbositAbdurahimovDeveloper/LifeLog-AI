@@ -22,7 +22,7 @@ Swagger (`.env` da `WEB_SWAGGER_ENABLED=true`): `/api/swagger-ui.html`, OpenAPI 
 
 ## Frontend ishga tushirish tartibi
 
-1. Foydalanuvchi kirishi: `POST /auth/login` yoki `/auth/telegram` → `accessToken` + `refreshToken`. `/auth/register` token bermaydi: emailga kod ketadi, token `/auth/verify-email` dan olinadi. Saytda `/verify-email?token=...` sahifasi ham kerak (xatdagi havola).
+1. Foydalanuvchi kirishi: `POST /auth/login` yoki `/auth/telegram` → `accessToken` + `refreshToken`. `/auth/register` token bermaydi: emailga kod ketadi, token `/auth/verify-email` dan olinadi.
 2. Har so'rovda `Authorization: Bearer <accessToken>`.
 3. 401 kelsa → `POST /auth/refresh` (bir vaqtda faqat bitta refresh so'rovi yuboring, aks holda ikkinchisi "qayta ishlatilgan" deb seansni bekor qiladi) → so'rovni takrorlang. Refresh ham 401 bersa → login sahifasi.
 4. `GET /me` — rol (`ADMIN` bo'lsa admin bo'limini ko'rsating), tarif, bugungi sarf.

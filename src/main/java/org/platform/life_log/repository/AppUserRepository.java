@@ -60,6 +60,17 @@ public interface AppUserRepository extends MyJpaRepository<AppUser, Long>, JpaSp
             @Param("state") UserState state,
             @Param("payload") Map<String, Object> payload);
 
+    // register tranzaksiyasiz. Shu orada email tasdiqlangan bo'lsa parolga tegilmaydi va 0 qaytadi
+    @Transactional
+    @Modifying
+    @Query("""
+            update AppUser u
+            set u.passwordHash = null
+            where u.id = :id
+              and u.emailVerified = false
+            """)
+    int clearUnverifiedPassword(@Param("id") Long id);
+
     @Modifying
     @Query("""
             update AppUser u

@@ -27,7 +27,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    @Operation(summary = "Register", description = "Creates a USER account with email and password (FREE plan) and emails a verification code and link. Tokens are issued only after verification.")
+    @Operation(summary = "Register", description = "Creates a USER account with email and password (FREE plan) and emails a verification code. Tokens are issued only after verification.")
     public ResponseEntity<ResponseDTO<?>> register(@Valid @RequestBody AuthDTO.RegisterDTO dto, HttpServletRequest request) {
         return ResponseEntity.ok(ResponseDTO.success(authService.register(dto, request.getRemoteAddr())));
     }
@@ -39,7 +39,7 @@ public class AuthController {
     }
 
     @PostMapping("/verify-email/link")
-    @Operation(summary = "Verify email by link", description = "Confirms the email with the token from the link in the message and returns an access and refresh token.")
+    @Operation(summary = "Verify email by link", description = "Not in use now: the message no longer contains the link. Confirms the email with a link token and returns an access and refresh token.")
     public ResponseEntity<ResponseDTO<?>> verifyEmailLink(@Valid @RequestBody AuthDTO.VerifyLinkDTO dto, HttpServletRequest request) {
         return ResponseEntity.ok(ResponseDTO.success(authService.verifyEmailLink(dto, request.getRemoteAddr())));
     }
@@ -94,7 +94,7 @@ public class AuthController {
     }
 
     @PostMapping("/telegram-code/login")
-    @Operation(summary = "Login with a /login code", description = "Exchanges the code the bot sends for /login for an access and refresh token. No requestId is needed, so the bot can be on another device. The code works once; a new /login replaces it.")
+    @Operation(summary = "Login with a /login code", description = "Exchanges the code the bot sends for /login for an access and refresh token. No requestId is needed, so the bot can be on another device. The code works once; a new /login replaces it. After 50 wrong codes from all clients within 15 minutes, every code is refused with 429 until the window ends.")
     public ResponseEntity<ResponseDTO<?>> loginTelegramCode(@Valid @RequestBody AuthDTO.CodeDTO dto, HttpServletRequest request) {
         return ResponseEntity.ok(ResponseDTO.success(authService.loginTelegramCode(dto, request.getRemoteAddr())));
     }

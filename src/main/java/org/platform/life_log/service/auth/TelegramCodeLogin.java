@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.exception.ErrorMessageException;
+import org.platform.life_log.exception.RateLimitedException;
 import org.platform.life_log.payload.api.AuthDTO;
 import org.platform.life_log.service.telegram.api.TelegramApi;
 import org.platform.life_log.utils.SecureTokens;
@@ -73,6 +74,23 @@ public class TelegramCodeLogin {
             return 1
             """, Long.class);
 
+    // xato kodlar hamma uchun birga sanaladi: kod so'rovga bog'lanmagan, bitta taxmin barcha faol kodlarga tushadi
+    private static final String FAILURES_KEY = "lifelog:tg-code-failures";
+
+    // to'g'ri kod: o'chadi va userId qaytadi; xato: 0; limit tugagan bo'lsa kod tekshirilmaydi, minus qolgan millisekund
+    private static final RedisScript<Long> CONSUME_DIRECT = new DefaultRedisScript<>("""
+            if tonumber(redis.call('GET', KEYS[2]) or '0') >= tonumber(ARGV[1]) then
+              return -math.max(redis.call('PTTL', KEYS[2]), 1)
+            end
+            local userId = redis.call('GET', KEYS[1])
+            if userId then
+              redis.call('DEL', KEYS[1])
+              return tonumber(userId)
+            end
+            if redis.call('INCR', KEYS[2]) == 1 then redis.call('PEXPIRE', KEYS[2], ARGV[2]) end
+            return 0
+            """, Long.class);
+
     private final StringRedisTemplate redis;
     private final TelegramApi api;
     private final AppProp appProp;
@@ -132,16 +150,19 @@ public class TelegramCodeLogin {
         }
     }
 
-    // TODO xavfsizlik uchun keyinchalik qo'shish kerak: kod so'rovga bog'lanmagan, tasodifiy taxmin istalgan
-    //  foydalanuvchining akkauntiga tushishi mumkin. Hozir faqat IP limiti bor. Kerak bo'ladi: hamma uchun umumiy
-    //  xato urinishlar limiti va/yoki 8 xonali kod.
-    /** "/login" kodi bir martalik: to'g'ri bo'lsa userId, aks holda VERIFICATION_CODE_INVALID. */
+    /** "/login" kodi bir martalik: to'g'ri bo'lsa userId, aks holda VERIFICATION_CODE_INVALID yoki RateLimitedException. */
     public long consumeDirectCode(String code) {
-        String userId = redis.opsForValue().getAndDelete(CODE_PREFIX + SecureTokens.hash(code.trim()));
-        if (userId == null) {
+        AppProp.Web.RateLimit limits = appProp.getWeb().getRateLimit();
+        Long result = redis.execute(CONSUME_DIRECT,
+                List.of(CODE_PREFIX + SecureTokens.hash(code.trim()), FAILURES_KEY),
+                String.valueOf(limits.getLoginCodeFailures()), String.valueOf(limits.getLoginWindow().toMillis()));
+        if (result != null && result < 0) {
+            throw new RateLimitedException((-result + 999) / 1000);
+        }
+        if (result == null || result == 0) {
             throw new ErrorMessageException("VERIFICATION_CODE_INVALID", HttpStatus.BAD_REQUEST);
         }
-        return Long.parseLong(userId);
+        return result;
     }
 
     private static String hash(String requestId, String code) {

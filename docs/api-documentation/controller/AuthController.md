@@ -11,7 +11,7 @@ Ro'yxatdan o'tish, kirish (email+parol yoki Telegram Login Widget), token yangil
 |-------|------|-----------|----------|
 | POST | `/api/v1/auth/register` | hamma | Email+parol bilan akkaunt ochish (FREE tarif, USER roli), emailga kod yuborish |
 | POST | `/api/v1/auth/verify-email` | hamma | Emailni kod bilan tasdiqlash, token olish |
-| POST | `/api/v1/auth/verify-email/link` | hamma | Emailni xatdagi havola tokeni bilan tasdiqlash |
+| POST | `/api/v1/auth/verify-email/link` | hamma | Havola tokeni bilan tasdiqlash (hozir ishlatilmaydi: xatda havola yo'q) |
 | POST | `/api/v1/auth/verify-email/resend` | hamma | Yangi kod yuborish |
 | POST | `/api/v1/auth/login` | hamma | Email+parol bilan kirish |
 | POST | `/api/v1/auth/password/forgot` | hamma | Parolni tiklash kodini emailga yuborish |
@@ -41,7 +41,7 @@ Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato format
 
 **Cheklovlar (Redis).** Ro'yxatdan o'tish — IP bo'yicha 1 soatda 5; login — email+IP bo'yicha 15 daqiqada 5 va IP bo'yicha 30; AI endpointlar — odam bo'yicha daqiqada 10; boshqa API — daqiqada 120. Tasdiqlash xati — bitta emailga 1 soatda 5, qayta yuborish IP bo'yicha 1 soatda 20; kod kiritish — IP bo'yicha 15 daqiqada 30. Parolni tiklash shu chegaralarni tasdiqlash bilan birga sarflaydi. Oshsa `429 RATE_LIMITED` va `Retry-After`.
 
-**Sozlash (`.env`).** `WEB_JWT_SECRET` (kamida 32 bayt, majburiy), `WEB_ALLOWED_ORIGINS` (vergul bilan, CORS ruxsat etilgan frontend manzillari), `WEB_SWAGGER_ENABLED` (`true` bo'lsa `/api/swagger-ui.html`, `/api/docs`), `TELEGRAM_BOT_TOKEN` (Telegram kirish uchun), `GOOGLE_CLIENT_ID` (Google kirish uchun), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` (tasdiqlash xati), `WEB_APP_URL` (xatdagi havola shu saytga olib boradi).
+**Sozlash (`.env`).** `WEB_JWT_SECRET` (kamida 32 bayt, majburiy), `WEB_ALLOWED_ORIGINS` (vergul bilan, CORS ruxsat etilgan frontend manzillari), `WEB_SWAGGER_ENABLED` (`true` bo'lsa `/api/swagger-ui.html`, `/api/docs`), `TELEGRAM_BOT_TOKEN` (Telegram kirish uchun), `GOOGLE_CLIENT_ID` (Google kirish uchun), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` (tasdiqlash xati), `WEB_APP_URL` (botdagi sayt tugmalari shu manzilga olib boradi).
 
 ## 1. Register
 
@@ -62,7 +62,7 @@ curl -X POST 'http://localhost:8080/api/v1/auth/register' -H 'Content-Type: appl
 { "success": true, "data": { "verificationRequired": true, "expiresIn": 300 } }
 ```
 
-**Token qaytmaydi.** Emailga bitta xat ketadi: 6 xonali kod va havola. Ikkalasi 5 daqiqa amal qiladi, bir marta ishlaydi. Email hali tasdiqlanmagan bo'lsa qayta register qilish mumkin: yangi kod ketadi, yangi parol faqat kod kiritilgandan keyin kuchga kiradi.
+**Token qaytmaydi.** Emailga 6 xonali kod ketadi. U 5 daqiqa amal qiladi, bir marta ishlaydi. Email hali tasdiqlanmagan bo'lsa qayta register qilish mumkin: yangi kod ketadi. Parol birinchisi bilan bir xil bo'lsa saqlanadi; boshqa bo'lsa ikkala parol ham saqlanmaydi: kod bilan kiriladi, keyin parol `/auth/password/forgot` yoki `/me/credentials` orqali qo'yiladi.
 
 | HTTP | `code` | Qachon |
 |------|--------|--------|
@@ -76,11 +76,11 @@ curl -X POST 'http://localhost:8080/api/v1/auth/register' -H 'Content-Type: appl
 
 `POST /api/v1/auth/verify-email` — `{ "email": "ali@example.com", "code": "123456" }`.
 
-`POST /api/v1/auth/verify-email/link` — `{ "token": "<havoladagi token>" }`. Havola: `<WEB_APP_URL>/verify-email?token=...`. Bu frontend sahifasi: tokenni o'qib shu endpointga POST yuboradi. GET endpoint ataylab yo'q, chunki pochta skanerlari havolani o'zi ochib tasdiqlab yuborishi mumkin.
+**Hozir ishlatilmaydi:** xavfsizlik uchun havola xatdan olib tashlangan. `POST /api/v1/auth/verify-email/link` — `{ "token": "<havoladagi token>" }`. Havola: `<WEB_APP_URL>/verify-email?token=...`. Bu frontend sahifasi: tokenni o'qib shu endpointga POST yuboradi. GET endpoint ataylab yo'q, chunki pochta skanerlari havolani o'zi ochib tasdiqlab yuborishi mumkin.
 
 Ikkalasining javobi — `AuthDTO.TokenDTO` (`accessToken`, `refreshToken`, `expiresIn`).
 
-`POST /api/v1/auth/verify-email/resend` — `{ "email": "ali@example.com" }`. Eski kod va havola ishlamay qoladi. Email topilmasa yoki allaqachon tasdiqlangan bo'lsa ham `200`.
+`POST /api/v1/auth/verify-email/resend` — `{ "email": "ali@example.com" }`. Eski kod ishlamay qoladi. Email topilmasa yoki allaqachon tasdiqlangan bo'lsa ham `200`.
 
 | HTTP | `code` | Qachon |
 |------|--------|--------|

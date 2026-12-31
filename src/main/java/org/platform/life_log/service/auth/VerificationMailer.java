@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * Kodli xatlar: email tasdiqlash (kod va sayt havolasi) va parolni tiklash (faqat kod).
+ * Kodli xatlar: email tasdiqlash va parolni tiklash.
  * <p>
  * Created by: Abdulbosit
  * DateTime: 12/23/26 12:00
@@ -31,7 +31,7 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 public class VerificationMailer {
 
-    private static final String LINK_PATH = "/verify-email?token=";
+    // private static final String LINK_PATH = "/verify-email?token=";
     private static final String TEMPLATE_PATH = "mail/verify-email/%s.html";
     private static final String DEFAULT_TEMPLATE = "card";
     private static final String RESET_TEMPLATE_PATH = "mail/reset-password/card.html";
@@ -59,11 +59,15 @@ public class VerificationMailer {
     }
 
     public void send(long userId, String email, String code, String token) {
-        String link = appProp.getWeb().getAppUrl() + LINK_PATH + token;
+        // TODO havola xavfsizlik uchun olib tashlandi: birov begona emailni o'z akkauntiga yozsa, email egasi tugmani
+        //  bosib shu akkauntga ulanib qolardi. Kerak bo'lsa qaytarish mumkin: shu metoddagi, LINK_PATH, ikkala HTML
+        //  shablon va mail.verify.text dagi izohlar ochiladi. Avval mavjud akkauntga email ulashda havola yopilsin.
+        // String link = appProp.getWeb().getAppUrl() + LINK_PATH + token;
         long minutes = appProp.getVerification().getCodeTtl().toMinutes();
         // kod mavzuda: bildirishnomada ko'rinadi va Gmail qayta yuborilgan xatlarni bitta zanjirga yig'maydi
-        deliver(userId, email, msg.t("mail.verify.subject", code), msg.t("mail.verify.text", code, link, minutes),
-                fill(template, code, minutes).replace("{link}", link));
+        deliver(userId, email, msg.t("mail.verify.subject", code), msg.t("mail.verify.text", code, minutes),
+                fill(template, code, minutes));
+        // msg.t("mail.verify.text", code, link, minutes), fill(template, code, minutes).replace("{link}", link)
     }
 
     public void sendPasswordReset(long userId, String email, String code) {

@@ -86,13 +86,16 @@ public class AuthServiceImpl implements AuthService {
             } catch (DataIntegrityViolationException e) {
                 throw emailTaken();
             }
-            verification.send(user, email, user.getPasswordHash());
         } else if (user.isEmailVerified() || hasExternalLogin(user)) {
             throw emailTaken();
-        } else {
-            // tasdiqlanmagan emailni birov band qilib qo'ya olmaydi: yangi parol faqat koddan keyin yoziladi
-            verification.send(user, email, passwordEncoder.encode(dto.getPassword()));
+        } else if (user.getPasswordHash() == null || !passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())) {
+            // ikki xil paroldan qaysi biri email egasiniki ekani noma'lum: ikkalasi ham saqlanmaydi, egasi parolni tiklaydi
+            if (userRepository.clearUnverifiedPassword(user.getId()) == 0) {
+                throw emailTaken();
+            }
+            log.info("Registered again with another password, password cleared. userId={}", user.getId());
         }
+        verification.send(user, email, null);
         return codeSent();
     }
 

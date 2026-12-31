@@ -27,6 +27,8 @@ public final class UserDTO {
         private String email;
         private boolean telegramLinked;
         private boolean googleLinked;
+        // faqat bor-yo'qligi: hash javobga chiqmaydi
+        private boolean hasPassword;
         private String plan;
         private Instant planExpiresAt;
         private int dailyTokenLimit;

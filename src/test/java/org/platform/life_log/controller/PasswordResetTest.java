@@ -10,6 +10,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -22,6 +23,7 @@ import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.repository.AppUserRepository;
 import org.platform.life_log.service.auth.VerificationMailer;
+import org.platform.life_log.service.contract.JwtService;
 import org.platform.life_log.service.contract.PlanService;
 import org.platform.life_log.service.contract.RefreshTokenService;
 import org.platform.life_log.service.storage.contract.AttachmentStorage;
@@ -63,6 +65,8 @@ class PasswordResetTest extends AbstractIntegrationTest {
     RefreshTokenService refreshTokens;
     @Autowired
     PasswordEncoder encoder;
+    @Autowired
+    JwtService jwt;
     @MockitoBean
     VerificationMailer mailer;
     @MockitoBean
@@ -180,6 +184,42 @@ class PasswordResetTest extends AbstractIntegrationTest {
         send("password/forgot", Map.of("email", "NOBODY@x.uz"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.error.code").value("RATE_LIMITED"));
+    }
+
+    @Test
+    void me_tellsWhetherPasswordExists_withoutTheHash() throws Exception {
+        user.setEmailVerified(true);
+        user = users.save(user);
+        me().andExpect(jsonPath("$.data.hasPassword").value(false));
+
+        sendMe("credentials", Map.of("email", EMAIL, "password", "old-password-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.verificationRequired").value(false));
+        me().andExpect(jsonPath("$.data.hasPassword").value(true))
+                .andExpect(jsonPath("$.data.googleLinked").value(true))
+                .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
+
+        sendMe("credentials", Map.of("email", EMAIL, "password", NEW_PASSWORD))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("CREDENTIALS_ALREADY_SET"));
+        sendMe("password", Map.of("currentPassword", "wrong-password", "newPassword", NEW_PASSWORD))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("INVALID_CREDENTIALS"));
+        sendMe("password", Map.of("currentPassword", "old-password-1", "newPassword", NEW_PASSWORD))
+                .andExpect(status().isOk());
+        send("login", Map.of("email", EMAIL, "password", NEW_PASSWORD)).andExpect(status().isOk());
+    }
+
+    private ResultActions me() throws Exception {
+        return mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + jwt.accessToken(user)))
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions sendMe(String path, Map<String, String> body) throws Exception {
+        return mvc.perform(post("/api/v1/me/" + path)
+                .header("Authorization", "Bearer " + jwt.accessToken(user))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body)));
     }
 
     private String requestCode() throws Exception {

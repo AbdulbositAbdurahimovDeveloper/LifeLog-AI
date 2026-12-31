@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -89,7 +90,7 @@ class PasswordResetTest extends AbstractIntegrationTest {
 
     @Test
     void reset_setsPassword_verifiesEmail_endsSessions_andWorksOnce() throws Exception {
-        String oldRefresh = refreshTokens.issue(user);
+        String oldRefresh = refreshTokens.issue(user, UUID.randomUUID());
         String code = requestCode();
 
         reset(EMAIL, code, NEW_PASSWORD)
@@ -211,13 +212,13 @@ class PasswordResetTest extends AbstractIntegrationTest {
     }
 
     private ResultActions me() throws Exception {
-        return mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + jwt.accessToken(user)))
+        return mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + jwt.accessToken(user, null)))
                 .andExpect(status().isOk());
     }
 
     private ResultActions sendMe(String path, Map<String, String> body) throws Exception {
         return mvc.perform(post("/api/v1/me/" + path)
-                .header("Authorization", "Bearer " + jwt.accessToken(user))
+                .header("Authorization", "Bearer " + jwt.accessToken(user, null))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body)));
     }

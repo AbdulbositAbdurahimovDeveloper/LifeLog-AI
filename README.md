@@ -106,6 +106,7 @@ Hammasi `.env` faylidan o'qiladi (namunasi: [.env.example](.env.example)). `.env
 | `APP_BASE_URL`              | Botga tashqaridan kiriladigan HTTPS manzil                        |
 | `ADMIN_TELEGRAM_IDS`        | Adminlarning Telegram ID'lari, vergul bilan                       |
 | `GOOGLE_CLIENT_ID`          | Google OAuth client ID (Google orqali kirish); bo'sh — o'chiq     |
+| `FIREBASE_SERVICE_ACCOUNT`  | Push bildirishnoma kaliti (JSON fayl, base64, maxfiy); bo'sh — o'chiq |
 | `SMTP_*`                    | Email tasdiqlash xati: `HOST`, `PORT` (587, STARTTLS), `USERNAME`, `PASSWORD`, `FROM` |
 | `MAIL_TEMPLATE`             | Tasdiqlash xati ko'rinishi: `card` (standart) yoki `banner` |
 | `WEB_APP_URL`               | Sayt manzili: botdagi tugmalar                                    |

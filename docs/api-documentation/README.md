@@ -9,7 +9,8 @@ Base URL: `http://localhost:8080/api/v1`. Barcha javoblar `{ "success": true, "d
 | Fayl | Nima uchun |
 |------|------------|
 | `AuthController.md` | register, email tasdiqlash, login, Telegram login, refresh, logout, Telegram ulash |
-| `MeController.md` | joriy odam, email+parol qo'shish, parol almashtirish |
+| `MeController.md` | joriy odam, email+parol qo'shish, parol almashtirish, push token |
+| `NotificationController.md` | 🔔 xabarlar ro'yxati, o'qilmaganlar soni |
 | `MealController.md` | ovqat: yaratish (rasm/matn), savollar, tahrir, tasdiqlash, rasm havolalari |
 | `DayController.md` | kunlik va haftalik xulosa |
 | `WeightController.md` | vazn yozish va tarixi |

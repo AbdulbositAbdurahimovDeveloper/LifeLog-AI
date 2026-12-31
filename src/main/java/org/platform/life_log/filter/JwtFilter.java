@@ -31,6 +31,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtFilter extends OncePerRequestFilter {
 
     public static final String ERROR_ATTRIBUTE = "API_AUTH_ERROR";
+    // login seansi (UUID): controller @RequestAttribute bilan oladi
+    public static final String SESSION_ATTRIBUTE = "API_SESSION_ID";
     private static final String BEARER = "Bearer ";
 
     private final JwtService jwtService;
@@ -44,7 +46,9 @@ public class JwtFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith(BEARER)) {
             try {
-                authenticate(header.substring(BEARER.length()).trim());
+                JwtService.Access access = jwtService.parse(header.substring(BEARER.length()).trim());
+                authenticate(access.userId());
+                request.setAttribute(SESSION_ATTRIBUTE, access.sessionId());
             } catch (ErrorMessageException e) {
                 request.setAttribute(ERROR_ATTRIBUTE, e);
             }
@@ -52,8 +56,8 @@ public class JwtFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private void authenticate(String token) {
-        AppUser user = userRepository.findById(jwtService.userId(token))
+    private void authenticate(long userId) {
+        AppUser user = userRepository.findById(userId)
                 .orElseThrow(() -> new ErrorMessageException("UNAUTHORIZED", HttpStatus.UNAUTHORIZED));
         if (user.getRole() == Role.BLOCKED) {
             throw new ErrorMessageException("ACCOUNT_BLOCKED", HttpStatus.FORBIDDEN);

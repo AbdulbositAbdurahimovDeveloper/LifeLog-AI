@@ -10,6 +10,7 @@ import org.platform.life_log.config.properties.AppProp;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.RefreshToken;
 import org.platform.life_log.exception.ErrorMessageException;
+import org.platform.life_log.repository.PushTokenRepository;
 import org.platform.life_log.repository.RefreshTokenRepository;
 import org.platform.life_log.service.contract.RefreshTokenService;
 import org.platform.life_log.utils.SecureTokens;
@@ -30,13 +31,14 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     private static final Duration REUSE_GRACE = Duration.ofSeconds(30);
 
     private final RefreshTokenRepository repository;
+    private final PushTokenRepository pushTokens;
     private final AppProp appProp;
     private final Clock clock;
 
     @Override
     @Transactional
-    public String issue(AppUser u) {
-        return create(u, UUID.randomUUID());
+    public String issue(AppUser u, UUID sessionId) {
+        return create(u, sessionId);
     }
 
     // noRollbackFor: qayta ishlatish aniqlanganda family bekor qilinishi saqlanib qolsin
@@ -48,26 +50,45 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
         if (repository.markUsed(token.getId(), now) == 0
                 && !repository.existsByIdAndUsedAtAfterAndRevokedAtIsNull(token.getId(), now.minus(REUSE_GRACE))) {
             log.warn("Refresh token reuse detected. userId={}", token.getUser().getId());
-            repository.revokeFamily(token.getFamilyId(), now);
+            revokeSession(token.getFamilyId(), now);
             throw unauthorized();
         }
         if (token.getExpiresAt().isBefore(now)) {
             throw unauthorized();
         }
-        return new Rotated(token.getUser(), create(token.getUser(), token.getFamilyId()));
+        return new Rotated(token.getUser(), create(token.getUser(), token.getFamilyId()), token.getFamilyId());
     }
 
     @Override
     @Transactional
     public void revoke(String refreshToken) {
         repository.findByTokenHash(SecureTokens.hash(refreshToken))
-                .ifPresent(t -> repository.revokeFamily(t.getFamilyId(), Instant.now(clock)));
+                .ifPresent(t -> revokeSession(t.getFamilyId(), Instant.now(clock)));
     }
 
     @Override
     @Transactional
     public void revokeAll(long userId) {
         repository.revokeAllOfUser(userId, Instant.now(clock));
+        pushTokens.deleteByUserId(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isActive(UUID sessionId) {
+        return repository.existsByFamilyIdAndRevokedAtIsNullAndExpiresAtAfter(sessionId, Instant.now(clock));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasActiveSession(long userId) {
+        return repository.existsByUserIdAndRevokedAtIsNullAndExpiresAtAfter(userId, Instant.now(clock));
+    }
+
+    // chiqqan odamning xabari shu qurilmada ko'rinib qolmasin
+    private void revokeSession(UUID sessionId, Instant now) {
+        repository.revokeFamily(sessionId, now);
+        pushTokens.deleteBySessionId(sessionId);
     }
 
     private String create(AppUser u, UUID familyId) {

@@ -24,6 +24,10 @@ public interface RefreshTokenRepository extends MyJpaRepository<RefreshToken, Lo
 
     boolean existsByIdAndUsedAtAfterAndRevokedAtIsNull(Long id, Instant after);
 
+    boolean existsByFamilyIdAndRevokedAtIsNullAndExpiresAtAfter(UUID familyId, Instant now);
+
+    boolean existsByUserIdAndRevokedAtIsNullAndExpiresAtAfter(Long userId, Instant now);
+
     @Modifying
     @Query("update RefreshToken t set t.revokedAt = :at where t.familyId = :familyId and t.revokedAt is null")
     void revokeFamily(@Param("familyId") UUID familyId, @Param("at") Instant at);

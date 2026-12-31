@@ -108,9 +108,11 @@ public interface AppUserRepository extends MyJpaRepository<AppUser, Long>, JpaSp
             select u from AppUser u
             where u.role in :roles
               and u.reminderEnabled = true
-              and u.telegramId is not null
+              and (u.telegramId is not null
+                   or exists (select 1 from RefreshToken t
+                              where t.user = u and t.revokedAt is null and t.expiresAt > :now))
             """)
-    List<AppUser> findReminderCandidates(@Param("roles") Collection<Role> roles);
+    List<AppUser> findReminderCandidates(@Param("roles") Collection<Role> roles, @Param("now") Instant now);
 
     // Jobda tranzaksiya yo'q, shuning uchun shu yerda
     @Transactional

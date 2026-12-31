@@ -45,9 +45,9 @@ class AuthServiceGoogleTest {
         PlanService plans = mock(PlanService.class);
         when(plans.free()).thenReturn(new Plan());
         JwtService jwt = mock(JwtService.class);
-        when(jwt.accessToken(any())).thenReturn("access");
+        when(jwt.accessToken(any(), any())).thenReturn("access");
         refresh = mock(RefreshTokenService.class);
-        when(refresh.issue(any())).thenReturn("refresh");
+        when(refresh.issue(any(), any())).thenReturn("refresh");
         AuthMapper mapper = mock(AuthMapper.class);
         when(mapper.toDTO(any(), any(), org.mockito.ArgumentMatchers.anyLong()))
                 .thenAnswer(i -> new AuthDTO.TokenDTO(i.getArgument(0), i.getArgument(1), i.getArgument(2)));
@@ -56,7 +56,7 @@ class AuthServiceGoogleTest {
         when(users.findByEmail(any())).thenReturn(Optional.empty());
         service = new AuthServiceImpl(users, null, jwt, refresh, null, null, google, null, plans, null,
                 null, mock(RateLimiter.class), mapper, null, new AppProp(), Clock.systemUTC(),
-                TransactionOperations.withoutTransaction(), null, null);
+                TransactionOperations.withoutTransaction(), null, null, null);
     }
 
     @Test

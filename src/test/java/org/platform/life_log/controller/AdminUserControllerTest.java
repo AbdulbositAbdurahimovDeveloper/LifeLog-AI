@@ -1,5 +1,6 @@
 package org.platform.life_log.controller;
 
+import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -194,8 +195,8 @@ class AdminUserControllerTest extends AbstractIntegrationTest {
 
     @Test
     void block_deniesAccess_revokesSessions_andUnblockRestoresRole() throws Exception {
-        String refresh = refreshTokens.issue(user);
-        String token = jwt.accessToken(user);
+        String refresh = refreshTokens.issue(user, UUID.randomUUID());
+        String token = jwt.accessToken(user, null);
 
         mvc.perform(as(admin, put(BASE + "/" + user.getId() + "/block")).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"blocked\":true,\"reason\":\"spam\"}"))
@@ -252,7 +253,7 @@ class AdminUserControllerTest extends AbstractIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("ILLEGAL_ROLE_CHANGE"));
 
-        refreshTokens.issue(user);
+        refreshTokens.issue(user, UUID.randomUUID());
         mvc.perform(as(admin, patch(BASE + "/" + user.getId() + "/role")).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\":\"BLOCKED\"}"))
                 .andExpect(status().isOk())
@@ -265,8 +266,8 @@ class AdminUserControllerTest extends AbstractIntegrationTest {
 
     @Test
     void revokeSessions_is204_andRevokesAllTokens() throws Exception {
-        refreshTokens.issue(user);
-        refreshTokens.issue(user);
+        refreshTokens.issue(user, UUID.randomUUID());
+        refreshTokens.issue(user, UUID.randomUUID());
         mvc.perform(as(admin, post(BASE + "/" + user.getId() + "/revoke-sessions"))).andExpect(status().isNoContent());
         assertThat(jdbc.sql("select count(*) from refresh_token where user_id = :u and revoked_at is null")
                 .param("u", user.getId()).query(Long.class).single()).isZero();
@@ -305,7 +306,7 @@ class AdminUserControllerTest extends AbstractIntegrationTest {
     @Test
     void delete_removesEverythingRelated_anonymizesUsage_andRemovesFiles() throws Exception {
         long id = user.getId();
-        refreshTokens.issue(user);
+        refreshTokens.issue(user, UUID.randomUUID());
         jdbc.sql("insert into user_profile (user_id, target_manual, onboarding_completed, created_at, updated_at) values (:u, false, true, now(), now())")
                 .param("u", id).update();
         jdbc.sql("insert into weight_log (user_id, weight_kg, logged_at, created_at, updated_at) values (:u, 70, now(), now(), now())")
@@ -427,7 +428,7 @@ class AdminUserControllerTest extends AbstractIntegrationTest {
     // --- yordamchilar ---
 
     private MockHttpServletRequestBuilder as(AppUser who, MockHttpServletRequestBuilder request) {
-        return request.header("Authorization", "Bearer " + jwt.accessToken(who));
+        return request.header("Authorization", "Bearer " + jwt.accessToken(who, null));
     }
 
     private AppUser save(Role role, String email, String firstName, String username) {

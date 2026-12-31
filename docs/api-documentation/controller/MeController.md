@@ -10,20 +10,22 @@ Joriy odam ma'lumoti va kirish usullarini boshqarish. Token kerak.
 | Metod | Yo'l | Kim uchun | Vazifasi |
 |-------|------|-----------|----------|
 | GET | `/api/v1/me` | token | Akkaunt, tarif, bugungi sarf |
+| PUT | `/api/v1/me/push-token` | token | Shu qurilmaning bildirishnoma tokenini saqlash |
+| DELETE | `/api/v1/me/push-token` | token | Shu qurilmada bildirishnomani o'chirish |
 | POST | `/api/v1/me/credentials` | token | Telegram orqali kirgan odamga email+parol qo'shish (emailga kod ketadi) |
 | POST | `/api/v1/me/credentials/verify` | token | Shu emailni kod bilan tasdiqlash |
 | POST | `/api/v1/me/password` | token | Parolni almashtirish |
 
 Javob `ResponseDTO` ga o'ralgan: `{ "success": true, "data": ... }`. Xato formati va umumiy qoidalar — `AuthController.md`.
 
-`UserDTO.MeDTO`: `id`, `role` (`USER`/`ADMIN`), `firstName`, `email` (yo'q bo'lsa `null`), `telegramLinked`, `googleLinked`, `hasPassword` (parol o'rnatilganmi), `plan`, `planExpiresAt`, `dailyTokenLimit`, `usedToday`.
+`UserDTO.MeDTO`: `id`, `role` (`USER`/`ADMIN`), `firstName`, `email` (yo'q bo'lsa `null`), `telegramLinked`, `googleLinked`, `hasPassword` (parol o'rnatilganmi), `plan`, `planExpiresAt`, `dailyTokenLimit`, `usedToday`, `pushTokenRequired` (shu qurilma tokenini yuborsin, 4-bo'lim).
 
 ## 1. Me
 
 `GET /api/v1/me`
 
 ```json
-{ "success": true, "data": { "id": 1, "role": "USER", "firstName": "Ali", "email": "ali@example.com", "telegramLinked": false, "googleLinked": false, "hasPassword": true, "plan": "FREE", "planExpiresAt": null, "dailyTokenLimit": 10000, "usedToday": 0 } }
+{ "success": true, "data": { "id": 1, "role": "USER", "firstName": "Ali", "email": "ali@example.com", "telegramLinked": false, "googleLinked": false, "hasPassword": true, "plan": "FREE", "planExpiresAt": null, "dailyTokenLimit": 10000, "usedToday": 0, "pushTokenRequired": true } }
 ```
 
 ## 2. Credentials
@@ -37,3 +39,23 @@ Javob: `{ "verificationRequired": true, "expiresIn": 300 }` — emailga kod ketd
 ## 3. Change password
 
 `POST /api/v1/me/password` — `currentPassword`, `newPassword` (8–72). Hamma seanslar (refresh tokenlar) bekor bo'ladi — qayta login kerak. `401 INVALID_CREDENTIALS` — joriy parol noto'g'ri.
+
+## 4. Push token
+
+Qurilma — login seansi: server uni access tokendan taniydi, qurilma raqamini yuborish shart emas.
+
+`GET /api/v1/me` dagi `pushTokenRequired: true` — shu qurilma tokeni saqlanmagan yoki 24 soatdan beri yangilanmagan. Ruxsat berilmagan qurilmada ham `true` keladi, front uni e'tiborsiz qoldiradi.
+
+`PUT /api/v1/me/push-token` — `{ "token": "<Firebase tokeni>", "platform": "WEB" }` (`WEB` yoki `ANDROID`, token 512 belgigacha). Bir seansda bitta token: yangisi eskisini almashtiradi. Token boshqa odamda bo'lsa, shu odamga o'tadi. `401 UNAUTHORIZED` — seans yopilgan yoki access token eski: odatdagidek refresh qilib, qayta yuboring.
+
+`DELETE /api/v1/me/push-token` — faqat shu qurilmada o'chiradi (token yo'q bo'lsa ham `200`).
+
+Front qachon yuboradi:
+
+1. Odam "Yoqish" ni bosib ruxsat berganda — darrov.
+2. Ilova yoki sayt ochilganda: `pushTokenRequired: true` **va** ruxsat berilgan **va** odam shu qurilmada o'chirib qo'ymagan bo'lsa.
+3. Firebase yangi token berganda.
+
+O'chirilgandan keyin `pushTokenRequired` yana `true` bo'ladi, brauzer ruxsati esa turaveradi. Shuning uchun "o'chirilgan" belgisini front o'zida saqlasin.
+
+Chiqish, hamma qurilmadan chiqish, parol almashtirish va bloklash tokenlarni o'zi o'chiradi.

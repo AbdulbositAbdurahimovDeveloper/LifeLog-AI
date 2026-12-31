@@ -1,16 +1,24 @@
 package org.platform.life_log.controller.api;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.platform.life_log.entity.AppUser;
+import org.platform.life_log.filter.JwtFilter;
 import org.platform.life_log.payload.api.AuthDTO;
+import org.platform.life_log.payload.api.PushTokenDTO;
 import org.platform.life_log.payload.response.ResponseDTO;
 import org.platform.life_log.service.contract.AuthService;
+import org.platform.life_log.service.contract.PushTokenService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,11 +33,32 @@ import org.springframework.web.bind.annotation.RestController;
 public class MeController {
 
     private final AuthService authService;
+    private final PushTokenService pushTokens;
 
     @GetMapping
-    @Operation(summary = "Current user", description = "Account, linked login methods, effective plan and today's token usage.")
-    public ResponseEntity<ResponseDTO<?>> me(@AuthenticationPrincipal AppUser user) {
-        return ResponseEntity.ok(ResponseDTO.success(authService.me(user)));
+    @Operation(summary = "Current user", description = "Account, linked login methods, effective plan and today's token usage. pushTokenRequired = true: this device should send its push token to PUT /me/push-token.")
+    public ResponseEntity<ResponseDTO<?>> me(
+            @AuthenticationPrincipal AppUser user,
+            @Parameter(hidden = true) @RequestAttribute(name = JwtFilter.SESSION_ATTRIBUTE, required = false) UUID sessionId) {
+        return ResponseEntity.ok(ResponseDTO.success(authService.me(user, sessionId)));
+    }
+
+    @PutMapping("/push-token")
+    @Operation(summary = "Save push token", description = "Saves or refreshes the Firebase token of this device (login session). Send it when GET /me returns pushTokenRequired = true, or when Firebase issues a new token.")
+    public ResponseEntity<ResponseDTO<?>> savePushToken(
+            @AuthenticationPrincipal AppUser user,
+            @Parameter(hidden = true) @RequestAttribute(name = JwtFilter.SESSION_ATTRIBUTE, required = false) UUID sessionId,
+            @Valid @RequestBody PushTokenDTO.SaveDTO dto) {
+        pushTokens.save(user, sessionId, dto);
+        return ResponseEntity.ok(ResponseDTO.success(null));
+    }
+
+    @DeleteMapping("/push-token")
+    @Operation(summary = "Delete push token", description = "Turns push notifications off on this device only. Logout does this by itself.")
+    public ResponseEntity<ResponseDTO<?>> deletePushToken(
+            @Parameter(hidden = true) @RequestAttribute(name = JwtFilter.SESSION_ATTRIBUTE, required = false) UUID sessionId) {
+        pushTokens.delete(sessionId);
+        return ResponseEntity.ok(ResponseDTO.success(null));
     }
 
     @PostMapping("/credentials")

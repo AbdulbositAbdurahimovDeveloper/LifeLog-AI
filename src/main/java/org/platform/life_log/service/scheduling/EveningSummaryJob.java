@@ -13,13 +13,17 @@ import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.entity.Meal;
 import org.platform.life_log.entity.MealItem;
 import org.platform.life_log.enums.MealStatus;
+import org.platform.life_log.enums.NotificationType;
 import org.platform.life_log.enums.Role;
 import org.platform.life_log.payload.records.DaySummary;
 import org.platform.life_log.payload.telegram.MessageRef;
 import org.platform.life_log.repository.AppUserRepository;
 import org.platform.life_log.repository.MealRepository;
 import org.platform.life_log.service.contract.DailySummaryService;
+import org.platform.life_log.service.contract.NotificationService;
+import org.platform.life_log.service.contract.RefreshTokenService;
 import org.platform.life_log.service.meal.NutritionCalculator;
+import org.platform.life_log.service.push.DailyReminderText;
 import org.platform.life_log.service.telegram.mapper.DayCardRenderer;
 import org.platform.life_log.service.telegram.mapper.ReportFormatter;
 import org.platform.life_log.service.telegram.session.CardMessenger;
@@ -45,6 +49,8 @@ public class EveningSummaryJob {
 
     private static final int MAX_LABEL = 64;
     private static final int TITLE_MAX = 30;
+    // bildirishnoma bosilganda ochiladigan sahifa
+    private static final String TODAY_LINK = "/today";
 
     private final AppUserRepository userRepository;
     private final MealRepository mealRepository;
@@ -54,11 +60,14 @@ public class EveningSummaryJob {
     private final CardMessenger messenger;
     private final Msg msg;
     private final Clock clock;
+    private final NotificationService notifications;
+    private final RefreshTokenService sessions;
+    private final DailyReminderText reminderText;
 
     // Har daqiqada: siyrakroq bo'lsa 23:56–23:59 dagi eslatma yangi kunga o'tib ketib, hech qachon kelmaydi
     @Scheduled(cron = "${lifelog.jobs.evening-summary.cron:0 * * * * *}")
     public void run() {
-        for (AppUser u : userRepository.findReminderCandidates(List.of(Role.USER, Role.ADMIN))) {
+        for (AppUser u : userRepository.findReminderCandidates(List.of(Role.USER, Role.ADMIN), clock.instant())) {
             try {
                 process(u);
             } catch (RuntimeException e) {
@@ -87,6 +96,27 @@ public class EveningSummaryJob {
                 u.getId(),
                 MealStatus.DRAFT,
                 today);
+        // Alohida: birining xatosi ikkinchisini to'xtatmasin
+        try {
+            notifyDevices(u, summary, drafts.size());
+        } catch (RuntimeException e) {
+            log.error("Evening notification failed. userId={}, error={}", u.getId(), e.getClass().getSimpleName());
+        }
+        if (u.getTelegramId() != null) {
+            sendCard(u, summary, drafts);
+        }
+    }
+
+    // 🔔 va push faqat sayt yoki ilovaga kirgan odamga
+    private void notifyDevices(AppUser u, DaySummary summary, int drafts) {
+        if (!sessions.hasActiveSession(u.getId())) {
+            return;
+        }
+        DailyReminderText.Text text = reminderText.of(summary, drafts);
+        notifications.send(u, NotificationType.DAILY_REMINDER, text.title(), text.body(), TODAY_LINK);
+    }
+
+    private void sendCard(AppUser u, DaySummary summary, List<Meal> drafts) {
         List<String> draftLines = new ArrayList<>();
         List<InlineKeyboardRow> rows = new ArrayList<>();
         for (Meal m : drafts) {

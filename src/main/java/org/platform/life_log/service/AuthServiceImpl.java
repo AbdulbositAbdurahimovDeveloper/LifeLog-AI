@@ -22,6 +22,7 @@ import org.platform.life_log.service.contract.EmailVerificationService;
 import org.platform.life_log.service.contract.JwtService;
 import org.platform.life_log.service.contract.PasswordResetService;
 import org.platform.life_log.service.contract.PlanService;
+import org.platform.life_log.service.contract.PushTokenService;
 import org.platform.life_log.service.contract.RefreshTokenService;
 import org.platform.life_log.service.contract.UserService;
 import org.platform.life_log.utils.Emails;
@@ -35,6 +36,7 @@ import org.springframework.transaction.support.TransactionOperations;
 import org.telegram.telegrambots.meta.api.objects.User;
 
 import java.time.Clock;
+import java.util.UUID;
 
 /**
  * Created by: Abdulbosit
@@ -67,6 +69,7 @@ public class AuthServiceImpl implements AuthService {
     private final TransactionOperations tx;
     private final PasswordResetService passwordReset;
     private final TelegramCodeLogin telegramCodeLogin;
+    private final PushTokenService pushTokens;
 
     // tranzaksiyasiz: SMTP kutilayotganda DB ulanishi band bo'lmasin
     @Override
@@ -240,7 +243,7 @@ public class AuthServiceImpl implements AuthService {
         RefreshTokenService.Rotated rotated = refreshTokens.rotate(dto.getRefreshToken());
         AppUser user = requireNotBlocked(rotated.user());
         return authMapper.toDTO(
-                jwtService.accessToken(user), rotated.refreshToken(), appProp.getWeb().getAccessTtl().toSeconds());
+                jwtService.accessToken(user, rotated.sessionId()), rotated.refreshToken(), appProp.getWeb().getAccessTtl().toSeconds());
     }
 
     @Override
@@ -335,13 +338,15 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDTO.MeDTO me(AppUser u) {
-        return userMapper.toDTO(u, planService.effective(u).getCode(), planService.dailyTokenLimit(u), dailyLimit.usedToday(u));
+    public UserDTO.MeDTO me(AppUser u, UUID sessionId) {
+        return userMapper.toDTO(u, planService.effective(u).getCode(), planService.dailyTokenLimit(u), dailyLimit.usedToday(u),
+                pushTokens.isRequired(sessionId));
     }
 
     private AuthDTO.TokenDTO tokens(AppUser user) {
+        UUID sessionId = UUID.randomUUID();
         return authMapper.toDTO(
-                jwtService.accessToken(user), refreshTokens.issue(user), appProp.getWeb().getAccessTtl().toSeconds());
+                jwtService.accessToken(user, sessionId), refreshTokens.issue(user, sessionId), appProp.getWeb().getAccessTtl().toSeconds());
     }
 
     /**

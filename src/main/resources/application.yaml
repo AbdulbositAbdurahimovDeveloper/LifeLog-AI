@@ -70,6 +70,9 @@ lifelog:
   google:
     # Google OAuth client ID; bo'sh bo'lsa Google orqali kirish o'chiq (503)
     client-id: ${GOOGLE_CLIENT_ID:}
+  firebase:
+    # Service account JSON, base64 bilan bir qatorda (maxfiy); bo'sh bo'lsa push o'chiq, qolgani ishlayveradi
+    service-account: ${FIREBASE_SERVICE_ACCOUNT:}
   verification:
     # Tasdiqlash xati kimdan ketadi (masalan: LifeLog <no-reply@example.com>)
     mail-from: ${SMTP_FROM:}

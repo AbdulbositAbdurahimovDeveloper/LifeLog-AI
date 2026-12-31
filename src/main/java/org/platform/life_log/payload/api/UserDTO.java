@@ -33,5 +33,7 @@ public final class UserDTO {
         private Instant planExpiresAt;
         private int dailyTokenLimit;
         private long usedToday;
+        // true — bildirishnomaga ruxsat berilgan qurilma tokenini PUT /me/push-token ga yuborsin
+        private boolean pushTokenRequired;
     }
 }

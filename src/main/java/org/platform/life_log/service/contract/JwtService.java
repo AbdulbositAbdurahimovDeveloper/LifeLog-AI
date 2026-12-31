@@ -1,5 +1,6 @@
 package org.platform.life_log.service.contract;
 
+import java.util.UUID;
 import org.platform.life_log.entity.AppUser;
 
 /**
@@ -8,8 +9,13 @@ import org.platform.life_log.entity.AppUser;
  */
 public interface JwtService {
 
-    String accessToken(AppUser u);
+    /** sessionId — login seansi (refresh token familyId). */
+    String accessToken(AppUser u, UUID sessionId);
 
-    /** Access tokendan userId; yaroqsiz yoki eskirgan bo'lsa ErrorMessageException("UNAUTHORIZED", 401). */
-    long userId(String accessToken);
+    /** Access token ichidagi odam va seans; yaroqsiz yoki eskirgan bo'lsa ErrorMessageException("UNAUTHORIZED", 401). */
+    Access parse(String accessToken);
+
+    /** sessionId null — seans raqami qo'shilishidan oldin berilgan token. */
+    record Access(long userId, UUID sessionId) {
+    }
 }

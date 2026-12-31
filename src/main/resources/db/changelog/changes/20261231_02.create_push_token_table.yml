@@ -1,0 +1,75 @@
+databaseChangeLog:
+  - changeSet:
+      id: 20261231-02-create-push-token-table
+      author: Abdulbosit
+      changes:
+        - createTable:
+            tableName: push_token
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_push_token
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: session_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token
+                  type: varchar(512)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uk_push_token_token
+              - column:
+                  name: platform
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_seen_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: push_token
+            baseColumnNames: user_id
+            constraintName: fk_push_token_user
+            referencedTableName: app_user
+            referencedColumnNames: id
+            onDelete: CASCADE
+        - createIndex:
+            tableName: push_token
+            indexName: idx_push_token_user_id
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: push_token
+            indexName: idx_push_token_session_id
+            columns:
+              - column:
+                  name: session_id
+      rollback:
+        - dropTable:
+            tableName: push_token

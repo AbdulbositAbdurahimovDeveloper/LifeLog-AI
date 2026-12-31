@@ -17,5 +17,5 @@ public interface UserMapper {
     @Mapping(target = "googleLinked", expression = "java(user.getGoogleId() != null)")
     @Mapping(target = "hasPassword", expression = "java(user.getPasswordHash() != null)")
     @Mapping(target = "plan", source = "planCode")
-    UserDTO.MeDTO toDTO(AppUser user, String planCode, int dailyTokenLimit, long usedToday);
+    UserDTO.MeDTO toDTO(AppUser user, String planCode, int dailyTokenLimit, long usedToday, boolean pushTokenRequired);
 }

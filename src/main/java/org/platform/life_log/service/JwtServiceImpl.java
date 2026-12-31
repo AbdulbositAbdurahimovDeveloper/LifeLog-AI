@@ -30,6 +30,7 @@ public class JwtServiceImpl implements JwtService {
     private static final int MIN_SECRET_BYTES = 32;
     private static final String TYPE = "type";
     private static final String ACCESS = "access";
+    private static final String SESSION = "sid";
 
     private final AppProp appProp;
     private final Clock clock;
@@ -46,11 +47,12 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public String accessToken(AppUser u) {
+    public String accessToken(AppUser u, UUID sessionId) {
         Instant now = Instant.now(clock);
         return Jwts.builder()
                 .subject(String.valueOf(u.getId()))
                 .claim(TYPE, ACCESS)
+                .claim(SESSION, sessionId == null ? null : sessionId.toString())
                 .id(UUID.randomUUID().toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(appProp.getWeb().getAccessTtl())))
@@ -59,7 +61,7 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public long userId(String accessToken) {
+    public Access parse(String accessToken) {
         try {
             Claims claims = Jwts.parser()
                     .verifyWith(key)
@@ -70,7 +72,8 @@ public class JwtServiceImpl implements JwtService {
             if (!ACCESS.equals(claims.get(TYPE, String.class))) {
                 throw unauthorized();
             }
-            return Long.parseLong(claims.getSubject());
+            String session = claims.get(SESSION, String.class);
+            return new Access(Long.parseLong(claims.getSubject()), session == null ? null : UUID.fromString(session));
         } catch (JwtException | IllegalArgumentException e) {
             throw unauthorized();
         }

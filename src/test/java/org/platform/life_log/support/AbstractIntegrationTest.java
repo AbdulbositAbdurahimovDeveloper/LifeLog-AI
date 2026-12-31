@@ -20,6 +20,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "lifelog.ai.gemini-key=",
         "lifelog.ai.openrouter-key=",
         "spring.mail.host=",
+        "lifelog.firebase.service-account=",
         "r2.endpoint=http://localhost:1",
         "r2.access-key-id=test-key",
         "r2.secret-access-key=test-secret",

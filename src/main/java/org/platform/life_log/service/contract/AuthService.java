@@ -1,5 +1,6 @@
 package org.platform.life_log.service.contract;
 
+import java.util.UUID;
 import org.platform.life_log.entity.AppUser;
 import org.platform.life_log.payload.api.AuthDTO;
 import org.platform.life_log.payload.api.UserDTO;
@@ -62,5 +63,5 @@ public interface AuthService {
     /** Parol almashadi va barcha seanslarni (refresh tokenlarni) bekor qiladi. */
     void changePassword(AppUser u, AuthDTO.PasswordDTO dto);
 
-    UserDTO.MeDTO me(AppUser u);
+    UserDTO.MeDTO me(AppUser u, UUID sessionId);
 }

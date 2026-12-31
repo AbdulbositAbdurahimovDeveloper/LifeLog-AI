@@ -27,6 +27,7 @@ public class AppProp {
 
     private Telegram telegram = new Telegram();
     private Google google = new Google();
+    private Firebase firebase = new Firebase();
     private Verification verification = new Verification();
     private Ai ai = new Ai();
     private Meal meal = new Meal();
@@ -118,6 +119,15 @@ public class AppProp {
 
         // OAuth client ID (maxfiy emas); ID token'ning aud qiymati shunga teng bo'lishi shart
         private String clientId = "";
+    }
+
+    @Getter
+    @Setter
+    public static class Firebase {
+
+        // Service account JSON faylining base64 ko'rinishi (maxfiy); bo'sh bo'lsa push o'chiq
+        private String serviceAccount = "";
+        private String apiUrl = "https://fcm.googleapis.com";
     }
 
     @Getter
